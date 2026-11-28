@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.13';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.14';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -307,6 +307,20 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .impT{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}.impT th{font:700 11px var(--font-b);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.impT th:first-child,.impT td:first-child{text-align:left}
 .impT td{padding:5px 6px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);color:#e0574a}.impT td:first-child{color:var(--fg)}.impT tfoot td{font-weight:700;border-bottom:0}.impE{margin:8px 0 0;color:var(--muted)}
 .ltS{color:var(--muted);display:block;margin:2px 0 3px}.ltR{display:flex;align-items:center;gap:6px;margin:2px 0}.ltR i{width:9px;height:9px;border-radius:2px;flex:0 0 auto}.ltR small{margin-left:auto;padding-left:10px;color:var(--muted);font-size:11px}.ltR.no small{color:#e0574a}.ltM{margin-top:5px}.ltM>b{font-size:12px}
+.jobH{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.jobH h3{margin:0}
+.jobGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:6px}
+.jobT{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 10px 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--fg);text-align:left;cursor:pointer;font:inherit}
+.jobT:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.jobT .sw{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.jobT .jn{display:grid;min-width:0}.jobT .jn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jobT .jn b small{font-weight:500;color:var(--muted)}.jobT .jn>small{font-size:11.5px;color:var(--muted)}
+.jobT .jc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.jobT .jc b{font-size:17px;color:var(--fg)}
+.jobT .jb{position:absolute;left:10px;right:10px;bottom:5px;height:4px;border-radius:3px;background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.jobT .jb>i:first-child{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#2f9e5a}.jobT.low .jb>i:first-child{background:#d4483a}.jobT.full .jb>i:first-child{background:#3a8fd6}
+.jobT .jm{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--fg);opacity:.45}
+.jobT.low{border-color:color-mix(in srgb,#d4483a 45%,var(--line))}
+.tiles.t3{grid-template-columns:repeat(3,1fr)}.jobTiles{margin-top:6px}.jobTiles .jw b{color:#2f9e5a!important}.jobTiles .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobTiles .ju.on b{color:#d4483a!important}.jobTiles .js b{color:#8a6ad8!important}
+.jobChips{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.jobChips span{display:flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.jobChips b{font-size:17px;color:var(--fg)}.jobChips .jw b{color:#2f9e5a}.jobChips .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobChips .ju.on b{color:#d4483a}.jobChips .js b{color:#8a6ad8}
 .tipWarn{color:#e0574a;font-weight:600}.act.rot[aria-expanded="true"]{background:color-mix(in srgb,#5fb0e8 18%,transparent);border-color:#5fb0e8}
 .rotpick{display:flex;align-items:center;gap:12px;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .rotpick p{margin:0;font-size:12px;color:var(--muted);line-height:1.35}.rotpick p b{color:var(--fg)}
@@ -655,7 +669,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <div id="stat"></div>
 <section class="stats panel" id="stats" hidden aria-label="Gospodarka">
   <header><div><h2 id="stTitle">Gospodarka miasta</h2><p class="sub" id="stClock"></p></div><button class="btn icon panel" id="statsClose" aria-label="Zamknij">×</button></header>
-  <div class="chips stTabs" role="tablist"><button class="chipb" data-st="fin" aria-pressed="true">Finanse</button><button class="chipb" data-st="prod" aria-pressed="false">Produkcja i potrzeby</button><button class="chipb" data-st="ppl" aria-pressed="false">Mieszkańcy</button><button class="chipb" data-st="waste" aria-pressed="false">Odpady</button><button class="chipb" data-st="traf" aria-pressed="false">Ruch</button><button class="chipb" data-st="pow" aria-pressed="false">Prąd</button><button class="chipb" data-st="wat" aria-pressed="false">Woda</button><button class="chipb" data-st="safe" aria-pressed="false">Bezpieczeństwo</button><button class="chipb" data-st="health" aria-pressed="false">Zdrowie</button><button class="chipb" data-st="edu" aria-pressed="false">Edukacja</button></div>
+  <div class="chips stTabs" role="tablist"><button class="chipb" data-st="fin" aria-pressed="true">Finanse</button><button class="chipb" data-st="prod" aria-pressed="false">Produkcja i potrzeby</button><button class="chipb" data-st="ppl" aria-pressed="false">Mieszkańcy</button><button class="chipb" data-st="job" aria-pressed="false">Praca</button><button class="chipb" data-st="waste" aria-pressed="false">Odpady</button><button class="chipb" data-st="traf" aria-pressed="false">Ruch</button><button class="chipb" data-st="pow" aria-pressed="false">Prąd</button><button class="chipb" data-st="wat" aria-pressed="false">Woda</button><button class="chipb" data-st="safe" aria-pressed="false">Bezpieczeństwo</button><button class="chipb" data-st="health" aria-pressed="false">Zdrowie</button><button class="chipb" data-st="edu" aria-pressed="false">Edukacja</button></div>
   <div data-tab="fin"><h3>Finanse · bieżąca godzina</h3><div class="scards" id="fCards"></div></div>
   <div data-tab="fin"><h3>Gotówka (T¢)</h3><div style="overflow-x:auto"><table class="tbl" id="stTbl"></table></div><p class="tnote" id="dayNote"></p></div>
   <div class="chart" data-tab="fin"><h3>Wynik miasta co godzinę · ostatnie 24 godz. (jasny słupek: trwająca godzina)</h3><div id="chMoney"></div></div>
@@ -664,6 +678,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div data-tab="prod"><h3>Produkty</h3><div style="overflow-x:auto"><table class="tbl" id="stGoods"></table></div></div>
   <div data-tab="prod"><h3>Magazyny (kg)</h3><div style="overflow-x:auto"><table class="tbl" id="stMatT"></table></div></div>
   <div class="chart" data-tab="prod"><h3>Saldo magazynów · ostatnie 24 godz.</h3><div id="chMat"></div></div>
+  <div data-tab="job"><h3>Zatrudnienie</h3><div class="scards" id="jobCards"></div></div>
+  <div data-tab="job"><div class="jobH"><h3>Miejsca pracy</h3><div class="chips" id="jobF" role="group" aria-label="Filtr"><button class="chipb" data-jf="all" aria-pressed="true">Wszystkie</button><button class="chipb" data-jf="low" aria-pressed="false">Brakuje ludzi</button><button class="chipb" data-jf="full" aria-pressed="false">Pełne</button></div></div>
+    <p class="tnote">Stuknij kafelek, żeby pokazać budynek (albo całą grupę farm) na mapie.</p><div class="jobGrid" id="jobGrid"></div></div>
   <div data-tab="ppl"><h3>Mieszkańcy</h3><div class="scards" id="stLife"></div></div>
   <div data-tab="ppl"><h3>Zadowolenie mieszkańców</h3><div class="dist" id="stHappy"></div></div>
   <div data-tab="ppl"><h3>Poziomy zadowolenia</h3><div style="overflow-x:auto"><table class="tbl" id="stTier"></table></div></div>
@@ -7014,6 +7031,7 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
     const st=[0,0,0,0,0];for(const q of c.pp||[])st[stageOf(q.a)]++;const ts=tilesOf(i),ep=ts.some(k=>eduP[k]),es=ts.some(k=>eduS[k]),pupils=st[1]+st[2],inSch=(st[1]&&ep?st[1]:0)+(st[2]&&es?st[2]:0);
     const sick=(c.pp||[]).filter(q=>q.s===1).length,hosp=(c.pp||[]).filter(q=>q.s===2).length;
     pplS=`<div class="tiles t4">${[['Dzieci',st[0]],['Uczniowie',pupils],['Dorośli',st[3]],['Seniorzy',st[4]]].map(([l,v])=>`<div class="tile"><b class="big">${v}</b><small>${l}</small></div>`).join('')}</div>`+
+      (()=>{const P=c.pp||[],wk=P.filter(canWork),job=wk.filter(q=>q.j>=0).length,un=wk.length-job,stu=P.filter(q=>q.us).length;return`<div class="tiles t3 jobTiles"><div class="tile jw"><b class="big">${job}</b><small>Pracujący</small></div><div class="tile ju${un?' on':''}"><b class="big">${un}</b><small>Bezrobotni</small></div><div class="tile js"><b class="big">${stu}</b><small>Studenci</small></div></div>`})()+
       `<div class="pfacts">${pupils?`<span>Uczniowie w szkole</span><span class="${pupils-inSch?'neg':''}">${inSch} / ${pupils}</span>`:''}${sick||hosp?`<span>Chorzy</span><span class="${sick?'neg':''}">${sick} bez leczenia · ${hosp} w szpitalu</span>`:''}${c.dead?`<span>Zmarli w domu</span><span class="neg">${c.dead} · czekają na karawan</span>`:''}${gameT-(c.lastBuy??gameT)>2880?`<span>Ostatnie zakupy</span><span class="neg">${Math.floor((gameT-c.lastBuy)/60)} godz. temu</span>`:''}
         <span>Kursy</span><span>${mw(T.trips*HMx)} na godz. · ${mw(T.work)} zmiany w fabryce</span></div>`;
     if(c.pp){const H=needs(c);needS=`<div class="nbars">${NEEDS.map((n,k)=>{const v=Math.round(H[n.k]*100);return`<div class="nbar${H[n.k]<NEED_MIN?' low':''}" title="${n.name}: ${v}%"><div class="tr"><i style="height:${v}%;background:${NEED_COL[n.k]}"></i></div><span style="color:${NEED_COL[n.k]}">${NEED_SVG[k]}</span><small>${v}%</small></div>`}).join('')}</div>`+
@@ -7422,10 +7440,39 @@ function paintUpAll(){const b=document.getElementById('upAll');if(!b)return;cons
 function doUpAll(){const{o,cost}=upAllList();if(!o.length)return;if(upAllArm<=performance.now()){upAllArm=performance.now()+4000;paintUpAll();setTimeout(paintUpAll,4100);return}upAllArm=0;
   let n=0,spent=0;const sorted=o.map(i=>({i,c:HLV[grid[i].t].cost[hLv(grid[i])]})).sort((a,b)=>a.c-b.c);for(const{i,c}of sorted){if(money<c)break;const m0=money;upgradeHome(i);if(money<m0){n++;spent+=m0-money}}
   setHint(n<o.length?`Ulepszono ${n} z ${o.length} domów za ${fmt(spent)} T¢ – na resztę zabrakło gotówki.`:`Ulepszono ${n} ${n===1?'dom':'domów'} za ${fmt(spent)} T¢.`,n<o.length,true);hintEl.hidden=false;paintUpAll()}
+/* 8.4.14: the Work tab – every workplace as a tile (farm groups as one tile), click to fly the camera there and highlight it */
+let jobFilt='all';
+function jobPlaces(){const asg=new Map();let adults=0,emp=0,stud=0;
+  for(const c of grid){if(!c||!c.pp)continue;for(const q of c.pp){if(q.us&&q.a>=19)stud++;if(!canWork(q))continue;adults++;if(q.j>=0){emp++;asg.set(q.j,(asg.get(q.j)||0)+1)}}}
+  const L=[];for(let i=0;i<N*N;i++){const c=grid[i];if(!isJobB(i,c))continue;const S=JC(c.t),n=asg.get(i)||0,farm=isFarm(c.t)&&c.cl;
+    L.push({i,t:c.t,n,min:S.min,max:S.max,on:(c.staff||[]).length,farm:farm?c.cl.tiles.length:0,road:entryOf(i)>=0})}
+  return{L,adults,emp,stud}}
+function renderJobs(){const J=jobPlaces(),free=J.L.reduce((a,p)=>a+Math.max(0,p.max-p.n),0),low=J.L.filter(p=>p.n<p.min).length,un=J.adults-J.emp;
+  document.getElementById('jobCards').innerHTML=scard('house','#38c6e0','Dorośli w wieku pracy',fmt(J.adults))+scard('factory','#2f9e5a','Pracują',fmt(J.emp),J.adults?Math.round(J.emp/J.adults*100)+'%':'')+
+    scard('house',un?'#d4483a':'#7d8790','Bez pracy',fmt(un),J.adults?Math.round(un/J.adults*100)+'%':'')+scard('factory','#e0a91c','Wolne etaty',fmt(free),`${J.L.length} miejsc pracy`)+
+    scard('factory',low?'#d4483a':'#7d8790','Poniżej minimum',fmt(low),'brakuje rąk do pracy')+(J.stud?scard('house','#8a6ad8','Studenci',fmt(J.stud)):'');
+  for(const b of document.querySelectorAll('[data-jf]'))b.setAttribute('aria-pressed',String(b.dataset.jf===jobFilt));
+  let L=J.L.filter(p=>jobFilt==='low'?p.n<p.min:jobFilt==='full'?p.n>=p.max:true);
+  L.sort((a,b)=>(a.n<a.min?0:1)-(b.n<b.min?0:1)||a.n/a.max-b.n/b.max||DEF[a.t].name.localeCompare(DEF[b.t].name));
+  const g=document.getElementById('jobGrid');
+  if(!L.length){g.innerHTML=`<p class="tnote">${J.L.length?'Brak miejsc pracy w tym filtrze.':'W mieście nie ma jeszcze miejsc pracy.'}</p>`;return}
+  g.innerHTML=L.map(p=>{const d=DEF[p.t],bg=/^#/.test(d.sw)?d.sw:'#8a6a4a',st=p.n<p.min?'low':p.n>=p.max?'full':'ok',pc=Math.round(p.n/p.max*100);
+    return`<button type="button" class="jobT ${st}" data-ji="${p.i}"><span class="sw" style="background:${bg};color:${icoInk(bg)}">${svgI(p.t,16)}</span><span class="jn"><b>${esc(d.name)}${p.farm?` <small>· ${p.farm} pól</small>`:''}</b><small>${p.on} na zmianie${p.road?'':' · <span class="neg">brak drogi</span>'}</small></span><span class="jc"><b>${p.n}</b>/${p.max}</span><i class="jb"><i style="width:${pc}%"></i><i class="jm" style="left:${Math.round(p.min/p.max*100)}%"></i></i></button>`}).join('')}
+document.addEventListener('click',e=>{const f=e.target.closest('[data-jf]');if(f){jobFilt=f.dataset.jf;renderJobs();return}const b=e.target.closest('[data-ji]');if(b)showPlace(+b.dataset.ji)});
+let placeFx=null;
+function showPlace(i){const c=grid[i];if(!c)return;const ts=c.cl&&isFarm(c.t)?c.cl.tiles.slice():tilesOf(i);let x=0,z=0;for(const k of ts){x+=cx(k);z+=cz(k)}x/=ts.length;z/=ts.length;
+  if(innerWidth<900)toggleStats(false);
+  const from={x:cam.target.x,z:cam.target.z,r:cam.radius},to={x,z,r:Math.max(12,Math.min(26,8+Math.sqrt(ts.length)*3))},t0=performance.now();
+  (function fly(){const k=Math.min(1,(performance.now()-t0)/700),e=k*k*(3-2*k);cam.target.x=from.x+(to.x-from.x)*e;cam.target.z=from.z+(to.z-from.z)*e;cam.radius=from.r+(to.r-from.r)*e;updateCamera();if(k<1)requestAnimationFrame(fly)})();
+  if(placeFx){scene.remove(placeFx);placeFx=null}const G=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#ffd23a',transparent:true,opacity:0.8,depthWrite:false,depthTest:false}),set=new Set(ts);
+  for(const k of ts){const y=surfY(k)+0.06,X=cx(k),Z=cz(k);for(const[dx,dz,w,h]of[[0,-1,1,0.08],[0,1,1,0.08],[-1,0,0.08,1],[1,0,0.08,1]]){const nx=k%N+dx,nz=((k/N)|0)+dz;if(nx>=0&&nz>=0&&nx<N&&nz<N&&set.has(idx(nx,nz)))continue;const b=new THREE.Mesh(new THREE.BoxGeometry(w,0.08,h),m);b.position.set(X+dx*0.48,y,Z+dz*0.48);b.renderOrder=20;G.add(b)}
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(0.96,0.96).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd23a',transparent:true,opacity:0.22,depthWrite:false,depthTest:false}));f.position.set(X,y,Z);f.renderOrder=19;G.add(f)}
+  scene.add(G);placeFx=G;const t1=performance.now();(function pulse(){if(placeFx!==G)return;const a=(performance.now()-t1)/1000;if(a>5){scene.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose()});placeFx=null;return}const k=0.55+0.45*Math.sin(a*6);G.children.forEach(o=>o.material.opacity=o.geometry.type==='PlaneGeometry'?0.25*k:0.9*k);requestAnimationFrame(pulse)})()}
 function renderStats(){for(const b of document.querySelectorAll('[data-st]'))b.setAttribute('aria-pressed',String(b.dataset.st===stTab));try{paintUpAll()}catch(e){}for(const d of document.querySelectorAll('#stats [data-tab]'))d.hidden=d.dataset.tab!==stTab;
   const last=hist[hist.length-1],ref=last||cur,L24=hist.slice(-24),H24=f=>L24.reduce((a,o)=>a+f(o),0);
   document.getElementById('stClock').textContent=`${clockText(gameT)} · bieżąca godzina: ${Math.floor(cur.secs)} z 60 min`;
   const note=dayNote();
+  if(stTab==='job')try{renderJobs()}catch(e){console.warn(e)}
   if(stTab==='fin'){/* 6.1.20: the finance tab is about the hour in progress: this hour so far, the previous hour and today so far (no building, upgrades or loans in the city result) */
     const today=Math.floor(gameT/1440),dayRowsNow=[...hist.filter(o=>dayOf(o)===today),cur],mins=Math.min(60,Math.floor(cur.secs)),fc=hourForecast(),lastN=last?opNet(last):null,cap=moneyCap(),
       T1=v=>(v>=0?'+':'−')+cpt(Math.abs(v)),col=v=>v==null?'#7d8790':v>=0?'#2f9e5a':'#d4483a',dayN=dayRowsNow.reduce((a,o)=>a+opNet(o),0),nowN=opNet(cur),out=o=>o.upkeep+(o.crimeLoss||0);
@@ -10749,7 +10796,32 @@ const LT_TR=[
 ["Wczytywanie…", "Loading…", "Wird geladen…"],
 ["Wczytywanie silnika 3D…", "Loading the 3D engine…", "3D-Engine wird geladen…"],
 ["Budowanie miasta i wczytywanie zapisu…", "Building the city and loading the save…", "Stadt wird aufgebaut und Spielstand geladen…"],
-["Gotowe!", "Ready!", "Fertig!"]
+["Gotowe!", "Ready!", "Fertig!"],
+["Zatrudnienie", "Employment", "Beschäftigung"],
+["Miejsca pracy", "Workplaces", "Arbeitsplätze"],
+["Wszystkie", "All", "Alle"],
+["Brakuje ludzi", "Short of staff", "Personalmangel"],
+["Pełne", "Full", "Voll"],
+["Stuknij kafelek, żeby pokazać budynek (albo całą grupę farm) na mapie.", "Tap a tile to show the building (or the whole farm group) on the map.", "Tippe auf eine Kachel, um das Gebäude (oder die ganze Farmgruppe) auf der Karte zu zeigen."],
+["Dorośli w wieku pracy", "Working-age adults", "Erwachsene im Arbeitsalter"],
+["Pracują", "Working", "Arbeiten"],
+["Bez pracy", "Unemployed", "Arbeitslos"],
+["Wolne etaty", "Open jobs", "Freie Stellen"],
+["{} miejsc pracy", "{} workplaces", "{} Arbeitsplätze"],
+["Poniżej minimum", "Below minimum", "Unter Minimum"],
+["brakuje rąk do pracy", "short of hands", "es fehlen Arbeitskräfte"],
+["Studenci", "Students", "Studierende"],
+["{} na zmianie", "{} on shift", "{} in der Schicht"],
+["brak drogi", "no road", "keine Straße"],
+["{} pól", "{} tiles", "{} Felder"],
+["Brak miejsc pracy w tym filtrze.", "No workplaces in this filter.", "Keine Arbeitsplätze in diesem Filter."],
+["W mieście nie ma jeszcze miejsc pracy.", "The city has no workplaces yet.", "Die Stadt hat noch keine Arbeitsplätze."],
+["pracuje", "working", "arbeiten"],
+["bez pracy", "unemployed", "arbeitslos"],
+["studiuje", "studying", "studieren"],
+["Filtr", "Filter", "Filter"],
+["Pracujący", "Employed", "Beschäftigt"],
+["Bezrobotni", "Unemployed", "Arbeitslos"]
 ];
 /* ===== the language engine (no need to edit this part) =====
    The game is written in Polish. Every piece of text that appears on screen is looked up in LT_TR above and swapped for the chosen language:
