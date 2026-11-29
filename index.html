@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.16';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.17';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3309,8 +3309,8 @@ function lifeHour(i,c,six){if(!c.pp||c.aband)return;const cap=residents(c),h=c.h
   const adults=c.pp.filter(q=>q.a>=19&&q.a<65).length;
   if(c.pp.length<cap&&adults>=2&&Math.random()<0.032){c.pp.push(newPerson(0));cur.births=(cur.births||0)+1}
   if(c.t!=='house'&&c.pp.length&&c.pp.length+(c.mvN||0)<cap&&h>=3&&adults>=2&&Math.random()<0.03)c.pp.push(newPerson(0));
-  if(h<=1&&c.pp.length&&Math.random()<0.08)c.pp.splice((Math.random()*c.pp.length)|0,1);
-  if(c.pp.length>cap)c.pp.length=cap}
+  if(h<=1&&c.pp.length&&Math.random()<0.08){c.pp.splice((Math.random()*c.pp.length)|0,1);movOut(1)}
+  if(c.pp.length>cap){movOut(c.pp.length-cap);c.pp.length=cap}}
 function peopleBox(i,c){if(!c.pp)return'';const H=needs(c);const needRows=NEEDS.map(n=>`<span>${n.name}${BASIC.includes(n.k)?' <small>(podstawowa)</small>':''}</span><span class="${H[n.k]<NEED_MIN?'neg':''}">${Math.round(H[n.k]*100)}%</span>`).join('')+`<span>Średnia potrzeb</span><span class="${needAvg(c)<NEED_MIN?'neg':''}">${Math.round(needAvg(c)*100)}%${basicOK(c)?'':' · liczą się tylko żywność i napoje'}</span>`;const st=[0,0,0,0,0];for(const q of c.pp)st[stageOf(q.a)]++;const ts=tilesOf(i),ep=ts.some(k=>eduP[k]),es=ts.some(k=>eduS[k]);
   const sick=c.pp.filter(q=>q.s===1).length,hosp=c.pp.filter(q=>q.s===2).length,sc=sickChance(i);
   const pupils=st[1]+st[2],inSch=(st[1]&&ep?st[1]:0)+(st[2]&&es?st[2]:0);
@@ -3328,7 +3328,7 @@ function deathTick(){for(let i=0;i<N*N;i++){const h=grid[i];if(!h||!HLV[h.t]||!(
 function hearseDeliver(c){const d=grid[c.home];if(d&&DCARE[d.t]){d.inbound=Math.max(0,(d.inbound||0)-c.load);if(d.t==='crem'){d.urn=d.urn||[];for(let k=0;k<c.load;k++)d.urn.push(gameT+720)}else d.bodies=(d.bodies||0)+c.load;float(c.home,`+${c.load} ${d.t==='crem'?'do kremacji':'pochówek'}`,'neutral')}c.load=0}
 function abandonTick(i,c,dt){if(c.ruin)return;const h=c.happy??3;
   if(c.aband){if(h>=4){c.backT=(c.backT||0)+dt;if(c.backT>=360){c.aband=false;c.backT=0;c.lowT=0;abandVisual(c);float(i,'mieszkańcy wracają','neutral');envDirty=true;powerDirty=true}}else c.backT=0;return}
-  if(h<=2){c.lowT=(c.lowT||0)+dt/ABAND_T[h];if(c.lowT>=1){c.lowT=0;if(Math.random()<0.5){c.aband=true;if(c.pp)c.pp.length=0;abandVisual(c);float(i,'pustostan: mieszkańcy się wyprowadzili','warn');powerDirty=true;envDirty=true}}}
+  if(h<=2){c.lowT=(c.lowT||0)+dt/ABAND_T[h];if(c.lowT>=1){c.lowT=0;if(Math.random()<0.5){c.aband=true;if(c.pp){movOut(c.pp.length);c.pp.length=0}abandVisual(c);float(i,'pustostan: mieszkańcy się wyprowadzili','warn');powerDirty=true;envDirty=true}}}
   else c.lowT=Math.max(0,(c.lowT||0)-dt/720)}
 function abandVisual(c){const m=c.model;if(!m)return;if(m.userData.boards){m.remove(m.userData.boards);m.userData.boards=null}if(!c.aband)return;const g=new THREE.Group(),wd=M('#5b4630');
   const w=c.tiles?1.6:0.5;for(const[a,y]of[[0.5,0.12],[-0.5,0.2]]){const b=box(w,0.035,0.02,wd,0,y,c.t==='tenement'?0.38:c.tiles?0.42:0.29);b.rotation.z=a*0.35;g.add(b)}
@@ -4722,7 +4722,9 @@ function addCell(i,t,anim=true,second=-1){whDirty=true;gridVerN++;if(FLOW_T[t])f
   xrayNew(g);
   if(anim){if(!DRIVE[t]&&cell.model&&t!=='lpole'&&t!=='hvpole'&&t!=='rail')startConstruction(cell);else{g.scale.setScalar(0.5);popping.push({g,t:0})}}
 }
-function removeCell(i){let c=grid[i];if(!c)return;if(railOvG.has(i)){scene.remove(railOvG.get(i));railOvG.delete(i)}if(DRIVE[c.t])for(const j of nbrs(i)){const g=grid[j];if(g&&g.nb)g.nb&=~nbBit(j,i)}gridVerN++;if(FLOW_T[c.t])flowDirtyW=true;if(c.t==='hydro')setTimeout(()=>{for(const j of nbrs(i))if(grid[j]&&grid[j].t==='hydro')refreshBuilding(j)},0);if(c.t==='part'){i=c.main;c=grid[i];if(!c||c.t==='part'){grid[i]=null;return}}whDirty=true;const stLeft=isWH(c.t)&&!whKeep&&c.st?c.st:null;scene.remove(c.group);if(c.model){factories.delete(c.model);if(c.model.userData.rotor)winds.delete(c.model.userData.rotor)}if(c.bolt)bolts.delete(c.bolt);
+setTimeout(()=>{try{const wrap=f=>function(){window.__loading=true;try{return f.apply(this,arguments)}finally{window.__loading=false;try{cur.movedOut=0}catch(e){}}};loadKey=wrap(loadKey);newCity=wrap(newCity)}catch(e){}},0);
+function movOut(n){if(n>0&&!window.__loading)cur.movedOut=(cur.movedOut||0)+n}
+function removeCell(i){let c=grid[i];if(!c)return;if(c.pp&&c.pp.length&&!c.aband)movOut(c.pp.length);if(railOvG.has(i)){scene.remove(railOvG.get(i));railOvG.delete(i)}if(DRIVE[c.t])for(const j of nbrs(i)){const g=grid[j];if(g&&g.nb)g.nb&=~nbBit(j,i)}gridVerN++;if(FLOW_T[c.t])flowDirtyW=true;if(c.t==='hydro')setTimeout(()=>{for(const j of nbrs(i))if(grid[j]&&grid[j].t==='hydro')refreshBuilding(j)},0);if(c.t==='part'){i=c.main;c=grid[i];if(!c||c.t==='part'){grid[i]=null;return}}whDirty=true;const stLeft=isWH(c.t)&&!whKeep&&c.st?c.st:null;scene.remove(c.group);if(c.model){factories.delete(c.model);if(c.model.userData.rotor)winds.delete(c.model.userData.rotor)}if(c.bolt)bolts.delete(c.bolt);
   c.group.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()});
   if(c.t==='bridge'&&pipe[i]){pipe[i]=0}
   if(c.railFx){scene.remove(c.railFx);c.railFx=null}if(c.crossFx){scene.remove(c.crossFx);c.crossFx=null}if(c.busFx){scene.remove(c.busFx);c.busFx=null}if(c.bus||c.t==='trainSt'){const S=i;setTimeout(()=>{if(!grid[S]||!(grid[S].bus||grid[S].t==='trainSt'))stopGone(S)},0)}if(c.rail||c.t==='rail'||c.t==='trainSt'||c.t==='freightSt'){railVer++;setTimeout(railRefreshAll,0)}
@@ -5710,7 +5712,7 @@ function endFire(f,how){fires=fires.filter(q=>q!==f);scene.remove(f.fx);if(f.spr
   for(const h of helis)if(h.f===f&&h.phase!=='land')h.phase='back';
   if(how==='out'){float(f.i,'pożar ugaszony','neutral');cur.firesOut=(cur.firesOut||0)+1}}
 function fireGoHome(v){const e=grid[v.home]?entryOf(v.home):-1;v.speed=1.6;if(e<0||!sendTo(v,e,'back'))removeCar(v)}
-function makeRuin(i,quiet){const c=grid[i];if(!c)return;c.ruin=true;c.off=true;if(HLV[c.t]){c.aband=true;if(c.pp)c.pp.length=0}if(c.model){const ch=[M('#2b2724'),M('#3a332d'),M('#1d1a18')];let k=0;
+function makeRuin(i,quiet){const c=grid[i];if(!c)return;c.ruin=true;c.off=true;if(HLV[c.t]){c.aband=true;if(c.pp){movOut(c.pp.length);c.pp.length=0}}if(c.model){const ch=[M('#2b2724'),M('#3a332d'),M('#1d1a18')];let k=0;
     c.model.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.material=ch[(k++)%3];if(o.userData)o.userData.noShade=true}});for(const p of c.model.userData.puffs||[])p.visible=false}
   powerDirty=true;envDirty=true;if(!quiet){float(i,'zgliszcza: trzeba wyburzyć','warn');cur.ruins=(cur.ruins||0)+1;setHint(`<b>${DEF[c.t].name} spłonął.</b> Zostały zgliszcza – wyburz je, żeby zwolnić miejsce.`,true,true);hintEl.hidden=false}}
 function fireTarget(i){const e=entryOf(i);if(e>=0)return e;let best=-1,bd=1e9;for(const t of tilesOf(i))for(const j of inRange(t,3,isDrive)){const d=Math.abs(j%N-t%N)+Math.abs(((j/N)|0)-((t/N)|0));if(!grid[j].edge&&d<bd){bd=d;best=j}}return best}
@@ -7998,8 +8000,8 @@ const pwr=(x,gw)=>gw?(x/1000).toLocaleString('pl-PL',{minimumFractionDigits:2,ma
 let last={},hudT=0;const segs={};
 for(const k of['mat',...Object.keys(goods)]){const sp=document.createElement('span');sp.style.background=GOODS[k].col;sp.title=GOODS[k].name;document.getElementById('matBar').appendChild(sp);segs[k]=sp}
 function hud(){fixNaN();const mc=moneyCap(),tc=matCap();const v={m:Math.round(money),mc,t:Math.round(stored()),tc};
-  {const L=hist[hist.length-1],v=L?(L.movedIn||0):null,el=document.getElementById('popD'),k=v+'|'+(cur.movedIn||0);if(el&&k!==last.pd){last.pd=k;el.textContent=v==null?'':'+'+fmt(v);el.className='dlt '+(v?'pos':'');
-    el.title=v==null?'Liczba nowych mieszkańców pojawi się po pierwszej pełnej godzinie gry':`Wprowadziło się w poprzedniej godzinie: ${fmt(v)} os. · w tej godzinie na razie: ${fmt(cur.movedIn||0)} os.`}}
+  {const L=hist[hist.length-1],vi=L?(L.movedIn||0):0,vo=L?(L.movedOut||0):0,v=L?vi-vo:null,el=document.getElementById('popD'),k=v+'|'+vi+'|'+(cur.movedIn||0)+'|'+(cur.movedOut||0);if(el&&k!==last.pd){last.pd=k;el.textContent=v==null?'':(v<0?'−':'+')+fmt(Math.abs(v));el.className='dlt '+(v>0?'pos':v<0?'neg':'');
+    el.title=v==null?'Liczba nowych mieszkańców pojawi się po pierwszej pełnej godzinie gry':`Poprzednia godzina: wprowadziło się ${fmt(vi)} os., wyprowadziło ${fmt(vo)} os. · ta godzina na razie: +${fmt(cur.movedIn||0)} / −${fmt(cur.movedOut||0)} (bez narodzin i zgonów)`}}
   {const L=hist[hist.length-1],d=L?Math.round(opNet(L)):null,el=document.getElementById('moneyD');if(d!==last.md){last.md=d;el.textContent=d==null?'':(d>=0?'+':'−')+cpt(Math.abs(d),1e3);el.className='dlt '+(d==null?'':d>=0?'pos':'neg');
     el.title=L?`Bilans poprzedniej godziny: przychody +${fmt(Math.round(L.inc))} T¢, utrzymanie −${fmt(Math.round(upkOf(L)))} T¢, import −${fmt(Math.round(impOf(L)))} T¢`+(L.crimeLoss?`, straty −${fmt(Math.round(L.crimeLoss))} T¢`:'')+' (bez budowy, ulepszeń i pożyczek)':'Bilans pojawi się po pierwszej pełnej godzinie gry'}}
   if(v.m!==last.m||v.mc!==last.mc){U.money.textContent=cpt(v.m);U.moneyCap.textContent=cpt(mc);U.moneyBar.style.width=(mc?v.m/mc*100:0)+'%';U.rm.classList.toggle('full',v.m>=mc);U.rm.classList.toggle('short',v.m<0);
@@ -10836,7 +10838,8 @@ const LT_TR=[
 ["Bezrobotni", "Unemployed", "Arbeitslos"],
 ["Przyjmuje: {} / {}", "Accepts: {} / {}", "Nimmt an: {} / {}"],
 ["Liczba nowych mieszkańców pojawi się po pierwszej pełnej godzinie gry", "The number of new residents appears after the first full hour of play", "Die Zahl neuer Einwohner erscheint nach der ersten vollen Spielstunde"],
-["Wprowadziło się w poprzedniej godzinie: {} os. · w tej godzinie na razie: {} os.", "Moved in during the previous hour: {} · this hour so far: {}", "In der letzten Stunde eingezogen: {} · in dieser Stunde bisher: {}"]
+["Wprowadziło się w poprzedniej godzinie: {} os. · w tej godzinie na razie: {} os.", "Moved in during the previous hour: {} · this hour so far: {}", "In der letzten Stunde eingezogen: {} · in dieser Stunde bisher: {}"],
+["Poprzednia godzina: wprowadziło się {} os., wyprowadziło {} os. · ta godzina na razie: +{} / −{} (bez narodzin i zgonów)", "Previous hour: {} moved in, {} moved out · this hour so far: +{} / −{} (births and deaths not counted)", "Letzte Stunde: {} eingezogen, {} ausgezogen · diese Stunde bisher: +{} / −{} (ohne Geburten und Todesfälle)"]
 ];
 /* ===== the language engine (no need to edit this part) =====
    The game is written in Polish. Every piece of text that appears on screen is looked up in LT_TR above and swapped for the chosen language:
