@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.26';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.27';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3070,8 +3070,8 @@ const SHOPS_R=new Set(['shop','shop1','bakery','gallery','supermarket']);
 /* 8.1: pupils also ride the bus: a bus line with a stop within a school's reach brings in everyone living up to 4 tiles from any of its stops */
 function eduReach(i,r){const cov=reachOf(i,r);if(typeof tLines==='undefined'||!tLines.length)return cov;const o=new Uint8Array(cov);
   for(const L of tLines){if(L.kind!=='bus'||!L.on||!(L.veh>0)||!L.stops.some(s=>cov[s]))continue;for(const s of L.stops){const x=s%N,z=(s/N)|0;for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){const X=x+dx,Z=z+dz;if(X>=0&&Z>=0&&X<N&&Z<N)o[Z*N+X]=1}}}return o}
-function svcRange(t,c){if(MED[t])return MED[t].r;if(EDU[t])return EDU[t].r;if(POL[t])return c?polRad(c):POL[t].r;if(FIRE[t])return c?fireRad(c):FIRE[t].r;
-  if(t==='heliB')return HELI_R;if(t==='roadSvc')return SVC_R+(c&&c.up?2:0);if(ENT_R[t])return c?entR(c):ENT_R[t];if(SHOPS_R.has(t))return shopR(t);return 0}
+function svcRange(t,c){if(MED[t])return c?svR(c,MED[t].r):MED[t].r;if(EDU[t])return c?svR(c,EDU[t].r):EDU[t].r;if(POL[t])return c?polRad(c):POL[t].r;if(FIRE[t])return c?fireRad(c):FIRE[t].r;
+  if(t==='heliB')return c?svR(c,HELI_R):HELI_R;if(t==='roadSvc')return c?svR(c,SVC_R+(c.up?2:0)):SVC_R;if(ENT_R[t])return c?entR(c):ENT_R[t];if(SHOPS_R.has(t))return shopR(t);return 0}
 const rangeKind=t=>POL[t]?'pol':'green',rangeFP=t=>SHOPS_R.has(t)||ENT_R[t]?null:FP(t);
 function toolRange(t){const d=DEF[t];return(d&&(d.r?d.r+1:d.area))||svcRange(t)}/* 8.4.7: a park's real reach is r+1 (see parkR) */
 const ring=new THREE.Mesh(new THREE.RingGeometry(0.5,0.6,40),new THREE.MeshBasicMaterial({color:'#f07a4f',side:THREE.DoubleSide,depthWrite:false,transparent:true}));
@@ -3316,7 +3316,7 @@ function moveIn(i,c,fam){c.mvN=0;if(!c.pp)c.pp=[];const room=residents(c)-c.pp.l
 function seedPeople(c,frac){const n=Math.round(residents(c)*frac);c.pp=[];for(let k=0;k<n;k++){const r=Math.random();c.pp.push(newPerson(r<0.16?rnd(0,7):r<0.264?rnd(7,15):r<0.32?rnd(15,19):r<0.88?rnd(19,64):rnd(65,80)))}c.lastBuy=gameT}
 function sickFactors(i){const c=grid[i],ts=tilesOf(i);return{water:c.water==='ok',power:!!c.powered,air:!ts.some(k=>pol[k]),park:ts.some(k=>parkCov[k]),med:ts.some(k=>medCov[k])}}
 function sickChance(i){const f=sickFactors(i);return Math.max(0,0.2-0.04*Object.values(f).filter(Boolean).length)*(LAW('hl_check')?0.7:1)}
-function medFor(i){const ts=tilesOf(i);let best=-1,room=0;for(let j=0;j<N*N;j++){const m=grid[j];if(!m||!MED[m.t]||m.off||!m.powered)continue;const r=MED[m.t].r;
+function medFor(i){const ts=tilesOf(i);let best=-1,room=0;for(let j=0;j<N*N;j++){const m=grid[j];if(!m||!MED[m.t]||m.off||!m.powered||!svM(m))continue;const r=svR(m,MED[m.t].r);
   if(!tilesOf(j).some(t=>ts.some(k=>Math.abs(t%N-k%N)<=r&&Math.abs(((t/N)|0)-((k/N)|0))<=r)))continue;const fr=medCap(m)-(m.pat||0);if(fr>room){room=fr;best=j}}return best}
 function die(i,c,k){const q=c.pp[k];if(q.s===2&&grid[q.hi]&&grid[q.hi].pat)grid[q.hi].pat--;c.pp.splice(k,1);c.dead=(c.dead||0)+1;cur.deaths=(cur.deaths||0)+1}
 /* the first day of a new city is safe: no crime, no illness, no deaths */
@@ -4666,6 +4666,7 @@ function screenPanel(){const H=0.21,s=new THREE.Group();{const pn=box(1,H,0.012,
 function screenLook(g,conns){const has=(dx,dz)=>conns.some(([a,b])=>a===dx&&b===dz),H=0.21,P=0.48;
   const ax=conns.some(c=>c[0]),az=conns.some(c=>c[1]);for(const[dx,dz]of DIRS){if(has(dx,dz)||(dx&&ax&&!az)||(dz&&az&&!ax))continue;const X=!dx;const p=applyOvr('obj:screen',screenPanel());if(X)p.position.set(0,0,dz*P);else{p.rotation.y=Math.PI/2;p.position.set(dx*P,0,0)}g.add(p)}}
 function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){try{drawRailOver(i)}catch(e){}return}if(!c||!DRIVE[c.t])return;const g=c.group;
+  /* 8.4.27: repair: a street on top that ran along its own tunnel turns across it */  if(c.t==='tunnel'&&c.ov){const td=tunDir(i);if((td==='x'||td==='z')&&c.ov===td){c.ov=td==='x'?'z':'x';roadVer++;bfsCache.clear()}}
   while(g.children.length>1){const o=g.children[g.children.length-1];g.remove(o);if(o.userData.baked)o.geometry.dispose()}
   const et=effType(i),x=i%N,z=(i/N)|0,hw=et==='highway',br=c.t==='bridge',y=hw?0.051:0.046;let n=0,ax=false,az=false;
   let conns=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx>=0&&nz>=0&&nx<N&&nz<N&&isDrive(idx(nx,nz))&&linkH(i,idx(nx,nz)))conns.push([dx,dz])}
@@ -5062,7 +5063,7 @@ const edgeOuts=()=>{const o=[];for(let i=0;i<N*N;i++)if(grid[i]&&grid[i].edgeOut
 /* hotel attractiveness 0–3: a park in range, entertainment (its own attraction or one nearby), a shop within 5 tiles */
 function hotelStars(i){const c=grid[i];if(!c||(c.t!=='hotelS'&&c.t!=='hotelB'))return 0;const ts=tilesOf(i);return(ts.some(k=>parkCov[k])?1:0)+((c.t==='hotelB'&&c.attr)||ts.some(k=>entCov[k])?1:0)+(ts.some(k=>shopCov[k])?1:0)}
 /* ---------- police: patrols, crimes, bank robberies ---------- */
-const POL={policeS:{r:17,patrol:2,cells:10},policeB:{r:17,patrol:4,cells:25},hqPolice:{r:40,patrol:8,cells:90}};const polRad=c=>POL[c.t].r+(c.up2?3:0)+(LAW('pl_foot')?3:0);const isPolice=t=>t==='policeS'||t==='policeB'||t==='hqPolice';
+const POL={policeS:{r:17,patrol:2,cells:10},policeB:{r:17,patrol:4,cells:25},hqPolice:{r:40,patrol:8,cells:90}};const polRad=c=>svR(c,POL[c.t].r+(c.up2?3:0)+(LAW('pl_foot')?3:0));const isPolice=t=>t==='policeS'||t==='policeB'||t==='hqPolice';
 const MED={clinic:{r:17,cap:30},hosp:{r:21,cap:100},hospC:{r:21,cap:300}},DCARE={cemS:60,cemB:280,crem:120},EDU={schoolS:{r:16,k:'p'},school:{r:19,k:'p'},lyceum:{r:19,k:'s',lyc:1},techn:{r:19,k:'s',tech:1},uni:{r:30,k:'u',lyc:1,tech:1,uni:1}};
 /* 8.1: worker efficiency by education: none, primary, lyceum, technikum, university */
 const EFF=[0.65,0.7,0.8,0.9,1],ED_NAME=['bez szkoły','podstawowe','liceum','technikum','studia'],PASS=0.95,UNI_FEE=3;
@@ -5070,7 +5071,7 @@ const dCap=c=>DCARE[c.t]+(c.t==='cemB'&&c.up?20:0)+(c.t==='crem'&&c.up?40:0),med
 let crimes=[],crimeSeq=0,crimeT=40,heistT=240;const pinG=new THREE.ConeGeometry(0.12,0.3,8).rotateX(Math.PI);pinG.userData.keep=true;
 const matPin=new THREE.MeshBasicMaterial({color:'#ff3b30'}),matPinH=new THREE.MeshBasicMaterial({color:'#ffcc00'});
 const stCover=(st,i)=>{const c=grid[st];if(!c)return false;const R=reachOf(st,polRad(c));return tilesOf(i).some(t=>R[t])};
-const stations=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isPolice(c.t)&&!c.off&&c.powered&&entryOf(i)>=0)o.push(i)}return o};
+const stations=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isPolice(c.t)&&!c.off&&c.powered&&svM(c)&&entryOf(i)>=0)o.push(i)}return o};
 const polCars=st=>cars.filter(c=>!c.dead&&c.kind==='police'&&c.home===st&&c.role!=='transport');
 function popNow(){let p=0;for(const c of grid)if(c&&HLV[c.t])p+=popOf(c);return p}
 function roadsNear(st){const c=grid[st],r=polRad(c),o=[];for(const t of tilesOf(st))for(const j of inRange(t,r,isDrive))if(!grid[j].edge)o.push(j);return[...new Set(o)]}
@@ -5244,9 +5245,9 @@ function setLitter(i,n){const c=grid[i];if(!c||!DRIVE[c.t])return;c.litter=Math.
   for(let k=0;k<c.litter*2;k++){const b=box(0.07,0.03,0.05,litM[k%3],(Math.sin(i*7+k*3.1))*0.32,0.025,(Math.cos(i*5+k*2.3))*0.32);b.rotation.y=k;b.castShadow=false;g.add(b)}c.group.add(g);c.litFx=g}
 function litterHour(){const p=litterP();if(p<=0)return;for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!HLV[c.t]||c.aband||!popOf(c))continue;if(Math.random()<p){const e=entryOf(i);if(e>=0&&!grid[e].edge){setLitter(e,(grid[e].litter||0)+1);cur.litter=(cur.litter||0)+1}}}envDirty=true}
 const svcBases=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&c.t==='roadSvc'&&!c.off&&!c.ruin&&c.powered&&entryOf(i)>=0)o.push(i)}return o};
-const svcCover=(b,i)=>{const R=reachOf(b,SVC_R+(grid[b]&&grid[b].up?2:0));return tilesOf(i).some(t=>R[t])};
+const svcCover=(b,i)=>{if(!svM(grid[b]))return false;const R=reachOf(b,svR(grid[b],SVC_R+(grid[b]&&grid[b].up?2:0)));return tilesOf(i).some(t=>R[t])};
 function dirtHour(){for(let i=0;i<N*N;i++){const c=grid[i];if(!c||(!PARKS.includes(c.t)&&!isFarm(c.t)))continue;const p=Math.max(...tilesOf(i).map(k=>pol[k]));if(p>0){const was=c.dirt||0;c.dirt=Math.min(1,was+0.08*p);if(was<0.5&&c.dirt>=0.5)envDirty=true}}
-  for(const b of svcBases())for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!svcCover(b,i))continue;if(c.dirt>0){const was=c.dirt;c.dirt=Math.max(0,c.dirt-0.6);if(was>=0.5&&c.dirt<0.5)envDirty=true}if(c.litter&&cheb(b,i)<=SVC_R+(grid[b]&&grid[b].up?2:0))setLitter(i,c.litter-1)}}
+  for(const b of svcBases())for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!svcCover(b,i))continue;if(c.dirt>0){const was=c.dirt;c.dirt=Math.max(0,c.dirt-0.6);if(was>=0.5&&c.dirt<0.5)envDirty=true}if(c.litter&&cheb(b,i)<=svR(grid[b],SVC_R+(grid[b]&&grid[b].up?2:0)))setLitter(i,c.litter-1)}}
 function sweepArrive(v){if(v.phase==='back')return removeCar(v);const here=curTile(v);if(grid[here]&&grid[here].litter){setLitter(here,0);float(here,'posprzątane','neutral');envDirty=true}
   v.trips=(v.trips||0)+1;if(v.trips>=4||!grid[v.home])return fireGoHome(v);const rs=[];const b=bfs(here);for(let i=0;i<N*N;i++){const g=grid[i];if(g&&DRIVE[g.t]&&!g.edge&&b.dist[i]>0&&svcCover(v.home,i))rs.push(i)}
   const dirty=rs.filter(i=>grid[i].litter);const t=(dirty.length?dirty:rs)[(Math.random()*(dirty.length||rs.length))|0];if(t==null||!sendTo(v,t,'go'))return fireGoHome(v)}
@@ -5738,13 +5739,13 @@ function stopLabel(L,S){if(L.kind==='rail')return`Dworzec · pole ${S%N+1}, ${((
   return`${best?'przy: '+DEF[best].name:'ulica'} · pole ${x+1}, ${z+1}`}
 function stopInfo(i){const q=paxQ.get(i)||[],ls=tLines.filter(L=>L.stops.includes(i));return` · <b>${esc(stopName(i))}</b>${ls.length?' linii '+ls.map(L=>esc(L.name)).join(', '):' bez linii'} · czeka ${q.length}`}
 /* ---------- fire service: random fires by building group, spread to one neighbour at a time, trucks put them out, ruins after 6 h ---------- */
-const FIRE={fireS:{r:13,trucks:1,extra:1},fireB:{r:13,trucks:2,extra:2}};const isFireSt=t=>t==='fireS'||t==='fireB';const fireRad=c=>FIRE[c.t].r+(c.up2?3:0);
+const FIRE={fireS:{r:13,trucks:1,extra:1},fireB:{r:13,trucks:2,extra:2}};const isFireSt=t=>t==='fireS'||t==='fireB';const fireRad=c=>svR(c,FIRE[c.t].r+(c.up2?3:0));
 const FIRE_P={ind:0.0075,svc:0.005,res:0.0025,oth:0.00125},FIRE_SPREAD=0.2,FIRE_EXT=30,FIRE_RUIN=360;
 const NOFIRE=new Set(['road','road2','road3','roundabout','highway','bridge','rail','pole','poleline','lpole','transformer','hvpole','wind','hydro','pipe','outlet','park1','park2','park3']);
 function fireGroup(t){if(NOFIRE.has(t))return null;if(t==='coal'||t==='biomass'||t==='hydrogen')return'ind';const k=TCAT[t];return k==='Domy'?'res':k==='Przemysł'||k==='Odpady'?'ind':k==='Usługi'||k==='Rozrywka'||k==='Turystyka'||k==='Transport'?'svc':'oth'}
 let fires=[];const flameG=new THREE.ConeGeometry(0.09,0.3,6);flameG.userData.keep=true;const flameM=[new THREE.MeshBasicMaterial({color:'#ff7a1a'}),new THREE.MeshBasicMaterial({color:'#ffc42e'})];
 const hasWater=c=>c.water==='ok'||c.water==='dirty';
-const fireStations=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isFireSt(c.t)&&!c.off&&!c.ruin&&c.powered&&hasWater(c)&&entryOf(i)>=0)o.push(i)}return o};
+const fireStations=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isFireSt(c.t)&&!c.off&&!c.ruin&&c.powered&&hasWater(c)&&svM(c)&&entryOf(i)>=0)o.push(i)}return o};
 const fireCover=(st,i)=>{const c=grid[st];if(!c)return false;const R=reachOf(st,fireRad(c));return tilesOf(i).some(t=>R[t])};
 const fireTrucks=st=>cars.filter(c=>!c.dead&&c.kind==='fire'&&c.home===st).length,truckCap=st=>FIRE[grid[st].t].trucks+(grid[st].up?FIRE[grid[st].t].extra:0);
 const canBurn=c=>c&&c.t!=='part'&&!c.edge&&!DRIVE[c.t]&&!c.ruin&&!c.burn&&fireGroup(c.t)&&!constructs.some(C=>C.cell===c);
@@ -5866,7 +5867,7 @@ let fireFlash=0;
 let helis=[];const HELI_R=25,HELI_Y=1.7;
 const heliBases=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&c.t==='heliB'&&!c.off&&!c.ruin&&c.powered&&hasWater(c))o.push(i)}return o};
 const heliCap=b=>1+(grid[b].up?1:0),heliOut=b=>helis.filter(h=>h.base===b).length;
-function heliDispatch(f){let best=null;for(const b of heliBases()){if(heliOut(b)>=heliCap(b))continue;const d=Math.min(...tilesOf(b).map(t=>cheb(t,f.i)));if(d<=HELI_R&&(!best||d<best.d))best={b,d}}
+function heliDispatch(f){let best=null;for(const b of heliBases()){if(heliOut(b)>=heliCap(b))continue;const d=Math.min(...tilesOf(b).map(t=>cheb(t,f.i)));if(d<=svR(grid[b],HELI_R)&&(!best||d<best.d))best={b,d}}
   if(!best)return false;const g=grid[best.b],m=heliMesh(),gp=g.group.position;m.position.set(gp.x,0.3,gp.z);scene.add(m);const h={base:best.b,f,m,phase:'up',bucket:m.userData.bucket};helis.push(h);f.heli=h;
   if(g.model&&g.model.userData.parked&&heliOut(best.b)===1)g.model.userData.parked.visible=false;float(best.b,'helikopter startuje','neutral');return true}
 function heliTick(dt){for(const h of[...helis]){h.m.userData.rotor.rotation.y+=dt*18;const p=h.m.position;
@@ -6127,16 +6128,27 @@ const CREW={farmveg:{min:2,max:4},farmdairy:{min:2,max:4},farmgrain:{min:2,max:4
 /* 8.1: shops and entertainment open only with their minimum crew at work */
 const JOB_X=['shop','shop1','bakery','supermarket','gallery','restaurant','cinema','theater','casino'],JOBX=t=>JOB_X.includes(t);
 Object.assign(CREW,{shop:{min:1,max:2},shop1:{min:2,max:3},bakery:{min:1,max:2},supermarket:{min:2,max:4},gallery:{min:3,max:6},restaurant:{min:1,max:3},cinema:{min:2,max:3},theater:{min:2,max:4},casino:{min:3,max:6}});
+/* 8.4.27: city services need staff too: below the minimum crew a service stops, and its reach grows with the staff's education */
+const SVC_CREW={policeS:{min:3,max:5},policeB:{min:5,max:8},hqPolice:{min:10,max:16},fireS:{min:3,max:5},fireB:{min:5,max:8},heliB:{min:3,max:5},clinic:{min:2,max:4},hosp:{min:5,max:8},hospC:{min:10,max:16},
+  schoolS:{min:2,max:3},school:{min:3,max:5},lyceum:{min:4,max:6},techn:{min:4,max:6},uni:{min:8,max:12},roadSvc:{min:2,max:4}};
+Object.assign(CREW,SVC_CREW);JOB_X.push(...Object.keys(SVC_CREW));const isSvcJob=t=>!!SVC_CREW[t];
+/* raw effectiveness: 0 below the minimum crew, else the crew's education (65–100%) and how full the crew is */
+function svcRaw(c){if(globalThis.__staffFree)return 1;const n=(c.staff||[]).length,S=crewOf(c.t);if(n<S.min)return 0;return effAvg(c)*(n>=S.max?1:0.9+0.1*(n-S.min)/Math.max(1,S.max-S.min))}
+/* range multiplier: 0 = the service stands still; 0.6–1 with the crew's effectiveness (smoothed over a few hours, so a shift change does not switch it off) */
+const svM=c=>{if(!c||!SVC_CREW[c.t])return 1;const s=c.seS??1;return s<0.35?0:Math.round((0.6+0.4*Math.min(1,s))*20)/20};
+const svR=(c,r)=>Math.round(r*svM(c));
+function svcTick(){for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!SVC_CREW[c.t])continue;const was=svM(c);c.seS=(c.seS??1)+(svcRaw(c)-(c.seS??1))*0.3;if(svM(c)!==was)envDirty=true}}
 const isJobB=(i,c)=>!!c&&!c.off&&!c.ruin&&(isWork(c.t)||JOBX(c.t)||(isFarm(c.t)&&!!c.cl&&c.cl.hub===i));
 const canWork=q=>q.a>=19&&q.a<65&&!q.us;
 /* every working-age resident keeps one job; the jobless, and the extra hands of a place above its minimum crew, look for work where a crew is short */
 let jobAcc=0,jobStat={emp:0,idle:0};
 /* 8.1.9: jobs per place: 1.5× the crew on site, because each worker is there 8 hours out of 12 */
-const JC=t=>{const S=crewOf(t);return{min:Math.ceil(S.min*1.5),max:Math.ceil(S.max*1.5)}};
-function jobTick(dt){jobAcc+=dt;if(jobAcc<10)return;jobAcc=0;const places=[],asg=new Map();
+/* 8.4.27: with more than half of the working-age adults out of work, every workplace takes 25% more people (off again below 40%) */
+let jobBoost=false;const JC=t=>{const S=crewOf(t);return{min:Math.ceil(S.min*1.5),max:Math.ceil(S.max*1.5*(jobBoost?1.25:1))}},JC_KEEP=t=>Math.ceil(crewOf(t).max*1.5*1.25);
+function jobTick(dt){jobAcc+=dt;if(jobAcc<10)return;jobAcc=0;try{svcTick()}catch(e){}{const L=jobStat.emp+jobStat.idle,u=L?jobStat.idle/L:0;if(u>0.5)jobBoost=true;else if(u<0.4)jobBoost=false}const places=[],asg=new Map();
   for(let i=0;i<N*N;i++){const c=grid[i];if(isJobB(i,c)&&entryOf(i)>=0){places.push(i);asg.set(i,0)}}
   let emp=0,idle=0;
-  for(const c of grid){if(!c||!c.pp||!HLV[c.t])continue;for(const q of c.pp){if(q.j==null)q.j=-1;if(q.j<0)continue;if(!canWork(q)||!asg.has(q.j)){q.j=-1;continue}const n=asg.get(q.j)+1;if(n>JC(grid[q.j].t).max){q.j=-1;continue}asg.set(q.j,n)}}
+  for(const c of grid){if(!c||!c.pp||!HLV[c.t])continue;for(const q of c.pp){if(q.j==null)q.j=-1;if(q.j<0)continue;if(!canWork(q)||!asg.has(q.j)){q.j=-1;continue}const n=asg.get(q.j)+1;if(n>(jobBoost?JC(grid[q.j].t).max:JC_KEEP(grid[q.j].t))){q.j=-1;continue}asg.set(q.j,n)}}
   for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;const lazy=c.pp.filter(q=>canWork(q)&&q.j<0),extra=c.pp.filter(q=>q.j>=0&&asg.get(q.j)>JC(grid[q.j].t).min);
     if(lazy.length||extra.length){const e=entryOf(h);if(e>=0&&places.length){const b=bfs(e);
       for(const q of lazy){let best=-1,bs=-1e9;for(const p of places){const d=b.dist[entryOf(p)];if(d<0)continue;const S=JC(grid[p].t),n=asg.get(p);if(n>=S.max)continue;const sc=(n<S.min?1000-500*n/S.min:0)+(1-n/S.max)*100-d*0.5;if(sc>bs){bs=sc;best=p}}if(best<0)break;q.j=best;asg.set(best,asg.get(best)+1)}
@@ -6465,12 +6477,12 @@ function computeEnv0(){retCov.fill(0);for(let i=0;i<N*N;i++){const c=grid[i];if(
     if(SHOPS_R.has(c.t)){const cv=reachOf(i,shopR(c.t));for(let j=0;j<N*N;j++)if(cv[j])shopCov[j]=1}
     if(c.crowd)stamp(crowdCov,i,SHOP_R,1,true);
     {const er=entR(c);if(er){const cv=reachOf(i,er);for(let j=0;j<N*N;j++)if(cv[j])entCov[j]=1}}
-    if(EDU[c.t]&&c.powered!==false){const E=EDU[c.t],cov=eduReach(i,E.r);for(let j=0;j<N*N;j++)if(cov[j]){if(E.k==='p')eduP[j]=1;else if(E.k==='s'){eduS[j]=1;if(E.lyc)lycCov[j]=1;if(E.tech)techCov[j]=1}else uniCov[j]=1}}
-    if(MED[c.t]){const cov=reachOf(i,MED[c.t].r);for(let j=0;j<N*N;j++)if(cov[j])medCov[j]=1}
+    if(EDU[c.t]&&c.powered!==false&&svM(c)){const E=EDU[c.t],cov=eduReach(i,svR(c,E.r));for(let j=0;j<N*N;j++)if(cov[j]){if(E.k==='p')eduP[j]=1;else if(E.k==='s'){eduS[j]=1;if(E.lyc)lycCov[j]=1;if(E.tech)techCov[j]=1}else uniCov[j]=1}}
+    if(MED[c.t]&&svM(c)){const cov=reachOf(i,svR(c,MED[c.t].r));for(let j=0;j<N*N;j++)if(cov[j])medCov[j]=1}
     if(false);
     else if(DEF[c.t]&&DEF[c.t].r&&c.trash<TRASH[c.t].cap&&!((c.dirt||0)>=0.5))for(const t of tilesOf(i))stamp(parkCov,t,parkR(c),1,true)}
   /* 8.1: a lyceum and a technikum boost the whole city, once: more of them adds nothing */
-  {let L=false,T=false;for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off||c.powered===false||!EDU[c.t])continue;if(EDU[c.t].lyc)L=true;if(EDU[c.t].tech)T=true}
+  {let L=false,T=false;for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off||c.powered===false||!EDU[c.t]||!svM(c))continue;if(EDU[c.t].lyc)L=true;if(EDU[c.t].tech)T=true}
    for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.t==='part')continue;c.lyc=L;c.techB=T}}
   if(volcCloud())stamp(pol,volc.c,5,d=>d<=3?2:1,true);
   paintGround(pol);envDirty=false}
@@ -6776,11 +6788,16 @@ function placeTunnel(i,painting){const c=grid[i];if(c&&!(STREET[c.t]||c.t==='hig
   if(money<DEF.tunnel.cost){setHint(`Brakuje ${fmt(DEF.tunnel.cost-money)} T¢ na tunel.`,true,true);return}
   spend(DEF.tunnel.cost);deckNext=th;addCell(i,'tunnel',false);clearDeco(i);save()}
 /* 8.0.4: a street across the top of a tunnel: straight, across the tunnel, on the hilltop */
+function tunDir(i){const c=grid[i];let tx=0,tz=0;const th=c.th??rh(i);for(const j of nbrs(i)){const g=grid[j];if(!g||!DRIVE[g.t])continue;if(g.t==='tunnel'||Math.abs(rh(j)-th)<=1){if(Math.abs(j-i)===1)tx++;else tz++}}return tx&&tz?'j':tx?'x':tz?'z':null}
 function ovAxis(i){const c=grid[i];if(!c||c.t!=='tunnel')return null;
-  /* 8.1.11: next to a tunnel tile that already has a street on top, keep its direction (a wide tunnel under a wide highway); else the way the player drags */
+  /* 8.1.11: next to a tunnel tile that already has a street on top, keep its direction (a wide tunnel under a wide highway) */
   for(const j of nbrs(i)){const g=grid[j];if(g&&g.t==='tunnel'&&g.ov&&(g.ov==='x')===(Math.abs(j-i)===1))return g.ov}
-  if(typeof paintPrev!=='undefined'&&paintPrev>=0&&nbrs(i).includes(paintPrev)&&grid[paintPrev]&&!(grid[paintPrev].t==='tunnel'&&!grid[paintPrev].ov))return Math.abs(paintPrev-i)===1?'x':'z';let tx=0,tz=0;for(const j of nbrs(i)){const g=grid[j];if(!g||!DRIVE[g.t])continue;if(g.t==='tunnel'||Math.abs(rh(j)-rh(i))<=1){if(Math.abs(j-i)===1)tx++;else tz++}}
-  if(tx&&tz)return null;if(tx)return'z';if(tz)return'x';let sx=0,sz=0;for(const j of nbrs(i))if(isDrive(j)&&Math.abs(rhD(j,i)-hgt[i])<=1){if(Math.abs(j-i)===1)sx++;else sz++}return sz>sx?'z':'x'}
+  /* 8.4.27: the tunnel's own direction (tunnel tiles and roads at the tunnel's depth); the street on top always goes across it */
+  const td=tunDir(i);if(td==='j')return null;if(td)return td==='x'?'z':'x';
+  /* no clear tunnel direction: follow the streets on the hilltop only */
+  let sx=0,sz=0;for(const j of nbrs(i)){const g=grid[j];if(!g||!DRIVE[g.t]||(g.t==='tunnel'&&!g.ov))continue;const top=g.t==='tunnel'?hgt[j]:rh(j);if(Math.abs(top-hgt[i])<=1){if(Math.abs(j-i)===1)sx++;else sz++}}
+  if(sx&&!sz)return'x';if(sz&&!sx)return'z';
+  if(typeof paintPrev!=='undefined'&&paintPrev>=0&&nbrs(i).includes(paintPrev))return Math.abs(paintPrev-i)===1?'x':'z';return'x'}
 function ovWhy(i){const c=grid[i];if(!c||c.t!=='tunnel')return'Tu nie ma tunelu.';if(c.ov)return'Nad tym tunelem już biegnie ulica.';if(c.edge)return'To droga wjazdowa.';
   if(!ovAxis(i))return'Nad skrzyżowaniem w tunelu ulicy nie poprowadzisz.';if(hgt[i]<rh(i)+3)return'Nad tunelem jest za mało ziemi na ulicę.';return null}
 function placeOver(i,painting){const why=ovWhy(i);if(why){if(why!=='Nad tym tunelem już biegnie ulica.'&&!painting)setHint(why,true,true);return}
@@ -7112,7 +7129,8 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
       return`<button class="chipb" data-slot="${j}" data-sk="${k}" aria-pressed="${on}"${!on&&!own&&money<LINE_COST?' disabled style="opacity:.5"':''}><i style="background:${LMETA(k).col}"></i>${LMETA(k).name}${!on&&!own?` · ${LINE_COST} T¢`:''}</button>`}).join('')}</div>`).join('')}
   if(c.t==='smallfac')c.line='mix';
   if(isFarm(c.t)&&c.cl){const h=grid[c.cl.hub],n=h?(h.staff||[]).length:0,S=crewOf(c.t),need=Math.max(1,Math.ceil(S.min*Math.min(3,1+(c.cl.tiles.length-1)/4))),f=farmCrew(c.cl);R('Pracownicy na farmie',`${n} (potrzeba ${need}) · wydajność ${Math.round(f*100)}%`,n<need?'warnv':'')}
-  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`)}
+  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`);
+    if(isSvcJob(c.t)){const m=svM(c);R('Skuteczność służby',m?`zasięg ${Math.round(m*100)}% · wykształcenie załogi ${Math.round(effAvg(c)*100)}%`:'stoi: za mało pracowników',m?'':'warnv')}}
   if(isJobB(i,c)&&!JOBX(c.t)&&c.jobs!=null)R('Zatrudnieni',`${c.jobs} / ${JC(c.t).max} · wydajność ${Math.round(effAvg(isFarm(c.t)&&c.cl?grid[c.cl.hub]:c)*100)}%`);
   if(isWork(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length,bo=crewBoost(c);R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · za mało, linia stoi':n>S.max?` · +${Math.round((bo-1)*100)}% wydajności`:''),n<S.min?'warnv':'')}
   if(isFactory(c.t)){R('Przetwarzanie',c.prod?`${GOODS[c.prod.k].name}: ${mw(Math.round(c.prod.u*10)/10)} kg · gotowe za ${Math.max(1,Math.ceil(c.prod.t))} min`:facLack(c)?'czeka na surowce':'zbiera zmianę (2 zmiany = partia)');
@@ -7141,9 +7159,9 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
   if(c.t==='restaurant'){R('Półki z jedzeniem',`${shelfTotal(c)}/${slotsOf(c)} · po ${shelfCap(c)} na towar`+(c.incoming?` (+${c.incoming} w drodze)`:''));for(const k of FOOD)R(`<span class="sw2" style="background:${GOODS[k].col}"></span>${GOODS[k].name}`,`${c.shelf[k]||0} szt. · mag. ${fmt(goods[k])}`);R('Posiłek',`${PRICE.restaurant} T¢`)}
   if(entR(c))R('Rozrywka',`zasięg ${entR(c)} bloków po drogach, obręb ${obrD(c.t,c)||0}×${obrD(c.t,c)||0}, +1 zadowolenia`);
   if(c.t==='cinema'||c.t==='theater'||c.t==='casino')R(c.t==='casino'?'Stawka':'Bilet',c.t==='casino'?`${PRICE.casino} T¢ (wygrane gości: −150…−600 T¢)`:`${PRICE[c.t]} T¢`);
-  if(MED[c.t])R('Pacjenci',`${c.pat||0} / ${medCap(c)} · zasięg ${MED[c.t].r} bloków po drogach`,(c.pat||0)>=medCap(c)?'warnv':'');
+  if(MED[c.t])R('Pacjenci',`${c.pat||0} / ${medCap(c)} · zasięg ${svR(c,MED[c.t].r)} bloków po drogach`,(c.pat||0)>=medCap(c)?'warnv':'');
   if(DCARE[c.t]){const used=(c.bodies||0)+(c.urn?c.urn.length:0);R('Miejsca',`${used} / ${dCap(c)}`+(c.inbound?` (+${c.inbound} w drodze)`:''),used>=dCap(c)?'warnv':'');if(c.t==='crem'&&c.urn&&c.urn.length)R('Najbliższa urna',`za ${Math.max(1,Math.round((Math.min(...c.urn)-gameT)/60))} godz.`)}
-  if(EDU[c.t]){let n=0;const E=EDU[c.t],r=E.r,cvE=eduReach(i,r);for(let j=0;j<N*N;j++){const h=grid[j];if(!h||!h.pp)continue;if(!tilesOf(j).some(k=>cvE[k]))continue;for(const q of h.pp){if(E.k==='p'?q.a>=7&&q.a<15:E.k==='s'?q.a>=15&&q.a<19&&(q.ed||0)>=1&&(q.tr?q.tr===(E.lyc?'l':'t'):true):q.a>=19&&q.a<24&&(q.ed===2||q.ed===3))n++}}R(E.k==='u'?'Studenci w zasięgu':'Uczniowie w zasięgu',`${n}`+(E.k==='u'?` · czesne ${UNI_FEE} T¢/godz. od studenta`:''));R('Dojazd','także autobusem: domy do 4 pól od przystanków linii, która staje w zasięgu');R('Zasięg',`${r} bloków po drogach, obręb ${2*sqOf(c.t,tilesOf(i).length,c)+1}×${2*sqOf(c.t,tilesOf(i).length,c)+1}`);if(EDU[c.t].lyc)R('Bonus','zarobki w całym mieście +5% (nie sumuje się)');if(EDU[c.t].tech)R('Bonus','fabryki, wytwórnie +5%, magazyny +5% w całym mieście (nie sumuje się)')}
+  if(EDU[c.t]){let n=0;const E=EDU[c.t],r=svR(c,E.r),cvE=eduReach(i,r);for(let j=0;j<N*N;j++){const h=grid[j];if(!h||!h.pp)continue;if(!tilesOf(j).some(k=>cvE[k]))continue;for(const q of h.pp){if(E.k==='p'?q.a>=7&&q.a<15:E.k==='s'?q.a>=15&&q.a<19&&(q.ed||0)>=1&&(q.tr?q.tr===(E.lyc?'l':'t'):true):q.a>=19&&q.a<24&&(q.ed===2||q.ed===3))n++}}R(E.k==='u'?'Studenci w zasięgu':'Uczniowie w zasięgu',`${n}`+(E.k==='u'?` · czesne ${UNI_FEE} T¢/godz. od studenta`:''));R('Dojazd','także autobusem: domy do 4 pól od przystanków linii, która staje w zasięgu');R('Zasięg',`${r} bloków po drogach, obręb ${2*sqOf(c.t,tilesOf(i).length,c)+1}×${2*sqOf(c.t,tilesOf(i).length,c)+1}`);if(EDU[c.t].lyc)R('Bonus','zarobki w całym mieście +5% (nie sumuje się)');if(EDU[c.t].tech)R('Bonus','fabryki, wytwórnie +5%, magazyny +5% w całym mieście (nie sumuje się)')}
   if(isPrisonT(c.t)){const j=c.jail||[],w=j.filter(q=>q.w).length;R('Więźniowie',`${j.length} / ${prisonCap(c)}`+(c.inbound?` (+${c.inbound} w drodze)`:''),j.length>=prisonCap(c)?'warnv':'');R('Koszt',`${JAIL_FEE} T¢/godz. za więźnia: ${fmt(JAIL_FEE*j.length)} T¢/godz.`);
     R('Pracujący',c.up2?`${w} · ${fmt(j.reduce((a,q)=>a+(q.w||0),0))} T¢/godz.`:'dobuduj blok pracy');if(j.length){const nx=Math.min(...j.map(q=>q.rel));R('Najbliższe wyjście',`za ${Math.max(1,Math.round((nx-gameT)/60))} godz. gry`)}}
   if(c.t==='wind'){R('Moc',c.net<0?'niepodłączony: postaw transformator obok':`${mw(Math.round((c.windMW||0)*10)/10)} MW`,c.net<0?'warnv':'');if(c.wake)R('Cień innych wiatraków',`−${c.wake} MW`,'warnv');if(c.up)R('Panele słoneczne',`+${mw(Math.round(SOLAR_MW*dayF*10)/10)} MW teraz`)}
@@ -7511,7 +7529,7 @@ function jobPlaces(){const asg=new Map();let adults=0,emp=0,stud=0;
 function renderJobs(){const J=jobPlaces(),free=J.L.reduce((a,p)=>a+Math.max(0,p.max-p.n),0),low=J.L.filter(p=>p.n<p.min).length,un=J.adults-J.emp;
   document.getElementById('jobCards').innerHTML=scard('house','#38c6e0','Dorośli w wieku pracy',fmt(J.adults))+scard('factory','#2f9e5a','Pracują',fmt(J.emp),J.adults?Math.round(J.emp/J.adults*100)+'%':'')+
     scard('house',un?'#d4483a':'#7d8790','Bez pracy',fmt(un),J.adults?Math.round(un/J.adults*100)+'%':'')+scard('factory','#e0a91c','Wolne etaty',fmt(free),`${J.L.length} miejsc pracy`)+
-    scard('factory',low?'#d4483a':'#7d8790','Poniżej minimum',fmt(low),'brakuje rąk do pracy')+(J.stud?scard('house','#8a6ad8','Studenci',fmt(J.stud)):'');
+    scard('factory',low?'#d4483a':'#7d8790','Poniżej minimum',fmt(low),'brakuje rąk do pracy')+(J.stud?scard('house','#8a6ad8','Studenci',fmt(J.stud)):'')+(jobBoost?scard('factory','#e07a1c','Więcej etatów','+25%','bezrobocie powyżej 50%'):'');
   for(const b of document.querySelectorAll('[data-jf]'))b.setAttribute('aria-pressed',String(b.dataset.jf===jobFilt));
   let L=J.L.filter(p=>jobFilt==='low'?p.n<p.min:jobFilt==='full'?p.n>=p.max:true);
   L.sort((a,b)=>(a.n<a.min?0:1)-(b.n<b.min?0:1)||a.n/a.max-b.n/b.max||DEF[a.t].name.localeCompare(DEF[b.t].name));
@@ -10902,7 +10920,12 @@ const LT_TR=[
 ["Stacja jest wyłączona – nie wywozi ani nie sprowadza towarów. Ustawione ilości zostają zapamiętane.", "The station is off – it neither ships out nor brings in goods. The set amounts are kept.", "Die Station ist aus – sie liefert weder aus noch ein. Die eingestellten Mengen bleiben gespeichert.", "La gare est désactivée – elle n'expédie ni n'apporte de marchandises. Les quantités réglées sont conservées."],
 ["rampa nie pracuje", "ramp is idle", "Rampe ruht", "rampe inactive"],
 ["Tryb rampy", "Ramp mode", "Rampenmodus", "Mode de la rampe"],
-["Towar", "Good", "Ware", "Marchandise"]
+["Towar", "Good", "Ware", "Marchandise"],
+["Więcej etatów", "More jobs", "Mehr Stellen", "Plus de postes"],
+["bezrobocie powyżej 50%", "unemployment above 50%", "Arbeitslosigkeit über 50 %", "chômage supérieur à 50 %"],
+["Skuteczność służby", "Service effectiveness", "Wirksamkeit des Dienstes", "Efficacité du service"],
+["zasięg {}% · wykształcenie załogi {}%", "range {}% · crew education {}%", "Reichweite {} % · Ausbildung der Belegschaft {} %", "portée {} % · formation de l'équipe {} %"],
+["stoi: za mało pracowników", "stopped: too few workers", "steht still: zu wenig Personal", "à l'arrêt : trop peu de personnel"]
 ];
 /* ===== the language engine (no need to edit this part) =====
    The game is written in Polish. Every piece of text that appears on screen is looked up in LT_TR above and swapped for the chosen language:
