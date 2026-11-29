@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.28';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.29';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4651,8 +4651,11 @@ function addSidewalks(g,x,z){const P=0.5-WALK_W/2,me=idx(x,z),open=(dx,dz)=>{con
 /* 8.0.4: the street on the hilltop above a tunnel */
 function overLook(g,i,c,dh0){const dh=dh0??(lvY(hgt[i])-lvY(rh(i))),X=c.ov==='x',T0=c.ovT||'road',[bg,bm]=roadBase(T0);const b=new THREE.Mesh(bg,bm);b.position.y=dh;b.receiveShadow=true;g.add(b);
   /* 8.4.26: two- and three-lane streets over a tunnel get their own lane markings (they looked like a single lane) */
-  for(const s of[-1,1]){const dx=X?s:0,dz=X?0:s,y=dh+0.046;
-    if(T0==='road2'||T0==='road3'){for(const o of[-0.022,0.022]){const m=new THREE.Mesh(dx?G.c2:G.c2z,mat.dash);m.position.set(dx*0.25+(dx?0:o),y,dz*0.25+(dz?0:o));g.add(m)}
+  for(const s of[-1,1]){const dx=X?s:0,dz=X?0:s,y=dh+(T0==='highway'?0.051:0.046);
+    /* 8.4.29: a highway on top of a tunnel gets the highway's own markings (yellow centre line and lanes) */
+    if(T0==='highway'){for(const o of[-0.03,0.03]){const m=new THREE.Mesh(dx?G.hwX:G.hwZ,mat.yellow);m.position.set(dx*0.25+(dx?0:o),y,dz*0.25+(dz?0:o));g.add(m)}
+      for(const o of[-0.25,0.25]){const m=new THREE.Mesh(dx?G.laneX:G.laneZ,mat.dash);m.position.set(dx*0.3+(dx?0:o),y,dz*0.3+(dz?0:o));g.add(m)}}
+    else if(T0==='road2'||T0==='road3'){for(const o of[-0.022,0.022]){const m=new THREE.Mesh(dx?G.c2:G.c2z,mat.dash);m.position.set(dx*0.25+(dx?0:o),y,dz*0.25+(dz?0:o));g.add(m)}
       for(const o of(T0==='road2'?[-0.22,0.22]:[-0.155,0.155,-0.29,0.29])){const m=new THREE.Mesh(dx?G.laneX:G.laneZ,mat.dash);m.position.set(dx*0.3+(dx?0:o),y,dz*0.3+(dz?0:o));g.add(m)}}
     else{const d=new THREE.Mesh(X?G.dashX:G.dashZ,mat.dash);d.position.set(X?s*0.29:0,y,X?0:s*0.29);g.add(d)}}
   if(T0==='highway'){/* noise screens on the outer sides; none between the two carriageways of a wide highway */const x=i%N,z=(i/N)|0,cs=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const j=idx(nx,nz),q=grid[j];
