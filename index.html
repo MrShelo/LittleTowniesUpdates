@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.14';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.15';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -321,6 +321,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tiles.t3{grid-template-columns:repeat(3,1fr)}.jobTiles{margin-top:6px}.jobTiles .jw b{color:#2f9e5a!important}.jobTiles .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobTiles .ju.on b{color:#d4483a!important}.jobTiles .js b{color:#8a6ad8!important}
 .jobChips{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.jobChips span{display:flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--fg) 6%,transparent)}
 .jobChips b{font-size:17px;color:var(--fg)}.jobChips .jw b{color:#2f9e5a}.jobChips .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobChips .ju.on b{color:#d4483a}.jobChips .js b{color:#8a6ad8}
+.whfBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}.whfN{font-size:12.5px;color:var(--muted);margin-right:auto}.whfN b{color:var(--fg)}
+.whfB{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 11px;font-weight:650;font-size:12.5px}.whfB[disabled]{opacity:.45}
+.whfC{gap:6px}.chipb.gch{--gv:color-mix(in srgb,var(--gc) 78%,var(--fg) 22%);display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--gv);background:color-mix(in srgb,var(--gc) 12%,transparent);color:var(--fg)}
+.chipb.gch i{width:11px;height:11px;border-radius:3px;background:var(--gc);box-shadow:0 0 0 1.5px var(--gv)}
+.chipb.gch[aria-pressed="false"]{background:transparent;border-style:dashed;color:var(--muted)}
+.chipb.gch[aria-pressed="true"]{background:var(--gc);border-color:var(--gc);color:var(--gi)}.chipb.gch[aria-pressed="true"] i{background:var(--gi);opacity:.85}
+.gdot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:1px}
 .tipWarn{color:#e0574a;font-weight:600}.act.rot[aria-expanded="true"]{background:color-mix(in srgb,#5fb0e8 18%,transparent);border-color:#5fb0e8}
 .rotpick{display:flex;align-items:center;gap:12px;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 5%,transparent)}
 .rotpick p{margin:0;font-size:12px;color:var(--muted);line-height:1.35}.rotpick p b{color:var(--fg)}
@@ -5338,7 +5345,7 @@ function depotHour(){for(const i of depots()){const c=grid[i];c.dimp=c.dimp||{};
     const cost=Math.round(n*u);payImport(k,n,cost);const car=createCar('truck',pathTo(b,o).reverse(),{home:o,dest:i,pid:k,units:n,depImp:true});try{if(GM[k])car.mesh.userData.cargo.material=GM[k]}catch(e){}
     c.dlast=gameT;float(i,`import: ${n} kg ${frName(k).toLowerCase()} · −${fmt(cost)} T¢`,'warn')}}}
 const FR_MIN=10,FR_STEP=5,FR_MAX=180,FR_IMP=0.5,FR_EXP=0.5,FR_GOODS=['mat',...Object.keys(GOODS).filter(k=>k!=='mat')];
-const frName=k=>k==='mat'?'Materiały':GOODS[k].name,frPrice=k=>k==='mat'?8:GOODS[k].ex||GOODS[k].price||8;
+const GCOL_UI={mat:'#c2a878',furniture:'#c76d2f',wood:'#5b3a1e',chalco:'#2fa39b',cotton:'#efe9d6',coal:'#2e2b2a'};const gCol=k=>{if(GCOL_UI[k])return GCOL_UI[k];const g=GOODS[k];if(g&&/^#/.test(g.col||''))return g.col;let h=0;for(const ch of String(k))h=(h*31+ch.charCodeAt(0))>>>0;return`hsl(${h%360} 55% 50%)`},frName=k=>k==='mat'?'Materiały':GOODS[k].name,frPrice=k=>k==='mat'?8:GOODS[k].ex||GOODS[k].price||8;
 const frRamps=c=>{c.fr=c.fr||[{k:'mat',m:'off',n:FR_MIN}];if(c.up&&c.fr.length<2)c.fr.push({k:'veg',m:'off',n:FR_MIN});return c.fr.slice(0,c.up?2:1)};
 function freightRun(st){const c=grid[st];for(const R0 of frRamps(c)){if(R0.m==='off')continue;const k=R0.k;
     if(R0.m==='imp'){const room=Math.floor(whFreeFor(k)),unit=frPrice(k)*FR_IMP;let n=Math.min(R0.n,room,Math.floor(Math.max(0,cashNow())/unit));
@@ -7110,13 +7117,15 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
   if(isFireSt(c.t)){R('Zasięg',`${fireRad(c)} bloków po drogach, obręb ${obrD(c.t,c)}×${obrD(c.t,c)}`);R('Wozy w akcji',`${fireTrucks(i)} / ${truckCap(i)}`);R('Stan',!c.powered?'stoi: brak prądu':!hasWater(c)?'stoi: brak wody (doprowadź rury)':'gotowa',!c.powered||!hasWater(c)?'warnv':'')}
   if(c.t==='heliB'){R('Helikoptery w powietrzu',`${heliOut(i)} / ${heliCap(i)}`);R('Zasięg',`${HELI_R} pól w każdą stronę`);R('Stan',!c.powered?'stoi: brak prądu':!hasWater(c)?'stoi: brak wody (doprowadź rury)':'gotowa',!c.powered||!hasWater(c)?'warnv':'')}
   if(isWH(c.t)&&c.up2){const acc=SHIP_GOODS.filter(k=>whAccepts(c,k));R('Przyjmuje',acc.length===SHIP_GOODS.length?'wszystkie towary i materiały':acc.map(frName).join(', '));
-    pick=`<div class="fr"><b>Sortowanie: co przyjmuje ten magazyn</b><div class="chips">${whfChips().map(g=>`<button class="chipb" data-whf="${g.ks.join(',')}" aria-pressed="${g.ks.every(k=>whAccepts(c,k))}">${g.n}</button>`).join('')}</div><div class="chips"><button class="chipb" id="whfAll">Zaznacz wszystkie</button><button class="chipb" id="whfNone">Odznacz wszystkie</button></div>${c.whf&&!c.whf.length?'<small class="warnv">Magazyn nic nie przyjmuje – zaznacz towary, które ma przyjmować.</small>':''}</div>`}
+    {const CH=whfChips(),nOn=CH.filter(g=>g.ks.every(k=>whAccepts(c,k))).length;
+    pick=`<div class="fr"><b>Sortowanie: co przyjmuje ten magazyn</b><div class="whfBar"><span class="whfN">Przyjmuje: ${nOn} / ${CH.length}</span><button type="button" class="btn panel whfB" id="whfAll"${nOn===CH.length?' disabled':''}><svg viewBox="0 0 16 16" width="14" height="14"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="currentColor" opacity=".18"/><path d="M4.5 8.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Zaznacz wszystkie</button><button type="button" class="btn panel whfB" id="whfNone"${nOn===0?' disabled':''}><svg viewBox="0 0 16 16" width="14" height="14"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Odznacz wszystkie</button></div><div class="chips whfC">${CH.map(g=>{const col=gCol(g.ks[0]),on=g.ks.every(k=>whAccepts(c,k));return`<button class="chipb gch" style="--gc:${col};--gi:${icoInk(col)}" data-whf="${g.ks.join(',')}" aria-pressed="${on}"><i></i>${g.n}</button>`}).join('')}</div>`;}
+    pick+=`${c.whf&&!c.whf.length?'<small class="warnv">Magazyn nic nie przyjmuje – zaznacz towary, które ma przyjmować.</small>':''}</div>`}
   if(c.t==='airport'){R('Następny samolot z turystami',`za ${Math.max(1,Math.ceil(c.flT??20))} min`);R('Turyści czekają',String(c.waiting||0),c.waiting>20&&!counts.taxi?'warnv':'')}
   if(isShipper(c)){c.ship=c.ship||[];if(c.t==='airport')R('Terminal towarowy','samolot co godzinę, do 250 kg');R(c.shipM==='imp'?'Następna dostawa':'Następny wywóz',c.shipAt!=null?`za ${Math.max(1,Math.ceil((c.shipAt-gameT)/60))} godz.`:'nie zaplanowano');R('Cena',`${Math.round(SHIP_P*100)}% ceny towaru`);
     const imp=c.shipM==='imp',Q=shipQ(c),tot=shipTot(c);if(imp)R('Koszt importu',`${Math.round(SHIP_IMP*100)}% ceny towaru`);
     pick=`<div class="dep"><div class="chips"><button class="chipb" data-shm="exp" aria-pressed="${!imp}">Eksport</button><button class="chipb" data-shm="imp" aria-pressed="${imp}">Import</button></div>
       <div class="dpload"><span>Załadunek ${imp?'dostawy':'wywozu'}</span><b>${tot} / ${shipLoad(c)} kg</b><i style="--p:${Math.round(tot/shipLoad(c)*100)}%"></i></div>
-      ${SHIP_GOODS.map(k=>{const v=Q[k]||0;return`<div class="dpr${v?' on':''}"><div class="dpn"><b>${frName(k)}</b><small>${mw(Math.round(frPrice(k)*(imp?SHIP_IMP:SHIP_P)*10)/10)} T¢/kg · w magazynach ${fmt(Math.round(have(k)))}</small></div><div class="stp"><button class="btn panel" data-shq="${k}:-${SHIP_STEP}"${v<=0?' disabled':''} aria-label="−${SHIP_STEP} kg">−</button><b>${v} kg</b><button class="btn panel" data-shq="${k}:${SHIP_STEP}"${tot>=shipLoad(c)?' disabled':''} aria-label="+${SHIP_STEP} kg">+</button></div></div>`}).join('')}
+      ${SHIP_GOODS.map(k=>{const v=Q[k]||0;return`<div class="dpr${v?' on':''}"><div class="dpn"><b><i class="gdot" style="background:${gCol(k)}"></i>${frName(k)}</b><small>${mw(Math.round(frPrice(k)*(imp?SHIP_IMP:SHIP_P)*10)/10)} T¢/kg · w magazynach ${fmt(Math.round(have(k)))}</small></div><div class="stp"><button class="btn panel" data-shq="${k}:-${SHIP_STEP}"${v<=0?' disabled':''} aria-label="−${SHIP_STEP} kg">−</button><b>${v} kg</b><button class="btn panel" data-shq="${k}:${SHIP_STEP}"${tot>=shipLoad(c)?' disabled':''} aria-label="+${SHIP_STEP} kg">+</button></div></div>`}).join('')}
       <small class="dpnote">Krok ${SHIP_STEP} kg, łącznie najwyżej ${shipLoad(c)} kg na jeden ${imp?'transport':'wywóz'}. ${imp?'Sprowadza tyle, ile zmieści się w magazynach i na ile starczy gotówki.':'Wywozi tyle, ile jest w magazynach.'}</small>
       <div class="chips"><button class="chipb" id="shipAuto" aria-pressed="${!!c.shipAuto}">Automatyczne ponawianie co ${shipEvery(c)/60===1?'godzinę':shipEvery(c)/60+' godz.'}</button><button class="chipb" id="shipGo"${!tot?' disabled':''}>${c.shipAt!=null?(imp?'Dostawa zaplanowana':'Wywóz zaplanowany'):(imp?`Zamów dostawę za ${shipEvery(c)/60} godz.`:`Zaplanuj wywóz za ${shipEvery(c)/60} godz.`)}</button></div></div>`}
   if(c.t==='stadium'){const P=c.promo||{},h=Math.floor(gameT/60)%24;R('Następny mecz',h<18?'dziś o 18:00':'jutro o 18:00');R('Miejsca',`${STAD_CAP}`);if(c.lastMatch)R('Ostatni mecz',`${c.lastMatch.win?'wygrana':'przegrana'} · ${c.lastMatch.fans} kibiców · +${fmt(c.lastMatch.g)} T¢`);if(tourBoost()>0)R('Turystyka po wygranej',`+${Math.round(tourBoost()*100)}% do końca doby`);
@@ -10821,7 +10830,8 @@ const LT_TR=[
 ["studiuje", "studying", "studieren"],
 ["Filtr", "Filter", "Filter"],
 ["Pracujący", "Employed", "Beschäftigt"],
-["Bezrobotni", "Unemployed", "Arbeitslos"]
+["Bezrobotni", "Unemployed", "Arbeitslos"],
+["Przyjmuje: {} / {}", "Accepts: {} / {}", "Nimmt an: {} / {}"]
 ];
 /* ===== the language engine (no need to edit this part) =====
    The game is written in Polish. Every piece of text that appears on screen is looked up in LT_TR above and swapped for the chosen language:
