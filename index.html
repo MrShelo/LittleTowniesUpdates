@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.25';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.26';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2741,6 +2741,7 @@ const NOROAD={rail:1,railTunnel:1,lpole:1,hydro:1,hydrogen:1,pump:1,pumpB:1,outl
 const DRIVE={road:1,road2:1,road3:1,roundabout:1,highway:1,bridge:1,tunnel:1};
 const STREET={road:1,road2:1,road3:1};
 const POLEABLE={road:1,road2:1,road3:1,roundabout:1,bridge:1,tunnel:1};
+/* 8.4.26: a street over a rail tunnel takes a pole too */const poleOK=c=>!!c&&(!!POLEABLE[c.t]||(c.t==='rail'&&!!c.tun&&!!c.ov));const ovPole=c=>!!c&&!!c.ov&&(c.t==='tunnel'||(c.t==='rail'&&!!c.tun));
 /* traffic: lanes per direction, speed factor; cars keep distance and plain junctions admit as many cars as they have lanes */
 const LANES={road:1,road2:2,road3:3,roundabout:1,highway:2,bridge:1,tunnel:1};
 const SPEED={road:1,road2:1.1,road3:1.25,roundabout:1,highway:1.5,bridge:1,tunnel:1};
@@ -4649,7 +4650,11 @@ function addSidewalks(g,x,z){const P=0.5-WALK_W/2,me=idx(x,z),open=(dx,dz)=>{con
     const m=new THREE.Mesh(GW.c,matWalk);m.position.set(sx*P,0,sz*P);m.receiveShadow=true;g.add(m)}}
 /* 8.0.4: the street on the hilltop above a tunnel */
 function overLook(g,i,c,dh0){const dh=dh0??(lvY(hgt[i])-lvY(rh(i))),X=c.ov==='x',T0=c.ovT||'road',[bg,bm]=roadBase(T0);const b=new THREE.Mesh(bg,bm);b.position.y=dh;b.receiveShadow=true;g.add(b);
-  for(const s of[-1,1]){const d=new THREE.Mesh(X?G.dashX:G.dashZ,mat.dash);d.position.set(X?s*0.29:0,dh+0.046,X?0:s*0.29);g.add(d)}
+  /* 8.4.26: two- and three-lane streets over a tunnel get their own lane markings (they looked like a single lane) */
+  for(const s of[-1,1]){const dx=X?s:0,dz=X?0:s,y=dh+0.046;
+    if(T0==='road2'||T0==='road3'){for(const o of[-0.022,0.022]){const m=new THREE.Mesh(dx?G.c2:G.c2z,mat.dash);m.position.set(dx*0.25+(dx?0:o),y,dz*0.25+(dz?0:o));g.add(m)}
+      for(const o of(T0==='road2'?[-0.22,0.22]:[-0.155,0.155,-0.29,0.29])){const m=new THREE.Mesh(dx?G.laneX:G.laneZ,mat.dash);m.position.set(dx*0.3+(dx?0:o),y,dz*0.3+(dz?0:o));g.add(m)}}
+    else{const d=new THREE.Mesh(X?G.dashX:G.dashZ,mat.dash);d.position.set(X?s*0.29:0,y,X?0:s*0.29);g.add(d)}}
   if(T0==='highway'){/* noise screens on the outer sides; none between the two carriageways of a wide highway */const x=i%N,z=(i/N)|0,cs=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const j=idx(nx,nz),q=grid[j];
       if((dx?'x':'z')===c.ov?isDrive(j):(q&&((q.t==='tunnel'&&q.ovT==='highway'&&q.ov===c.ov)||(q.t==='highway'&&Math.abs(rh(j)-hgt[i])<=1))))cs.push([dx,dz])}
     const sg=new THREE.Group();sg.position.y=dh;screenLook(sg,cs);g.add(sg);return}
@@ -4660,7 +4665,7 @@ const SCRM={panel:M('#9cc4cf'),top:M('#c9d6d9'),post:M('#5b6168')};SCRM.panel.tr
 function screenPanel(){const H=0.21,s=new THREE.Group();{const pn=box(1,H,0.012,SCRM.panel,0,0.04,0);pn.castShadow=false;s.add(pn)}s.add(box(1,0.02,0.022,SCRM.top,0,0.04+H,0));for(const o of[-0.48,0,0.48])s.add(box(0.025,H+0.02,0.03,SCRM.post,o,0.04,0));return s}
 function screenLook(g,conns){const has=(dx,dz)=>conns.some(([a,b])=>a===dx&&b===dz),H=0.21,P=0.48;
   const ax=conns.some(c=>c[0]),az=conns.some(c=>c[1]);for(const[dx,dz]of DIRS){if(has(dx,dz)||(dx&&ax&&!az)||(dz&&az&&!ax))continue;const X=!dx;const p=applyOvr('obj:screen',screenPanel());if(X)p.position.set(0,0,dz*P);else{p.rotation.y=Math.PI/2;p.position.set(dx*P,0,0)}g.add(p)}}
-function rebuildRoad(i){const c=grid[i];if(!c||!DRIVE[c.t])return;const g=c.group;
+function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){try{drawRailOver(i)}catch(e){}return}if(!c||!DRIVE[c.t])return;const g=c.group;
   while(g.children.length>1){const o=g.children[g.children.length-1];g.remove(o);if(o.userData.baked)o.geometry.dispose()}
   const et=effType(i),x=i%N,z=(i/N)|0,hw=et==='highway',br=c.t==='bridge',y=hw?0.051:0.046;let n=0,ax=false,az=false;
   let conns=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx>=0&&nz>=0&&nx<N&&nz<N&&isDrive(idx(nx,nz))&&linkH(i,idx(nx,nz)))conns.push([dx,dz])}
@@ -4684,21 +4689,23 @@ function rebuildRoad(i){const c=grid[i];if(!c||!DRIVE[c.t])return;const g=c.grou
   if(c.t==='tunnel'){const alongX=c.ov?c.ov==='z':ax||!az;tunnelLook(g,i,alongX,conns);if(c.ov)overLook(g,i,c)}
   if(br){const alongX=ax||!az;for(const o of[-0.47,0.47]){const r=new THREE.Mesh(alongX?G.railX:G.railZ,mat.white);r.position.set(alongX?0:o,0.075,alongX?o:0);r.castShadow=true;g.add(r)}}
   if(c.edgeOut){const pst=box(0.04,0.34,0.04,mat.wood,-0.42,0,0.42);g.add(pst);const brd=box(0.34,0.16,0.03,mat.signB,-0.42,0.28,0.42);g.add(brd);g.add(box(0.26,0.03,0.035,mat.white,-0.42,0.35,0.42))}
-  if(c.pole&&c.t==='tunnel'){tunnelCable(g,i)}
-  else if(c.pole&&POLEABLE[c.t]){const P=POLE_P,H=0.88;
-    const pl=new THREE.Mesh(G.pole,mat.wood);pl.position.set(P,0,P);pl.castShadow=true;g.add(pl);
-    const arm=new THREE.Mesh(G.arm,mat.wood);arm.position.set(P,H-0.04,P);arm.rotation.y=Math.PI/4;g.add(arm);
-    const lamp=new THREE.Mesh(G.lamp,mat.lamp);lamp.position.set(P-0.07,H-0.07,P-0.07);g.add(lamp);
-    {const pool=new THREE.Mesh(CL.pool,mat.pool);pool.position.set(P*0.45,(c.t==='highway'?0.075:0.045),P*0.45);pool.renderOrder=3;g.add(pool)}
-    const top=new THREE.Vector3(P,H-0.03,P);
+  if(c.pole&&c.t==='tunnel'&&!c.ov){tunnelCable(g,i)}
+  else if(c.pole&&POLEABLE[c.t])poleLook(g,i,c,c.t==='tunnel'?lvY(hgt[i])-lvY(rh(i)):0);
+  roadTilt(i,c);bakeModel(g,true)}
+/* 8.4.26: a pole on a street; y0 lifts it onto a street that runs over a tunnel */
+function poleLook(g,i,c,y0){const x=i%N,z=(i/N)|0,P=POLE_P,H=0.88,ov=ovPole(c),dY=j=>{const q=grid[j];if(!ov&&!ovPole(q))return 0;return lvY(pwH(j))-lvY(pwH(i))};
+    const pl=new THREE.Mesh(G.pole,mat.wood);pl.position.set(P,y0,P);pl.castShadow=true;g.add(pl);
+    const arm=new THREE.Mesh(G.arm,mat.wood);arm.position.set(P,y0+H-0.04,P);arm.rotation.y=Math.PI/4;g.add(arm);
+    const lamp=new THREE.Mesh(G.lamp,mat.lamp);lamp.position.set(P-0.07,y0+H-0.07,P-0.07);g.add(lamp);
+    {const pool=new THREE.Mesh(CL.pool,mat.pool);pool.position.set(P*0.45,y0+(c.t==='highway'?0.075:0.045),P*0.45);pool.renderOrder=3;g.add(pool)}
+    const top=new THREE.Vector3(P,y0+H-0.03,P);
     for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const nb=grid[idx(nx,nz)];if(!nb)continue;
-      if(isLV(idx(nx,nz))&&(dx>0||dz>0)){const o=poleOff(idx(nx,nz));g.add(wire(top,new THREE.Vector3(o+dx,H-0.03,o+dz)))}
+      if(isLV(idx(nx,nz))&&(dx>0||dz>0)){const o=poleOff(idx(nx,nz));g.add(wire(top,new THREE.Vector3(o+dx,y0+H-0.03+dY(idx(nx,nz)),o+dz)))}
       else if(nb.t==='transformer'&&trafoPole(idx(nx,nz))===i)g.add(wire(top,new THREE.Vector3(dx,0.52,dz)));}
     for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const nb=grid[idx(nx,nz)];
       if(nb&&nb.t==='transformer'&&trafoPole(idx(nx,nz))===i)g.add(wire(top,new THREE.Vector3(dx,0.52,dz)))}}
-  roadTilt(i,c);bakeModel(g,true)}
 /* a transformer draws one line, to its nearest pole (straight neighbours first) */
-const isLV=i=>{const c=grid[i];return !!c&&((POLEABLE[c.t]&&!!c.pole)||c.t==='lpole')};const poleOff=i=>grid[i]&&grid[i].t==='lpole'?0:POLE_P;
+const isLV=i=>{const c=grid[i];return !!c&&((poleOK(c)&&!!c.pole)||c.t==='lpole')};const poleOff=i=>grid[i]&&grid[i].t==='lpole'?0:POLE_P;
 function trafoPole(t){let best=-1,bd=9;for(const j of nbrs8(t)){if(!isLV(j))continue;const d=Math.abs(j%N-t%N)+Math.abs(((j/N)|0)-((t/N)|0));if(d<bd||(d===bd&&j<best)){bd=d;best=j}}return best}
 function lpoleWires(i,c){const g=c.group;if(c.wires){g.remove(c.wires);c.wires.traverse(o=>{if(o.geometry)o.geometry.dispose()})}const w=new THREE.Group();c.wires=w;g.add(w);
   const x=i%N,z=(i/N)|0,H=0.88,top=new THREE.Vector3(0,H-0.03,0);
@@ -6267,9 +6274,9 @@ function farmTick(dt,night){if(farmDirty)computeFarms();
    Generators feed a component only through an adjacent transformer.
    Consumers draw from any adjacent conductor; on a shortfall the smallest loads stay on first. */
 let powerDirty=true,powerAcc=0;
-const conductive=i=>{const c=grid[i];return !!c&&((POLEABLE[c.t]&&c.pole)||c.t==='lpole'||(c.t==='transformer'&&!c.off)||c.t==='hvpole')};
+const conductive=i=>{const c=grid[i];return !!c&&((poleOK(c)&&c.pole)||c.t==='lpole'||(c.t==='transformer'&&!c.off)||c.t==='hvpole')};
 /* 7.4.0: local poles and transformers bridge at most 2 levels of height; only HV lines take big height changes */
-const LV_DH=4,pwH=i=>{const g=grid[i];return g&&(DRIVE[g.t]||g.t==='rail')?rh(i):hgt[i]},lvH=(a,b)=>{const A=grid[a],B=grid[b];if(A&&B&&DRIVE[A.t]&&DRIVE[B.t])return true;/* 7.7.18: poles along a road follow it, whatever the slope */return Math.abs(pwH(a)-pwH(b))<=LV_DH};
+const LV_DH=4,pwH=i=>{const g=grid[i];return g&&g.pole&&ovPole(g)?hgt[i]:g&&(DRIVE[g.t]||g.t==='rail')?rh(i):hgt[i]},lvH=(a,b)=>{const A=grid[a],B=grid[b];if(A&&B&&DRIVE[A.t]&&DRIVE[B.t])return true;/* 7.7.18: poles along a road follow it, whatever the slope */return Math.abs(pwH(a)-pwH(b))<=LV_DH};
 const isHV=i=>!!grid[i]&&grid[i].t==='hvpole';
 /* 7.7.6: conductors next to this one that would link, but the height difference is too big */
 function lvBlocked(a){if(!grid[a]||!conductive(a)||isHV(a))return[];const c=nbrs8(a).filter(j=>conductive(j)&&!isHV(j)&&(orth(a,j)||isTrafo(a)||isTrafo(j)));
@@ -6625,7 +6632,7 @@ const LGB=new THREE.BoxGeometry(0.9,0.06,0.9);LGB.userData.keep=true;
 const lgMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.5,depthWrite:false});const LGM={ok:lgMat('#3fbf5a'),bad:lgMat('#e0402b'),pipe:lgMat('#3a8fd8'),pole:lgMat('#a07a52')};
 function lineTplFor(T){let t=lineTpl.get(T);if(t)return t;t=applyOvr(T,BUILD[T]());const mk=x=>{const n=x.clone();n.transparent=true;n.opacity=0.38;n.depthWrite=false;return n};
   t.traverse(o=>{if(o.material){o.castShadow=false;o.receiveShadow=false;o.material=Array.isArray(o.material)?o.material.map(mk):mk(o.material)}});lineTpl.set(T,t);return t}
-function lineTileOK(t){if(roadMode()&&STREET[tool])return!!grid[t]&&!!STREET[grid[t].t]&&grid[t].t!==tool;if(roadMode())return tool==='pipe'?!pipe[t]:!!grid[t]&&!!POLEABLE[grid[t].t]&&!grid[t].pole;
+function lineTileOK(t){if(roadMode()&&STREET[tool])return!!grid[t]&&!!STREET[grid[t].t]&&grid[t].t!==tool;if(roadMode())return tool==='pipe'?!pipe[t]:poleOK(grid[t])&&!grid[t].pole;
   if(FP(tool)){const sv=pendA;pendA=t;const ok=fpOK(fpTiles(t),tool);pendA=sv;return ok}
   if(tool==='fill')return fillOK(t);if(tool==='pitS')return!grid[t]&&!water[t]&&!!dep[t];if(tool==='pump'||tool==='outlet')return!grid[t]&&!water[t]&&nbrs(t).some(k=>water[k]);
   return!grid[t]&&!water[t]}
@@ -6681,7 +6688,7 @@ function hover(x,y){if(lineConf)return;if(tool==='bulldoze'&&delMode!=='all'){co
   else if((STREET[tool]||tool==='highway')&&grid[i]&&grid[i].t==='tunnel')ok=!ovWhy(i)&&money>=DEF[tool].cost;
   else if((STREET[tool]||tool==='highway')&&grid[i]&&grid[i].t==='lpole')ok=!water[i]&&money>=DEF[tool].cost;
   else if(STREET[tool]||tool==='roundabout'){const c=grid[i];ok=c&&c.t==='rail'&&STREET[tool]?!water[i]&&!c.edge&&money>=DEF[tool].cost:c?(STREET[c.t]||c.t==='roundabout')&&c.t!==tool&&money>=DEF[tool].cost-DEF[c.t].cost:!water[i]&&money>=DEF[tool].cost&&tool!=='roundabout'}
-  else if(tool==='bulldoze')ok=!!grid[i];else if(tool==='poleline')ok=!!grid[i]&&!!STREET[grid[i].t]&&money>=DEF.pole.cost;else if(tool==='pole')ok=money>=DEF.pole.cost&&((!grid[i]&&!water[i])||(!!grid[i]&&!!POLEABLE[grid[i].t]&&!grid[i].pole));else if(tool==='poleDel')ok=isLV(i);else if(FP(tool)){const x=i%N,z=(i/N)|0,[fw,fh]=FP(tool);ok=x<=N-fw&&z<=N-fh&&money>=DEF[tool].cost;if(ok)for(let dz=0;dz<fh;dz++)for(let dx=0;dx<fw;dx++){const j=idx(x+dx,z+dz);if(grid[j]||water[j])ok=false}}
+  else if(tool==='bulldoze')ok=!!grid[i];else if(tool==='poleline')ok=!!grid[i]&&!!STREET[grid[i].t]&&money>=DEF.pole.cost;else if(tool==='pole')ok=money>=DEF.pole.cost&&((!grid[i]&&!water[i])||(poleOK(grid[i])&&!grid[i].pole));else if(tool==='poleDel')ok=isLV(i);else if(FP(tool)){const x=i%N,z=(i/N)|0,[fw,fh]=FP(tool);ok=x<=N-fw&&z<=N-fh&&money>=DEF[tool].cost;if(ok)for(let dz=0;dz<fh;dz++)for(let dx=0;dx<fw;dx++){const j=idx(x+dx,z+dz);if(grid[j]||water[j])ok=false}}
   else if(tool==='fill')ok=fillOK(i)&&money>=DEF.fill.cost;else ok=!grid[i]&&money>=DEF[tool].cost&&(tool==='pitS'?!water[i]&&!!dep[i]:tool==='bridge'?!!water[i]&&straightOK(i):tool==='hydro'?!!water[i]:!water[i]);
   const onPole=(STREET[tool]||tool==='highway')&&grid[i]&&grid[i].t==='lpole';poleGhost(onPole&&ok?i:-1);
   hl.material.color.set(tool==='bulldoze'?(ok?'#e0402b':'#ffffff'):onPole&&ok?'#ffd23a':(ok?'#ffffff':'#e0402b'))}
@@ -6785,7 +6792,7 @@ function placeRailOver(i,painting){const c=grid[i];if(c.ov){return}if(hgt[i]<(c.
   const T0=tool;if(money<DEF[T0].cost){setHint(`Brakuje ${fmt(DEF[T0].cost-money)} T¢ na ulicę.`,true,true);return}spend(DEF[T0].cost);c.ov=railOvAxis(i);c.ovT=T0;clearDeco(i);drawRailOver(i);roadVer++;bfsCache.clear();for(const j of nbrs(i))if(grid[j]&&(DRIVE[grid[j].t]||railOv(j))){if(DRIVE[grid[j].t])rebuildRoad(j);else drawRailOver(j)}
   if(!painting)setHint('Ulica biegnie górą nad tunelem kolejowym – pociągi jadą dalej pod spodem.',false,true);save()}
 const railOvG=new Map();
-function drawRailOver(i){const o=railOvG.get(i);if(o){scene.remove(o);railOvG.delete(i)}const c=grid[i];if(!railOv(i))return;const g=new THREE.Group();g.position.set(cx(i),lvY(hgt[i]),cz(i));overLook(g,i,c,0);scene.add(g);railOvG.set(i,g)}
+function drawRailOver(i){const o=railOvG.get(i);if(o){scene.remove(o);railOvG.delete(i)}const c=grid[i];if(!railOv(i))return;const g=new THREE.Group();g.position.set(cx(i),lvY(hgt[i]),cz(i));overLook(g,i,c,0);if(c.pole)poleLook(g,i,c,0);scene.add(g);railOvG.set(i,g)}
 function removeOver(i){const c=grid[i];const T0=c.ovT||'road';c.ov=null;c.ovT=null;roadVer++;bfsCache.clear();landDirty=true;for(const j of[i,...nbrs(i)])if(grid[j]&&DRIVE[grid[j].t])rebuildRoad(j);const n=addMoney(Math.floor((DEF[T0]||DEF.road).cost/2));cur.refund+=n;if(n>=0.5)float(i,`+${fmt(n)} T¢`,'money');save()}
 /* filling a river tile: only at the bank, with water on two sides, and never cutting the river in two */
 function fillOK(i){if(i<0||!water[i]||grid[i])return false;return nbrs(i).some(j=>!water[j])||nbrs(i).length<4}
@@ -6926,11 +6933,11 @@ function apply(i,painting){
     if(wasHome)moodMods.push({i:mi,r:4,v:-0.5,until:gameT+60});
     const n=addMoney(refund);cur.refund+=n;if(n>=0.5)float(i,`+${fmt(n)} T¢`,'money');save();return}
   if(tool==='poleDel'){if(c&&c.t==='lpole'){removeCell(i);const n=addMoney(Math.floor(DEF.pole.cost/2));cur.refund+=n;powerDirty=true;topoDirty=true;save();return}
-    if(c&&POLEABLE[c.t]&&c.pole){c.pole=false;refreshAround(i);const n=addMoney(Math.floor(DEF.pole.cost/2));cur.refund+=n;powerDirty=true;save();return}
+    if(c&&poleOK(c)&&c.pole){c.pole=false;refreshAround(i);const n=addMoney(Math.floor(DEF.pole.cost/2));cur.refund+=n;powerDirty=true;save();return}
     if(!painting)setHint('Tu nie ma słupa.',true,true);return}
   if(tool==='pole'){
     if(!c&&!water[i]){if(money<DEF.pole.cost){setHint(`Brakuje ${fmt(DEF.pole.cost-money)} T¢ na słup.`,true,true);return}spend(DEF.pole.cost);addCell(i,'lpole',true);powerDirty=true;save();return}
-    if(!c||!POLEABLE[c.t]){if(!painting)setHint(c&&c.t==='lpole'?'Tu już stoi słup.':'Słup stawia się na ulicy, rondzie albo na trawie, nie na autostradzie, moście ani budynku.',true,true);return}
+    if(!c||!poleOK(c)){if(!painting)setHint(c&&c.t==='lpole'?'Tu już stoi słup.':'Słup stawia się na ulicy, rondzie albo na trawie, nie na autostradzie, moście ani budynku.',true,true);return}
     if(c.pole){if(!painting)setHint('Ta ulica ma już słup.',true,true);return}
     if(money<DEF.pole.cost){setHint(`Brakuje ${fmt(DEF.pole.cost-money)} T¢ na słup.`,true,true);return}
     spend(DEF.pole.cost);c.pole=true;refreshAround(i);powerDirty=true;save();return}
