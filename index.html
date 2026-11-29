@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.15';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.16';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -382,7 +382,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tut li.ok{color:var(--fg);text-decoration:line-through;opacity:.6}.tut li.ok i{background:var(--money);border-color:var(--money);color:#fff}.tut li.now{color:var(--fg);font-weight:600}.tut li.now i{border-color:var(--accent)}
 .tut li small{display:block;font-weight:400;color:var(--muted);text-decoration:none}.tut.min ol,.tut.min .tf{display:none}.tut .tf{display:flex;gap:6px}
 .taxp small{line-height:1.45}.taxp .bh{font-weight:600;font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.taxp .loan{display:grid;gap:4px;font-size:12.5px}.taxp .loan .btn{min-height:36px}
-.dlt{font:600 11.5px var(--font-d);font-variant-numeric:tabular-nums;white-space:nowrap}.dlt.pos{color:var(--money)}.dlt.neg{color:var(--warn)}#r-money{grid-template-columns:auto 1fr auto}#taxR{width:100%;accent-color:var(--accent)}
+.dlt{font:600 11.5px var(--font-d);font-variant-numeric:tabular-nums;white-space:nowrap}.dlt.pos{color:var(--money)}.dlt.neg{color:var(--warn)}
+#popD{color:var(--muted)}#popD.pos{color:var(--money)}#r-money,#r-pop{grid-template-columns:auto 1fr auto}#taxR{width:100%;accent-color:var(--accent)}
 .tip{position:fixed;z-index:40;max-width:min(300px,calc(100vw - 24px));padding:9px 12px;font-size:13.5px;line-height:1.5;pointer-events:none;background:var(--panel2);box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .tip b{font-family:var(--font-d)}
 .tip .tipl{display:grid;grid-template-columns:1fr auto;gap:1px 14px;margin-top:5px;font-size:12.5px;font-variant-numeric:tabular-nums}.tip .tipl span{display:flex;align-items:center;gap:6px}
@@ -649,7 +650,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v8M6 11.5h8v5M6 11.5v5M6 7.5h7"/><path d="M13 7.5v4"/></svg>
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7h9a3 3 0 0 1 3 3.2l-.4 3.2a1.8 1.8 0 0 1-3.1.9L12.5 13h-5L6 14.3a1.8 1.8 0 0 1-3.1-.9l-.4-3.2A3 3 0 0 1 5.5 7z"/><path d="M6.5 9v2.5M5.2 10.2h2.6"/><circle cx="13.5" cy="10.5" r=".5" fill="currentColor"/></svg></div>
   <div class="res panel" id="r-pop" title=""Mieszkańcy miasta · rozbudowa domów dodaje mieszkańców"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7" r="2.6"/><path d="M2.8 16.5c.5-2.8 2.4-4.3 4.7-4.3s4.2 1.5 4.7 4.3"/><circle cx="13.8" cy="7.8" r="2.1"/><path d="M13.2 12.3c2 .1 3.6 1.4 4 4.2"/></svg>
-    <span class="val"><span id="pop">0</span><span class="cap"> mieszk.</span></span>
+    <span class="val"><span id="pop">0</span><span class="cap"> mieszk.</span></span><span class="dlt" id="popD"></span>
     <div class="bar"><i id="popBar"></i></div></div>
   <div class="res panel" id="r-happy" title="Średnie zadowolenie mieszkańców"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M7 11.8c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/><circle cx="7.6" cy="8.2" r=".6" fill="currentColor"/><circle cx="12.4" cy="8.2" r=".6" fill="currentColor"/></svg>
     <span class="val"><span id="happy">–</span><span class="cap">/8</span></span>
@@ -3268,7 +3269,7 @@ function moveInTick(dt){mvAcc+=dt;if(mvAcc<1)return;mvAcc=0;const outs=edgeOuts(
     let path=null;if(cars.length<PEOPLE_CARS)for(const o of outs){const b=bfs(o);if(b.dist[e]>=0&&(!path||b.dist[e]<path.d))path={d:b.dist[e],p:pathTo(b,e),o}}
     if(!path){moveIn(i,c,fam);continue}
     c.mvN=fam.length;createCar('visitor',path.p,{home:path.o,dest:i,mover:fam})}}
-function moveIn(i,c,fam){c.mvN=0;if(!c.pp)c.pp=[];const room=residents(c)-c.pp.length;if(room<=0)return;const f=fam.slice(0,room);c.pp.push(...f);c.lastBuy=gameT;
+function moveIn(i,c,fam){c.mvN=0;if(!c.pp)c.pp=[];const room=residents(c)-c.pp.length;if(room<=0)return;const f=fam.slice(0,room);c.pp.push(...f);c.lastBuy=gameT;cur.movedIn=(cur.movedIn||0)+f.length;
   float(i,f.length===1?'+1 mieszkaniec wprowadza się':`rodzina (+${f.length}) wprowadza się`,'neutral')}
 function seedPeople(c,frac){const n=Math.round(residents(c)*frac);c.pp=[];for(let k=0;k<n;k++){const r=Math.random();c.pp.push(newPerson(r<0.16?rnd(0,7):r<0.264?rnd(7,15):r<0.32?rnd(15,19):r<0.88?rnd(19,64):rnd(65,80)))}c.lastBuy=gameT}
 function sickFactors(i){const c=grid[i],ts=tilesOf(i);return{water:c.water==='ok',power:!!c.powered,air:!ts.some(k=>pol[k]),park:ts.some(k=>parkCov[k]),med:ts.some(k=>medCov[k])}}
@@ -7997,6 +7998,8 @@ const pwr=(x,gw)=>gw?(x/1000).toLocaleString('pl-PL',{minimumFractionDigits:2,ma
 let last={},hudT=0;const segs={};
 for(const k of['mat',...Object.keys(goods)]){const sp=document.createElement('span');sp.style.background=GOODS[k].col;sp.title=GOODS[k].name;document.getElementById('matBar').appendChild(sp);segs[k]=sp}
 function hud(){fixNaN();const mc=moneyCap(),tc=matCap();const v={m:Math.round(money),mc,t:Math.round(stored()),tc};
+  {const L=hist[hist.length-1],v=L?(L.movedIn||0):null,el=document.getElementById('popD'),k=v+'|'+(cur.movedIn||0);if(el&&k!==last.pd){last.pd=k;el.textContent=v==null?'':'+'+fmt(v);el.className='dlt '+(v?'pos':'');
+    el.title=v==null?'Liczba nowych mieszkańców pojawi się po pierwszej pełnej godzinie gry':`Wprowadziło się w poprzedniej godzinie: ${fmt(v)} os. · w tej godzinie na razie: ${fmt(cur.movedIn||0)} os.`}}
   {const L=hist[hist.length-1],d=L?Math.round(opNet(L)):null,el=document.getElementById('moneyD');if(d!==last.md){last.md=d;el.textContent=d==null?'':(d>=0?'+':'−')+cpt(Math.abs(d),1e3);el.className='dlt '+(d==null?'':d>=0?'pos':'neg');
     el.title=L?`Bilans poprzedniej godziny: przychody +${fmt(Math.round(L.inc))} T¢, utrzymanie −${fmt(Math.round(upkOf(L)))} T¢, import −${fmt(Math.round(impOf(L)))} T¢`+(L.crimeLoss?`, straty −${fmt(Math.round(L.crimeLoss))} T¢`:'')+' (bez budowy, ulepszeń i pożyczek)':'Bilans pojawi się po pierwszej pełnej godzinie gry'}}
   if(v.m!==last.m||v.mc!==last.mc){U.money.textContent=cpt(v.m);U.moneyCap.textContent=cpt(mc);U.moneyBar.style.width=(mc?v.m/mc*100:0)+'%';U.rm.classList.toggle('full',v.m>=mc);U.rm.classList.toggle('short',v.m<0);
@@ -10831,7 +10834,9 @@ const LT_TR=[
 ["Filtr", "Filter", "Filter"],
 ["Pracujący", "Employed", "Beschäftigt"],
 ["Bezrobotni", "Unemployed", "Arbeitslos"],
-["Przyjmuje: {} / {}", "Accepts: {} / {}", "Nimmt an: {} / {}"]
+["Przyjmuje: {} / {}", "Accepts: {} / {}", "Nimmt an: {} / {}"],
+["Liczba nowych mieszkańców pojawi się po pierwszej pełnej godzinie gry", "The number of new residents appears after the first full hour of play", "Die Zahl neuer Einwohner erscheint nach der ersten vollen Spielstunde"],
+["Wprowadziło się w poprzedniej godzinie: {} os. · w tej godzinie na razie: {} os.", "Moved in during the previous hour: {} · this hour so far: {}", "In der letzten Stunde eingezogen: {} · in dieser Stunde bisher: {}"]
 ];
 /* ===== the language engine (no need to edit this part) =====
    The game is written in Polish. Every piece of text that appears on screen is looked up in LT_TR above and swapped for the chosen language:
