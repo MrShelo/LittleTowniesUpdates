@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.20';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.21';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2863,7 +2863,7 @@ let ctxLost=false;
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();ctxLost=true;try{save()}catch(_){}try{setHint('Grafika chwilowo niedostępna – odzyskuję…',true,true);hintEl.hidden=false}catch(_){}
   setTimeout(()=>{if(!ctxLost)return;try{writeSave();sessionStorage.setItem('lt-cont','1')}catch(_){}location.reload()},4000)});
 renderer.domElement.addEventListener('webglcontextrestored',()=>{ctxLost=false;try{setHint('Grafika odzyskana.',false,true)}catch(_){}});
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 app.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#86ccf3');
@@ -3181,7 +3181,41 @@ function ovrRoles(m,d,g,ctx,RG){if(m.material&&m.material.color){
   if(d.an&&ANIM_LIB[d.an.k]){m.userData.an=d.an;m.userData.an0=[m.position.clone(),m.rotation.clone(),m.scale.clone(),m.visible];ANIMS.add(m)}}
 /* 7.4.0: LOD: parts marked in the editor disappear beyond the model's LOD distance */
 const LODS=new Set();let lodAcc=0;const _lp=new THREE.Vector3();
-function lodTick(dt){lodAcc+=dt;if(lodAcc<0.25)return;lodAcc=0;try{natLodTick()}catch(e){}if(!LODS.size)return;const cp=camera.position;
+/* 8.4.21 performance: (1) the shadow map is redrawn only when the view or the light moved, or every few frames for moving cars;
+   (2) tiny details stop casting shadows; (3) roads and static buildings are batched per 12×12 block – far fewer draw calls */
+let shFr=0;const _shCam=new THREE.Vector3(),_shSun=new THREE.Vector3();let _shR=0,_shTh=0,_shPh=0;
+function shadowTick(){if(!renderer.shadowMap.enabled)return;shFr++;const moved=_shCam.distanceToSquared(cam.target)>1e-4||Math.abs(_shR-cam.radius)>1e-3||Math.abs(_shTh-cam.theta)>1e-4||Math.abs(_shPh-cam.phi)>1e-4||_shSun.distanceToSquared(sun.position)>1e-3;
+  const every=paused?30:(gameSpeed>1?2:3);if(moved||shFr>=every||window.__shForce){renderer.shadowMap.needsUpdate=true;shFr=0;window.__shForce=false;_shCam.copy(cam.target);_shR=cam.radius;_shTh=cam.theta;_shPh=cam.phi;_shSun.copy(sun.position)}}
+const OPT_SKIP=new Set(['lpole','hydro','airport','stadium','landfill']);
+function optRefs(g){const S=new Set(),walk=(v,d)=>{if(!v||d>3)return;if(v.isObject3D){S.add(v);return}if(Array.isArray(v))for(const x of v)walk(x,d+1);else if(typeof v==='object'&&v.constructor===Object)for(const k in v)walk(v[k],d+1)};walk(g.userData,0);return S}
+function optimizeModel(g){if(!g||g.userData.opt)return;g.userData.opt=true;try{
+  g.traverse(o=>{if(o.isMesh&&o.castShadow){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const sc=o.getWorldScale(_lp);if(o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)<0.07)o.castShadow=false}});
+  window.__shForce=true}catch(e){console.warn('opt',e)}}
+/* 8.4.21: road batching – every 12×12 block of road tiles is drawn as a few merged meshes (one per material);
+   the original tile meshes stay for the game logic but move to a hidden layer. A block is rebuilt only when one of its tiles changes. */
+const RB_UDOK=new Set(['baked','ovrAdd','noShade']),RB_CH=12,RB_L=7,rbChunks=new Map(),_rbM=new THREE.Matrix4();let rbAcc=0;
+function rbObj(c){return c.rbM?c.model:c.group}
+function rbSigOf(i,c){let h=i|0;const g=rbObj(c);if(!g)return h;g.traverse(o=>{if(!o.isMesh)return;let v=o.visible;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible)v=false;const e=o.matrixWorld.elements;
+  h=(Math.imul(h,31)+(v?7:3)+(o.geometry.id*13|0)+(o.material.id*17|0)+Math.round(e[12]*97+e[13]*89+e[14]*83+e[0]*41+e[2]*43+e[5]*47))|0});return h}
+function rbTick(dt){if(window.__noRB)return;rbAcc+=dt;if(rbAcc<0.4)return;rbAcc=0;const sig=new Map(),cells=new Map();
+  const busy=new Set(constructs.map(C=>C.m));for(const p of popping)busy.add(p.g);
+  for(let i=0;i<N*N;i++){const c=grid[i];if(!c)continue;const road=DRIVE[c.t]&&c.group&&c.t!=='tunnel'&&c.t!=='bridge';let bld=false;
+    if(!road&&c.model&&c.t!=='part'&&!DRIVE[c.t]&&!OPT_SKIP.has(c.t)&&c.model.userData.opt&&!busy.has(c.model)){if(c.model.userData.rbOk==null){let ok=optRefs(c.model).size===0;const lods=new Set();for(const L of LODS)lods.add(L.m);c.model.traverse(o=>{if(o===c.model)return;if(o.userData&&Object.keys(o.userData).some(k=>!RB_UDOK.has(k)))ok=false;if(ANIMS.has(o)||FXS.has(o)||DAYVIS.has(o)||lods.has(o))ok=false});c.model.userData.rbOk=ok}bld=c.model.userData.rbOk}
+    if(c.rbM&&!bld&&c.model){c.model.traverse(o=>{if(o.isMesh)o.layers.set(0)});c.rbM=false}
+    if(!road&&!bld)continue;c.rbM=bld;const k=((((i%N)/RB_CH)|0)*1000+(((i/N)|0)/RB_CH|0));sig.set(k,(Math.imul(sig.get(k)||17,33)+rbSigOf(i,c))|0);let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(c)}
+  for(const[k,ch]of rbChunks)if(!sig.has(k)){rbDrop(ch);rbChunks.delete(k)}
+  for(const[k,sg]of sig){const ch=rbChunks.get(k);if(ch&&ch.sig===sg)continue;if(ch)rbDrop(ch);rbChunks.set(k,rbBuild(cells.get(k),sg))}}
+function rbDrop(ch){for(const m of ch.meshes){scene.remove(m);m.geometry.dispose()}}
+function rbBuild(list,sg){const groups=new Map();
+  for(const c of list){const g0=rbObj(c);g0.updateMatrixWorld(true);g0.traverse(o=>{if(!o.isMesh)return;o.layers.set(RB_L);if(o.isInstancedMesh||Array.isArray(o.material)||!o.geometry.attributes.position){o.layers.set(0);return}
+    let v=o.visible;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible)v=false;if(!v)return;const at=Object.keys(o.geometry.attributes).sort().join(','),key=o.material.id+'|'+at+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+o.renderOrder;
+    let G=groups.get(key);if(!G)groups.set(key,G={mat:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder,list:[]});G.list.push(o)})}
+  const meshes=[];for(const G of groups.values()){const parts=G.list.map(o=>{const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();ge.applyMatrix4(o.matrixWorld);return ge}),out=new THREE.BufferGeometry();
+    for(const nm of Object.keys(parts[0].attributes)){const A0=parts[0].attributes[nm],isz=A0.itemSize;let n=0;for(const q of parts)n+=q.attributes[nm].count;const arr=new Float32Array(n*isz);let off=0;for(const q of parts){const A=q.attributes[nm];arr.set(A.array.subarray(0,A.count*isz),off);off+=A.count*isz}out.setAttribute(nm,new THREE.BufferAttribute(arr,isz,A0.normalized))}
+    for(const q of parts)q.dispose();out.computeBoundingSphere();const m=new THREE.Mesh(out,G.mat);m.castShadow=G.cs;m.receiveShadow=G.rs;m.renderOrder=G.ro;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);meshes.push(m)}
+  window.__shForce=true;return{sig:sg,meshes}}
+let optI=0;function optTick(){if(window.__noOpt)return;let n=0;const busy=new Set(constructs.map(C=>C.m));for(let k=0;k<400&&n<12;k++){optI=(optI+1)%(N*N);const c=grid[optI];if(!c||!c.model||c.model.userData.opt||DRIVE[c.t]||OPT_SKIP.has(c.t)||busy.has(c.model))continue;optimizeModel(c.model);n++}}
+function lodTick(dt){try{rbTick(dt)}catch(e){console.warn('rb',e);window.__noRB=true}lodAcc+=dt;if(lodAcc<0.25)return;lodAcc=0;try{optTick()}catch(e){}try{natLodTick()}catch(e){}if(!LODS.size)return;const cp=camera.position;
   for(const e of LODS){const{m,g}=e;if(!m.parent||!g.parent){if(!g.parent)LODS.delete(e);continue}g.getWorldPosition(_lp);const far=_lp.distanceTo(cp)>(g.userData.lodD||40),hide=m.userData.lh===2?!far:far;
     if(hide){if(!m.userData.lodHid){m.userData.lodHid=true;m.visible=false}}else if(m.userData.lodHid){m.userData.lodHid=false;m.visible=m.userData.vt?(m.userData.vt===1?nightK()<0.5:nightK()>=0.5):true}}}
 function applyOvrObj(o,ms,g,ctx){if(!o||!g)return g;const RG={};try{
@@ -8367,7 +8401,7 @@ settleHour();cur.hour=hBefore;hist.push(cur);if(hist.length>48)hist.shift();cur=
     if(sz.x!==Math.round(app.clientWidth*renderer.getPixelRatio()))resize();
     renderer.render(scene,camera);window.__drawn=true;document.getElementById('err').hidden=true;return}
   if(volcDirty)try{volcBuild()}catch(e){volcDirty=false;console.warn(e)}if(iceDirty)try{iceBuild()}catch(e){iceDirty=false;console.warn(e)}volcAnim();
-  if(pGhost&&pGhost.visible&&(!hl.visible||!(STREET[tool]||tool==='highway')))pGhost.visible=false;fpsTick();if(composer&&ppOn){if(bloomP)bloomP.threshold=0.95+1.3*Math.max(0,Math.min(1,dayF));composer.render()}else renderer.render(scene,camera)}
+  if(pGhost&&pGhost.visible&&(!hl.visible||!(STREET[tool]||tool==='highway')))pGhost.visible=false;shadowTick();fpsTick();if(composer&&ppOn){if(bloomP)bloomP.threshold=0.95+1.3*Math.max(0,Math.min(1,dayF));composer.render()}else renderer.render(scene,camera)}
 if(!ED)requestAnimationFrame(frame);
 /* the model editor (a separate page) reads the game's models through this */
 const VEH_LIST=[['car','Samochód mieszkańca','Pojazdy','Samochody'],['taxi','Taksówka','Pojazdy','Samochody'],['visitor','Auto turysty','Pojazdy','Samochody'],['van','Dostawczak (kolor sklepu)','Pojazdy','Dostawy'],['truck','Ciężarówka (kolor linii fabryki)','Pojazdy','Dostawy'],['semi','Ciężarówka przegubowa (galerie i supermarkety)','Pojazdy','Dostawy'],

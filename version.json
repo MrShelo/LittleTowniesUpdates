@@ -1,1 +1,1 @@
-{"v": "8.4.20", "notes": "8.4.20: nakładki (policja, straż, zdrowie, zanieczyszczenie itd.) o 15% bardziej przezroczyste"}
+{"v": "8.4.21", "notes": "8.4.21: optymalizacja — drogi i budynki łączone w paczki (~7x mniej wywołań rysowania), cienie odświeżane rzadziej, drobne detale bez cieni"}
