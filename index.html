@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.19';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.20';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -7853,7 +7853,7 @@ for(const r of document.querySelectorAll('.res')){const mv=()=>{if(r.hasAttribut
 /* 8.0.2: element tooltips from podpowiedzi/podpowiedzi.tsv */
 try{for(const k in LT_TIPS){if(!k.startsWith('el.'))continue;const el=document.getElementById(k.slice(3)),t=LT_TIPS[k][0];if(!el||!t)continue;if(el.dataset.tip!=null)el.dataset.tip=t;else el.setAttribute('title',t);if(el.getAttribute('aria-label')&&el.getAttribute('aria-label')===el.getAttribute('title'))el.setAttribute('aria-label',t)}}catch(e){}
 /* overlays: tint every tile covered by police, smog, noise, park or entertainment happiness */
-const ovlMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98,0.98).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.42,depthWrite:false}),N*N);
+const ovlMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98,0.98).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.357,depthWrite:false}),N*N);/* 8.4.20: overlays 15% more see-through */
 ovlMesh.frustumCulled=false;ovlMesh.count=0;ovlMesh.renderOrder=3;colorBuf(ovlMesh,N*N,new THREE.Color('#ffffff'));scene.add(ovlMesh);let ovlMode='none',ovlT=0;
 const OVL={med:{c:['#d63b3b'],note:'Czerwone: zasięg klinik i szpitali. Chorzy stąd trafią na leczenie, gdy są wolne łóżka.'},edu:{c:['#e0b84a','#4a9a5a'],note:'Żółte: tylko podstawówka (+0,5 zadowolenia), zielone: podstawówka i szkoła średnia (+1).'},police:{c:['#2f6fe0'],note:'Niebieskie pola: zasięg komisariatów. Przestępstwa poza nim kończą się stratą.'},fire:{c:['#e8641c'],note:'Pomarańczowe pola: zasięg straży. Pożar poza nim po 6 godzinach zostawia zgliszcza.'},pol:{c:['#a3a3a3','#555555'],note:'Jasnoszare: lekki smog (−1 zadowolenia), ciemnoszare: silny (−2). Drzewa w smogu usychają.'},
   noise:{c:['#9a5bd6'],note:'Fioletowe: hałas wiatraków i transformatorów (−1 zadowolenia).'},park:{c:['#3cae4f'],note:'Zielone: dom tutaj ma +1 zadowolenia z parku.'},ent:{c:['#e0569a'],note:'Różowe: dom tutaj ma +1 zadowolenia z rozrywki.'},shop:{c:['#2bb3a0'],note:'Turkusowe: zasięg sklepów (po drogach i obręb wokół). Dom tutaj ma sklep w pobliżu (+1 zadowolenia) i robi zakupy na miejscu.'},flood:{c:['#e8c43a','#d63b3b'],note:'Czerwone: teren zalany teraz. Żółte: woda bez ujścia zaleje go w ciągu najbliższej godziny (leży niżej niż poziom wody za dwa kroki).'},under:{c:['#6f6a62'],note:'Teren jest przezroczysty: widać rury, tunele i kable w tunelach.'}};
