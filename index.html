@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.22';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.23';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -6499,7 +6499,7 @@ let demBuf=null;function demSnd(i){try{if(!sfx.ctx||sfx.ctx.state!=='running'||!
     for(let k=0;k<L;k++){const t=k/sr,n=Math.random()*2-1;lp+=(n-lp)*0.06;lp2+=(lp-lp2)*0.12;const rumble=lp2*3.2*Math.exp(-t*2.6)*(1-Math.exp(-t*40)),thump=Math.sin(2*Math.PI*(52-18*t)*t)*Math.exp(-t*9)*0.9;d[k]=rumble+thump}
     for(let q=0;q<26;q++){const t0=0.08+Math.random()*1.1,k0=Math.floor(t0*sr),len=Math.floor(sr*(0.01+Math.random()*0.03)),a=0.25+Math.random()*0.35;for(let k=0;k<len&&k0+k<L;k++)d[k0+k]+=(Math.random()*2-1)*a*Math.exp(-k/len*5)*Math.exp(-t0*1.2)}
     let mx=0;for(let k=0;k<L;k++)mx=Math.max(mx,Math.abs(d[k]));for(let k=0;k<L;k++)d[k]*=0.9/(mx||1);demBuf=b}
-  const src=ctx.createBufferSource();src.buffer=demBuf;src.playbackRate.value=0.9+Math.random()*0.2;const g=ctx.createGain();g.gain.value=0.9;src.connect(g);
+  const src=ctx.createBufferSource();src.buffer=demBuf;src.playbackRate.value=0.9+Math.random()*0.2;const g=ctx.createGain();g.gain.value=0.54;/* 8.4.23: −40% */src.connect(g);
   if(ctx.createStereoPanner&&i!=null&&i>=0){const p=ctx.createStereoPanner(),v=new THREE.Vector3(cx(i),0,cz(i)).project(camera);p.pan.value=Math.max(-0.8,Math.min(0.8,v.x));g.connect(p);p.connect(sfx.master)}else g.connect(sfx.master);src.start()}catch(e){}}
 function float(i,text,cls){
   if(i==null||i<0)return;try{if(cine.on)return}catch(e){}/* 7.7.16: no pop-ups over buildings in the cinematic camera */const now=performance.now();const key=i+(cls==='warn'?'w':'');
