@@ -11,8 +11,9 @@ Tu edytujesz teksty, które gra pokazuje po najechaniu na przycisk albo narzędz
 | PL | tekst po polsku |
 | EN | tłumaczenie angielskie (puste = zostaje polski) |
 | DE | tłumaczenie niemieckie (puste = zostaje polski) |
+| FR | tłumaczenie francuskie (puste = zostaje polski) |
 
-Po zmianie PL popraw też EN i DE – tłumaczenie z tego pliku ma pierwszeństwo przed wbudowanym słownikiem.
+Po zmianie PL popraw też EN, DE i FR – tłumaczenie z tego pliku ma pierwszeństwo przed wbudowanym słownikiem.
 Usunięty wiersz = gra użyje swojego wbudowanego tekstu.
 
 **Jak to trafia do gry:** zapisz plik normalnie (ta sama nazwa, format .xlsx) i wypchnij na GitHub – przy każdym wydaniu wersji jest wstawiany do `index.html` automatycznie.

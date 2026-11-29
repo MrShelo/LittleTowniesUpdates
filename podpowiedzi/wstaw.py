@@ -2,10 +2,10 @@
 """Wstawia podpowiedzi z podpowiedzi.xlsx do gry (nie potrzeba żadnych dodatkowych bibliotek).
 
 Użycie:  python3 podpowiedzi/wstaw.py index.html
-Arkusz „Podpowiedzi”: kolumny klucz, gdzie, PL, EN, DE (pierwszy wiersz to nagłówki).
+Arkusz „Podpowiedzi”: kolumny klucz, gdzie, PL, EN, DE, FR (pierwszy wiersz to nagłówki).
   klucz  el.<id>    – podpowiedź po najechaniu na element o tym id (lewy pasek, górny pasek …)
          tool.<typ> – opis narzędzia/budynku (po najechaniu i w pasku podpowiedzi)
-  PL     tekst po polsku; EN/DE tłumaczenia (puste = zostaje tekst polski)
+  PL     tekst po polsku; EN/DE/FR tłumaczenia (puste = zostaje tekst polski)
 """
 import json,re,sys,os,zipfile,xml.etree.ElementTree as ET
 here=os.path.dirname(os.path.abspath(__file__))
@@ -38,7 +38,7 @@ def read_xlsx(path):
             elif t=='inlineStr':val=''.join(x.text or '' for x in c.iter('{%s}t'%NS['m']))
             else:val=v.text if v is not None else ''
             vals[col(c.get('r'))]=val or ''
-        rows.append([vals.get(k,'') for k in range(5)])
+        rows.append([vals.get(k,'') for k in range(6)])
     return rows
 src=os.path.join(here,'podpowiedzi.xlsx')
 rows=read_xlsx(src)[1:]
@@ -47,7 +47,7 @@ for n,c in enumerate(rows,2):
     k=(c[0] or '').strip();pl=(c[2] or '').strip()
     if not k:continue
     if not pl:print(f'pomijam wiersz {n} ({k}): pusty tekst PL');continue
-    tips[k]=[pl,(c[3] or '').strip(),(c[4] or '').strip()]
+    tips[k]=[pl,(c[3] or '').strip(),(c[4] or '').strip(),(c[5] or '').strip()]
 js=json.dumps(tips,ensure_ascii=False).replace('</','<\\/')
 block=f'<script id="lt-tips">/* podpowiedzi z podpowiedzi/podpowiedzi.xlsx – nie edytuj tutaj, uruchom podpowiedzi/wstaw.py */\nconst LT_TIPS={js};\n</script>'
 s=open(game,encoding='utf-8').read()
