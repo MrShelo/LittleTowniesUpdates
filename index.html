@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.37';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.38';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -756,15 +756,18 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="mOpts" id="mOpts" hidden>
   <div class="otabs" role="tablist" aria-label="Kategorie opcji"><button type="button" class="otab" role="tab" data-otab="gfx" aria-selected="true">Grafika</button><button type="button" class="otab" role="tab" data-otab="snd" aria-selected="false">Obraz i dźwięk</button><button type="button" class="otab" role="tab" data-otab="gen" aria-selected="false">Gra</button></div>
   <div class="opane" data-pane="gfx"><div class="ocol"><div class="optH">Jakość</div>
-  <div class="tgl"><span>Ustawienia wstępne<small>Niska jest najszybsza, Ultra najładniejsza</small></span><select class="osel" id="gPre"><option value="low">Niska</option><option value="mid">Średnia</option><option value="high">Wysoka</option><option value="ultra">Ultra</option><option value="custom">Własne</option></select></div>
+  <div class="tgl"><span>Ustawienia wstępne<small>Niska jest najszybsza, Ultra+ najładniejsza</small></span><select class="osel" id="gPre"><option value="low">Niska</option><option value="mid">Średnia</option><option value="high">Wysoka</option><option value="ultra">Ultra</option><option value="ultraplus">Ultra+</option><option value="custom">Własne</option></select></div>
   <label class="gam" for="gScale"><span>Rozdzielczość renderowania</span><b id="gScaleV">100%</b></label><input type="range" id="gScale" min="50" max="150" step="5" value="100">
   <div class="tgl"><span>Wygładzanie krawędzi</span><select class="osel" id="gAA"><option value="off">Wyłączone</option><option value="msaa">MSAA ×4</option><option value="fxaa">FXAA</option><option value="smaa">SMAA</option></select></div>
-  <div class="tgl"><span>Cienie</span><select class="osel" id="gSh"><option value="off">Wyłączone</option><option value="low">Niskie</option><option value="high">Wysokie</option><option value="ultra">Ultra</option></select></div>
+  <div class="tgl"><span>Cienie</span><select class="osel" id="gSh"><option value="off">Wyłączone</option><option value="low">Niskie</option><option value="high">Wysokie</option><option value="ultra">Ultra</option><option value="max">Maksymalne</option></select></div>
   </div><div class="ocol"><div class="optH">Efekty</div>
   <div class="tgl"><span>Tone mapping<small>miękkie światła, bez przepalonej bieli</small></span><button type="button" class="btn panel tglB" data-gk="tm"></button></div>
   <div class="tgl"><span>Poświata (bloom)<small>lawa, okna i światła nocą</small></span><button type="button" class="btn panel tglB" data-gk="bloom"></button></div>
   <label class="gam" for="gBs" id="gBsRow"><span>Siła poświaty</span><b id="gBsV">0,29</b></label><input type="range" id="gBs" min="0.05" max="0.3" step="0.01" value="0.29">
   <div class="tgl"><span>Winieta<small>lekkie przyciemnienie rogów ekranu</small></span><button type="button" class="btn panel tglB" data-gk="vig"></button></div>
+  <div class="tgl"><span>Cieniowanie otoczenia (AO)<small>cień w kątach, między budynkami i pod autami</small></span><button type="button" class="btn panel tglB" data-gk="ao"></button></div>
+  <div class="tgl"><span>Odbicia w wodzie<small>budynki i niebo odbite w rzekach i jeziorach</small></span><button type="button" class="btn panel tglB" data-gk="ssr"></button></div>
+  <div class="tgl"><span>Głębia ostrości<small>efekt makiety przy dużym przybliżeniu</small></span><button type="button" class="btn panel tglB" data-gk="dof"></button></div>
   </div><div class="ocol"><div class="optH">Kolory</div>
   <label class="gam" for="gSat"><span>Nasycenie kolorów</span><b id="gSatV">1,00</b></label><input type="range" id="gSat" min="0.7" max="1.4" step="0.01" value="1">
   <label class="gam" for="gCon"><span>Kontrast</span><b id="gConV">1,00</b></label><input type="range" id="gCon" min="0.8" max="1.3" step="0.01" value="1">
@@ -4176,7 +4179,7 @@ const wGeo=new THREE.BoxGeometry(1,0.18,1).translate(0,WATER_Y-0.09,0);
 const waterMesh=new THREE.InstancedMesh(wGeo,new THREE.MeshPhongMaterial({color:'#ffffff',shininess:60,specular:'#6f8fa3'}),N*N);
 const waterMeshV=new THREE.InstancedMesh(wGeo,new THREE.MeshPhongMaterial({color:'#ffffff',shininess:60,specular:'#6f8fa3'}),N*N);
 const WC={c:new THREE.Color('#1580d2'),s:new THREE.Color('#30a8e2'),d:new THREE.Color('#6a6f5a'),lc:new THREE.Color('#a6dcfb'),ld:new THREE.Color('#a39a72'),dc:new THREE.Color('#0d5ea8'),dd:new THREE.Color('#4d4a36')};/* 7.5.0: brighter sea, lighter shallows by the shore */const wIdx=new Map();
-for(const m of[waterMesh,waterMeshV]){m.frustumCulled=false;m.receiveShadow=true;m.count=0;scene.add(m)}
+for(const m of[waterMesh,waterMeshV]){m.layers.enable(6);m.frustumCulled=false;m.receiveShadow=true;m.count=0;scene.add(m)}
 /* the current: small light and dark blocks drifting along each stretch of river, shrinking at tile edges so they hand over smoothly */
 const WB_PER=4,wbGeo=new THREE.BoxGeometry(1,1,1);
 const wbL=new THREE.InstancedMesh(wbGeo,new THREE.MeshLambertMaterial({color:'#ffffff'}),N*N*WB_PER),wbD=new THREE.InstancedMesh(wbGeo,new THREE.MeshLambertMaterial({color:'#ffffff'}),N*N*WB_PER);
@@ -8324,26 +8327,85 @@ const GRADE={uniforms:{tDiffuse:{value:null},tm:{value:1},knee:{value:0.76},sat:
     void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=max(c.rgb,0.0);if(tm<0.5){vec3 y=clamp(x,0.0,1.0);float l=dot(y,vec3(0.2126,0.7152,0.0722));y=mix(vec3(l),y,sat);y=(y-0.5)*con+0.5;vec2 d=vUv-0.5;y*=1.0-vig*dot(d,d)*2.2;gl_FragColor=vec4(clamp(y,0.0,1.0),c.a);return;}float m=max(max(x.r,x.g),x.b);vec3 y=m>0.0?x*(sh(m)/m):x;y=mix(y,vec3(sh(x.r),sh(x.g),sh(x.b)),0.12);
       float l=dot(y,vec3(0.2126,0.7152,0.0722));float lx=dot(x,vec3(0.2126,0.7152,0.0722));float mn=min(min(x.r,x.g),x.b),cs=m>0.0?(m-mn)/m:0.0;y=mix(y,vec3(max(l,sh(lx))),smoothstep(0.9,1.5,lx)*(1.0-smoothstep(0.12,0.35,cs))*0.85);l=dot(y,vec3(0.2126,0.7152,0.0722));y=mix(vec3(l),y,sat);y=(y-0.5)*con+0.5;vec2 d=vUv-0.5;y*=1.0-vig*dot(d,d)*2.2;gl_FragColor=vec4(clamp(y,0.0,1.0),c.a);}`};
 const GFX_PRE={low:{tm:0,bloom:0,bs:0.29,ao:0,aa:'msaa',sh:'low',sc:100,vig:0,sat:1,con:1},mid:{tm:1,bloom:1,bs:0.29,ao:0,aa:'msaa',sh:'high',sc:100,vig:1,sat:1.03,con:1.04},
-  high:{tm:1,bloom:1,bs:0.30,ao:0,aa:'msaa',sh:'ultra',sc:100,vig:1,sat:1.03,con:1.04},ultra:{tm:1,bloom:1,bs:0.18,ao:0,aa:'smaa',sh:'ultra',sc:125,vig:1,sat:1.05,con:1.05}};
+  high:{tm:1,bloom:1,bs:0.30,ao:0,aa:'msaa',sh:'ultra',sc:100,vig:1,sat:1.03,con:1.04},ultra:{tm:1,bloom:1,bs:0.18,ao:0,aa:'smaa',sh:'ultra',sc:125,vig:1,sat:1.05,con:1.05},
+  ultraplus:{tm:1,bloom:1,bs:0.18,ao:1,ssr:1,dof:1,aa:'smaa',sh:'max',sc:125,vig:1,sat:1.05,con:1.05}};for(const k in GFX_PRE)if(k!=='ultraplus')Object.assign(GFX_PRE[k],{ssr:0,dof:0});
 var GX=(()=>{let g=null;try{g=JSON.parse(localStorage.getItem('lt-gfx2')||'null')}catch(e){}if(!g||typeof g!=='object'){let p=touch?'low':'mid';try{const o=localStorage.getItem('lt-gfx');if(o==='low')p='low';else if(o==='high')p='mid'}catch(e){}g={p,...GFX_PRE[p],fps:0,bv:1}}if(g.bv===1&&g.p==='high'){g.bs=0.30;g.bv=2;try{localStorage.setItem('lt-gfx2',JSON.stringify(g))}catch(e){}}if(!g.bv){g.bs=Math.round((+g.bs||0.42)*0.7*100)/100;g.bv=g.p==='high'?2:1;if(g.p==='high')g.bs=0.30;try{localStorage.setItem('lt-gfx2',JSON.stringify(g))}catch(e){}}
   /* 8.4.25: bloom strength clamped to 0.05–0.3, Ultra uses 0.18 */if((g.bv||0)<3){if(g.p==='ultra')g.bs=0.18;g.bv=3}g.bs=Math.min(0.3,Math.max(0.05,+g.bs||0.29));
-  return{...GFX_PRE.mid,fps:0,...g}})(),composer=null,bloomP=null,gradeP=null,saoP=null,fxaaP=null,smaaP=null,ppHDR=false,EMB=1,ppOn=false;
+  return{...GFX_PRE.mid,fps:0,...g}})(),composer=null,fxP=null,bloomP=null,gradeP=null,saoP=null,fxaaP=null,smaaP=null,ppHDR=false,EMB=1,ppOn=false;
+/* 8.4.38: Ultra+ effects in one pass after the scene render: screen-space ambient occlusion (from the depth buffer, half resolution, depth-aware blur),
+   screen-space reflections on water (water found with a cheap mask render of the water meshes only) and a miniature-style depth of field when zoomed in */
+const FX_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const FX_COMMON=`uniform sampler2D tDepth;uniform mat4 proj,invProj;uniform float cNear,cFar;varying vec2 vUv;
+vec3 vpos(vec2 uv,float d){vec4 c=vec4(uv*2.0-1.0,d*2.0-1.0,1.0);vec4 v=invProj*c;return v.xyz/v.w;}
+float vz(float d){return(cNear*cFar)/((cFar-cNear)*d-cFar);}`;
+const FX_AO_FS=FX_COMMON+`uniform vec2 res;uniform float radius;
+float hsh(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}
+void main(){float d=texture2D(tDepth,vUv).x;if(d>=0.99999){gl_FragColor=vec4(1.0);return;}
+ vec3 P=vpos(vUv,d);vec2 px=1.0/res;
+ vec3 pr=vpos(vUv+vec2(px.x,0.0),texture2D(tDepth,vUv+vec2(px.x,0.0)).x),pl=vpos(vUv-vec2(px.x,0.0),texture2D(tDepth,vUv-vec2(px.x,0.0)).x);
+ vec3 pu=vpos(vUv+vec2(0.0,px.y),texture2D(tDepth,vUv+vec2(0.0,px.y)).x),pd=vpos(vUv-vec2(0.0,px.y),texture2D(tDepth,vUv-vec2(0.0,px.y)).x);
+ vec3 dx=abs(pr.z-P.z)<abs(P.z-pl.z)?pr-P:P-pl,dy=abs(pu.z-P.z)<abs(P.z-pd.z)?pu-P:P-pd;vec3 N=normalize(cross(dx,dy));
+ vec2 rs=vec2(proj[0][0],proj[1][1])*0.5*radius/(-P.z);float m=max(rs.x,rs.y);if(m>0.08)rs*=0.08/m;
+ float a0=hsh(gl_FragCoord.xy)*6.2831853,occ=0.0,r2=radius*radius;
+ for(int i=0;i<12;i++){float f=(float(i)+0.5)/12.0,a=a0+float(i)*2.3999632;vec2 uv=vUv+vec2(cos(a),sin(a))*rs*sqrt(f);
+  float sd=texture2D(tDepth,uv).x;if(sd>=0.99999)continue;vec3 v=vpos(uv,sd)-P;float q=dot(v,v);occ+=max(0.0,dot(v,N)-0.03)*(1.0-smoothstep(r2,r2*4.0,q))/(q+0.03);}
+ gl_FragColor=vec4(vec3(clamp(1.0-occ*radius*0.2,0.0,1.0)),1.0);}`;
+const FX_MIX_FS=FX_COMMON+`uniform sampler2D tColor,tAO,tMask;uniform vec2 res,aoRes;uniform mat4 viewM,invView;uniform vec3 viewUp,skyCol;uniform float aoStr,ssrStr,dofStr,focusZ,time;
+void main(){vec4 c=texture2D(tColor,vUv);float d=texture2D(tDepth,vUv).x;vec3 col=c.rgb;if(d>=0.99999){gl_FragColor=c;return;}
+ vec3 P=vpos(vUv,d);float z=-P.z;
+ if(dofStr>0.0){float coc=clamp((abs(z-focusZ)/focusZ-0.18)*1.6,0.0,1.0)*dofStr;if(coc>0.01){vec3 acc=col;float wsum=1.0;vec2 r=coc*2.5/res;
+   for(int i=0;i<10;i++){float a=float(i)*2.3999632,f=sqrt((float(i)+0.5)/10.0);vec2 o=vec2(cos(a),sin(a))*r*f;vec2 uv=vUv+o;float sz=-vz(texture2D(tDepth,uv).x);float w=sz<z?clamp((abs(sz-focusZ)/focusZ-0.18)*1.6,0.0,1.0):1.0;acc+=texture2D(tColor,uv).rgb*w;wsum+=w;}
+   col=acc/wsum;}}
+ if(aoStr>0.0){vec2 t=1.0/aoRes;float s=0.0,ws=0.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 uv=vUv+vec2(float(x),float(y))*t;float sz=-vz(texture2D(tDepth,uv).x);float w=exp(-abs(sz-z)/(0.03*z+0.02));s+=texture2D(tAO,uv).x*w;ws+=w;}
+   float ao=s/max(ws,1e-4);col*=mix(1.0,ao,aoStr);}
+ if(ssrStr>0.0){float m=texture2D(tMask,vUv).x;if(m>0.0&&abs(m-z)<0.02*z+0.06){
+   vec3 W=(invView*vec4(P,1.0)).xyz;vec3 rip=vec3(sin(W.x*5.0+time*1.3)+sin(W.z*3.7-time*0.9),0.0,cos(W.z*5.3+time*1.1)+cos(W.x*4.1-time*0.7))*0.012;
+   vec3 Nv=normalize(viewUp+(viewM*vec4(rip,0.0)).xyz);vec3 V=normalize(P),R=reflect(V,Nv);
+   float t=0.0,st=0.12+0.01*z,hitA=0.0;vec2 huv=vUv;
+   for(int i=0;i<36;i++){t+=st;st*=1.07;vec3 Q=P+R*t;if(-Q.z<cNear)break;vec4 pc=proj*vec4(Q,1.0);vec2 uv=pc.xy/pc.w*0.5+0.5;if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0)break;
+     float sz=vz(texture2D(tDepth,uv).x);if(Q.z<sz&&sz-Q.z<max(0.35,st*2.5)){float a=t-st,b=t;for(int k=0;k<5;k++){float mid=(a+b)*0.5;vec3 Qm=P+R*mid;vec4 pm=proj*vec4(Qm,1.0);vec2 um=pm.xy/pm.w*0.5+0.5;if(Qm.z<vz(texture2D(tDepth,um).x))b=mid;else a=mid;}
+       vec3 Qh=P+R*b;vec4 ph=proj*vec4(Qh,1.0);huv=ph.xy/ph.w*0.5+0.5;vec2 e=smoothstep(vec2(0.0),vec2(0.08),huv)*smoothstep(vec2(0.0),vec2(0.08),1.0-huv);hitA=e.x*e.y*(1.0-smoothstep(10.0,40.0,t));break;}}
+   float cs=clamp(dot(-V,Nv),0.0,1.0),fr=0.02+0.98*pow(1.0-cs,5.0);vec3 rc=mix(skyCol,texture2D(tColor,huv).rgb,hitA);float amt=(0.28+0.6*fr)*ssrStr*mix(0.55,1.0,hitA);col=mix(col,rc,clamp(amt,0.0,0.85));}}
+ gl_FragColor=vec4(col,c.a);}`;
+const FX_MASK_VS='varying float vZ;void main(){vec4 p=vec4(position,1.0);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\nvec4 mv=modelViewMatrix*p;vZ=-mv.z;gl_Position=projectionMatrix*mv;}';
+const FX_MASK_FS='varying float vZ;void main(){gl_FragColor=vec4(vZ,0.0,0.0,1.0);}';
+function makeFX(w,h){const P=new THREE.Pass();P.needsSwap=true;const rp={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.HalfFloatType,depthBuffer:false};
+  const mp={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,format:THREE.RGBAFormat,type:THREE.HalfFloatType};
+  let aoRT=new THREE.WebGLRenderTarget(Math.max(1,w>>1),Math.max(1,h>>1),rp),maskRT=new THREE.WebGLRenderTarget(Math.max(1,w>>1),Math.max(1,h>>1),mp);
+  const U=()=>({tDepth:{value:null},proj:{value:new THREE.Matrix4()},invProj:{value:new THREE.Matrix4()},cNear:{value:0.1},cFar:{value:320}});
+  const aoM=new THREE.ShaderMaterial({uniforms:Object.assign(U(),{res:{value:new THREE.Vector2(w,h)},radius:{value:0.4}}),vertexShader:FX_VS,fragmentShader:FX_AO_FS,depthTest:false,depthWrite:false});
+  const mixM=new THREE.ShaderMaterial({uniforms:Object.assign(U(),{tColor:{value:null},tAO:{value:aoRT.texture},tMask:{value:maskRT.texture},res:{value:new THREE.Vector2(w,h)},aoRes:{value:new THREE.Vector2(w>>1,h>>1)},
+    viewM:{value:new THREE.Matrix4()},invView:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},skyCol:{value:new THREE.Color()},aoStr:{value:0},ssrStr:{value:0},dofStr:{value:0},focusZ:{value:20},time:{value:0}}),
+    vertexShader:FX_VS,fragmentShader:FX_MIX_FS,depthTest:false,depthWrite:false});
+  const maskM=new THREE.ShaderMaterial({vertexShader:FX_MASK_VS,fragmentShader:FX_MASK_FS});
+  const qAO=new THREE.FullScreenQuad(aoM),qMix=new THREE.FullScreenQuad(mixM),cc=new THREE.Color(),up=new THREE.Vector3();
+  const setU=u=>{u.proj.value.copy(camera.projectionMatrix);u.invProj.value.copy(camera.projectionMatrixInverse);u.cNear.value=camera.near;u.cFar.value=camera.far};
+  P.setSize=(W,H)=>{aoRT.setSize(Math.max(1,W>>1),Math.max(1,H>>1));maskRT.setSize(Math.max(1,W>>1),Math.max(1,H>>1));aoM.uniforms.res.value.set(W>>1,H>>1);mixM.uniforms.res.value.set(W,H);mixM.uniforms.aoRes.value.set(W>>1,H>>1)};
+  P.render=(r,wb,rb)=>{const dt=rb.depthTexture;if(!dt){qMix.material=mixM;return}const U2=mixM.uniforms;
+    U2.aoStr.value=GX.ao?0.7:0;U2.ssrStr.value=GX.ssr?1:0;U2.dofStr.value=GX.dof?Math.max(0,Math.min(1,(32-cam.radius)/18)):0;U2.focusZ.value=Math.max(2,camera.position.distanceTo(cam.target));U2.time.value=time;
+    if(GX.ao){setU(aoM.uniforms);aoM.uniforms.tDepth.value=dt;r.setRenderTarget(aoRT);qAO.render(r)}
+    if(GX.ssr){const bg=scene.background,lm=camera.layers.mask;r.getClearColor(cc);const ca=r.getClearAlpha();scene.background=null;scene.overrideMaterial=maskM;camera.layers.set(6);
+      r.setRenderTarget(maskRT);r.setClearColor(0x000000,0);r.clear();try{r.render(scene,camera)}finally{scene.overrideMaterial=null;scene.background=bg;camera.layers.mask=lm;r.setClearColor(cc,ca)}
+      up.set(0,1,0).transformDirection(camera.matrixWorldInverse);U2.viewUp.value.copy(up);U2.viewM.value.copy(camera.matrixWorldInverse);U2.invView.value.copy(camera.matrixWorld);U2.skyCol.value.copy(scene.fog?scene.fog.color:scene.background||cc)}
+    setU(U2);U2.tDepth.value=dt;U2.tColor.value=rb.texture;r.setRenderTarget(P.renderToScreen?null:wb);if(P.clear)r.clear();qMix.render(r)};
+  P.dispose=()=>{aoRT.dispose();maskRT.dispose();aoM.dispose();mixM.dispose();maskM.dispose();qAO.dispose();qMix.dispose()};return P}
 const ppBase=()=>Math.min(window.devicePixelRatio||1,touch?1.5:2);
-function ppKill(){if(!composer)return;try{for(const p of composer.passes)if(p.dispose)p.dispose();composer.renderTarget1.dispose();composer.renderTarget2.dispose()}catch(e){}composer=null;bloomP=gradeP=saoP=fxaaP=smaaP=null}
+function ppKill(){if(!composer)return;try{for(const p of composer.passes)if(p.dispose)p.dispose();composer.renderTarget1.dispose();composer.renderTarget2.dispose()}catch(e){}composer=null;fxP=bloomP=gradeP=saoP=fxaaP=smaaP=null}
 function ppBuild(){ppKill();try{THREE.__ppHalf=!!renderer.capabilities.isWebGL2;window.__ltPPInit(THREE);const w=app.clientWidth||innerWidth,h=app.clientHeight||innerHeight,pr=renderer.getPixelRatio();
     ppHDR=!!renderer.capabilities.isWebGL2;const par={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:ppHDR?THREE.HalfFloatType:THREE.UnsignedByteType};
-    let rt;if(ppHDR&&GX.aa==='msaa'&&THREE.WebGLMultisampleRenderTarget){rt=new THREE.WebGLMultisampleRenderTarget(w*pr,h*pr,par);rt.samples=4}else rt=new THREE.WebGLRenderTarget(w*pr,h*pr,par);
-    composer=new THREE.EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(w,h);composer.addPass(new THREE.RenderPass(scene,camera));
+    const fxOn=ppHDR&&!!(GX.ao||GX.ssr||GX.dof);let rt;if(ppHDR&&!fxOn&&GX.aa==='msaa'&&THREE.WebGLMultisampleRenderTarget){rt=new THREE.WebGLMultisampleRenderTarget(w*pr,h*pr,par);rt.samples=4}else rt=new THREE.WebGLRenderTarget(w*pr,h*pr,par);
+    if(fxOn){rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=THREE.UnsignedIntType}composer=new THREE.EffectComposer(renderer,rt);if(fxOn){composer.renderTarget2.depthTexture=new THREE.DepthTexture();composer.renderTarget2.depthTexture.type=THREE.UnsignedIntType}
+    composer.setPixelRatio(pr);composer.setSize(w,h);composer.addPass(new THREE.RenderPass(scene,camera));if(fxOn){fxP=makeFX(w*pr,h*pr);composer.addPass(fxP)}
     if(GX.bloom&&ppHDR){bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),Math.min(0.3,Math.max(0.05,GX.bs)),0.28,1.6);composer.addPass(bloomP)}
     gradeP=new THREE.ShaderPass(GRADE);gradeP.uniforms.tm.value=GX.tm?1:0;gradeP.uniforms.vig.value=GX.vig?0.14:0;gradeP.uniforms.sat.value=GX.sat;gradeP.uniforms.con.value=GX.con;composer.addPass(gradeP);
     if(GX.aa==='fxaa'){fxaaP=new THREE.ShaderPass(THREE.FXAAShader);fxaaP.uniforms.resolution.value.set(1/(w*pr),1/(h*pr));composer.addPass(fxaaP)}
     else if(GX.aa==='smaa'){smaaP=new THREE.SMAAPass(w*pr,h*pr);composer.addPass(smaaP)}
     return true}catch(e){console.warn('postprocessing off',e);ppKill();return false}}
-const SH_SZ={low:1024,high:2048,ultra:4096};
+const SH_SZ={low:1024,high:2048,ultra:4096,max:8192};
 function gfxApply(){const pr=ppBase()*Math.max(0.5,Math.min(1.5,GX.sc/100));if(Math.abs(renderer.getPixelRatio()-pr)>1e-3){renderer.setPixelRatio(pr);try{resize()}catch(e){}}
   const shOn=GX.sh!=='off';if(renderer.shadowMap.enabled!==shOn){renderer.shadowMap.enabled=shOn;scene.traverse(o=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.needsUpdate=true})}
-  if(shOn){const z=Math.min(SH_SZ[GX.sh]||2048,touch?2048:4096);if(sun.shadow.mapSize.x!==z){sun.shadow.mapSize.set(z,z);if(sun.shadow.map)sun.shadow.map.setSize(z,z)}}
-  GX.ao=0;const need=!!(GX.tm||GX.bloom||GX.aa==='fxaa'||GX.aa==='smaa'||GX.vig||Math.abs(GX.sat-1)>0.005||Math.abs(GX.con-1)>0.005);ppOn=need&&ppBuild();if(!ppOn)ppKill();
+  if(shOn){const z=Math.min(SH_SZ[GX.sh]||2048,touch?2048:GX.sh==='max'?Math.min(8192,renderer.capabilities.maxTextureSize||4096):4096);if(sun.shadow.mapSize.x!==z){sun.shadow.mapSize.set(z,z);if(sun.shadow.map)sun.shadow.map.setSize(z,z)}}
+  const need=!!(GX.ao||GX.ssr||GX.dof||GX.tm||GX.bloom||GX.aa==='fxaa'||GX.aa==='smaa'||GX.vig||Math.abs(GX.sat-1)>0.005||Math.abs(GX.con-1)>0.005);ppOn=need&&ppBuild();if(!ppOn)ppKill();
   EMB=ppOn&&bloomP?3.2:1;dayF=-1;try{fpsEl.hidden=!GX.fps}catch(e){}gfxUI()}
 function gfxSave(){try{localStorage.setItem('lt-gfx2',JSON.stringify(GX))}catch(e){}}
 function gfxSet(k,v){GX[k]=v;if(k!=='fps')GX.p='custom';gfxSave();gfxApply()}
@@ -8352,7 +8414,7 @@ const fmtF=v=>(+v).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFracti
 function gfxUI(){const $=id=>document.getElementById(id);if(!$('gPre'))return;$('gPre').value=GX.p;$('gAA').value=GX.aa;$('gSh').value=GX.sh;$('gScale').value=GX.sc;$('gScaleV').textContent=GX.sc+'%';
   $('gBs').value=GX.bs;$('gBsV').textContent=fmtF(GX.bs);$('gSat').value=GX.sat;$('gSatV').textContent=fmtF(GX.sat);$('gCon').value=GX.con;$('gConV').textContent=fmtF(GX.con);
   for(const b of document.querySelectorAll('[data-gk]')){const on=!!GX[b.dataset.gk];b.setAttribute('aria-pressed',String(on));b.textContent=on?'Włączone':'Wyłączone'}
-  const bb=document.querySelector('[data-gk="bloom"]');if(bb&&composer!==undefined){bb.disabled=!renderer.capabilities.isWebGL2;if(bb.disabled)bb.title='Wymaga WebGL 2'}
+  for(const k of['bloom','ao','ssr','dof']){const bb=document.querySelector(`[data-gk="${k}"]`);if(bb&&composer!==undefined){bb.disabled=!renderer.capabilities.isWebGL2;if(bb.disabled)bb.title='Wymaga WebGL 2'}}
   $('gBsRow').hidden=!GX.bloom;$('gBs').hidden=!GX.bloom;const fs=$('gFull');if(fs){const on=!!document.fullscreenElement;fs.setAttribute('aria-pressed',String(on));fs.textContent=on?'Włączony':'Wyłączony'}}
 /* FPS counter */
 const fpsEl=(()=>{const e=document.createElement('div');e.className='fpsTag';e.id='fpsTag';e.setAttribute('data-notr','');e.hidden=true;try{document.body.appendChild(e)}catch(er){}return e})();let fpsN=0,fpsT=performance.now();
@@ -10834,7 +10896,15 @@ const LT_TR=[
 ["Średnia", "Medium", "Mittel", "Moyen"],
 ["Własne", "Custom", "Benutzerdefiniert", "Personnalisé"],
 ["Ustawienia wstępne", "Preset", "Voreinstellung", "Préréglage"],
-["Niska jest najszybsza, Ultra najładniejsza", "Low is the fastest, Ultra the prettiest", "Niedrig ist am schnellsten, Ultra am schönsten", "Basse est la plus rapide, Ultra la plus belle"],
+["Niska jest najszybsza, Ultra+ najładniejsza", "Low is the fastest, Ultra+ the prettiest", "Niedrig ist am schnellsten, Ultra+ am schönsten", "Basse est la plus rapide, Ultra+ la plus belle"],
+["Ultra+", "Ultra+", "Ultra+", "Ultra+"],
+["Maksymalne", "Maximum", "Maximal", "Maximales"],
+["Cieniowanie otoczenia (AO)", "Ambient occlusion (AO)", "Umgebungsverdeckung (AO)", "Occlusion ambiante (AO)"],
+["cień w kątach, między budynkami i pod autami", "shade in corners, between buildings and under cars", "Schatten in Ecken, zwischen Gebäuden und unter Autos", "ombre dans les coins, entre les bâtiments et sous les voitures"],
+["Odbicia w wodzie", "Water reflections", "Spiegelungen im Wasser", "Reflets dans l'eau"],
+["budynki i niebo odbite w rzekach i jeziorach", "buildings and sky reflected in rivers and lakes", "Gebäude und Himmel spiegeln sich in Flüssen und Seen", "bâtiments et ciel reflétés dans les rivières et les lacs"],
+["Głębia ostrości", "Depth of field", "Tiefenschärfe", "Profondeur de champ"],
+["efekt makiety przy dużym przybliżeniu", "miniature look when zoomed in close", "Miniatur-Look bei starkem Zoom", "effet maquette en zoom rapproché"],
 ["Rozdzielczość renderowania", "Render resolution", "Renderauflösung", "Résolution de rendu"],
 ["Wygładzanie krawędzi", "Anti-aliasing", "Kantenglättung", "Anticrénelage"],
 ["Cienie", "Shadows", "Schatten", "Ombres"],
