@@ -1,1 +1,1 @@
-{"v": "8.4.34", "notes": "Limit ruchu w obszarach 9×9 przeliczany co 0,5 s zamiast co klatkę"}
+{"v": "8.4.35", "notes": "Priorytet sklepów: galeria, market, jednobranżowy, sklep – niższy wygrywa, gdy jest o 5/6/6 pól bliżej"}
