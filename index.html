@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.33';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.34';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4864,7 +4864,7 @@ function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.positi
 /* 7.4.0: walkers 35% smaller, children and pupils another 10% */
 const CAR_S=0.75,WALK_S=0.65,KID_S=0.9;function carSmall(g,kind,o){if(kind==='walker'){const f=WALK_S*(o&&o.kid?KID_S:1);for(const ch of g.children){ch.position.multiplyScalar(f);ch.scale.multiplyScalar(f)}return g}for(const ch of g.children){ch.position.multiplyScalar(CAR_S);ch.scale.multiplyScalar(CAR_S)}return g}
 /* 8.4.33: traffic limit per 9×9 chunk: at most 100 vehicles and 100 pedestrians; a full chunk lets no new ones set off from it */
-const CH_S=9,CH_CAR=100,CH_PED=100;let chN=0,chCar=null,chPed=null;
+const CH_S=9,CH_CAR=100,CH_PED=100;let chT=0,chN=0,chCar=null,chPed=null;
 const chOf=t=>{const x=t%N,z=(t/N)|0;return((z/CH_S)|0)*chN+((x/CH_S)|0)};
 function chunkCount(){if(!chCar||chN!==Math.ceil(N/CH_S)){chN=Math.ceil(N/CH_S);chCar=new Int32Array(chN*chN);chPed=new Int32Array(chN*chN)}chCar.fill(0);chPed.fill(0);
   for(const c of cars){if(c.dead||!c.path||!c.path.length)continue;const t=c.path[Math.min(c.seg,c.path.length-1)];if(t==null||t<0)continue;const k=chOf(t);if(c.walk||c.kind==='walker')chPed[k]++;else chCar[k]++}}
@@ -8402,7 +8402,7 @@ function frame(now){requestAnimationFrame(frame);
   const vdt=paused||titleOpen?rdt:dt;time+=vdt;const night=isNight();
   if(titleOpen&&!reduce){cam.theta+=rdt*0.05;updateCamera()}else{keyCam(rdt);cineTick(rdt)}lodTick(rdt);msTick(rdt);
   supT+=dt;if(supT>0.5){supT=0;syncGoods();facTick(0.5);bakeTick(0.5);supplyShops();dispatchGarbage();visitorTick(0.5,night);moveInTick(0.5);pitTick(0.5)}if((depT=(depT||0)+rdt)>0.5){depT=0;depSync()}
-  wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);chunkCount();
+  wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
   for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
     if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
   if(landDirty)buildLand();terrainTick(dt);

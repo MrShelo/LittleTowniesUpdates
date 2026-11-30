@@ -1,1 +1,1 @@
-{"v": "8.4.33", "notes": "Limit ruchu: najwyżej 100 aut i 100 pieszych na obszar 9×9 – w pełnym obszarze nie pojawiają się nowe"}
+{"v": "8.4.34", "notes": "Limit ruchu w obszarach 9×9 przeliczany co 0,5 s zamiast co klatkę"}
