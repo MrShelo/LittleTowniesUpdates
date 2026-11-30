@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.38';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.39';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4700,11 +4700,12 @@ function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){t
   if(c.pole&&c.t==='tunnel'&&!c.ov){tunnelCable(g,i)}
   else if(c.pole&&POLEABLE[c.t])poleLook(g,i,c,c.t==='tunnel'?lvY(hgt[i])-lvY(rh(i)):0);
   roadTilt(i,c);bakeModel(g,true)}
+/* 8.4.39: the pole, arm and lamp of a street pole as one model, editable in the model editor (obj:polestreet) */
+function polePiece(){const g=new THREE.Group(),P=POLE_P,H=0.88;const pl=new THREE.Mesh(G.pole,mat.wood);pl.position.set(P,0,P);pl.castShadow=true;g.add(pl);
+  const arm=new THREE.Mesh(G.arm,mat.wood);arm.position.set(P,H-0.04,P);arm.rotation.y=Math.PI/4;g.add(arm);const lamp=new THREE.Mesh(G.lamp,mat.lamp);lamp.position.set(P-0.07,H-0.07,P-0.07);g.add(lamp);return g}
 /* 8.4.26: a pole on a street; y0 lifts it onto a street that runs over a tunnel */
 function poleLook(g,i,c,y0){const x=i%N,z=(i/N)|0,P=POLE_P,H=0.88,ov=ovPole(c),dY=j=>{const q=grid[j];if(!ov&&!ovPole(q))return 0;return lvY(pwH(j))-lvY(pwH(i))};
-    const pl=new THREE.Mesh(G.pole,mat.wood);pl.position.set(P,y0,P);pl.castShadow=true;g.add(pl);
-    const arm=new THREE.Mesh(G.arm,mat.wood);arm.position.set(P,y0+H-0.04,P);arm.rotation.y=Math.PI/4;g.add(arm);
-    const lamp=new THREE.Mesh(G.lamp,mat.lamp);lamp.position.set(P-0.07,y0+H-0.07,P-0.07);g.add(lamp);
+    {const pg=applyOvr('obj:polestreet',polePiece());pg.position.y=y0;g.add(pg)}
     {const pool=new THREE.Mesh(CL.pool,mat.pool);pool.position.set(P*0.45,y0+(c.t==='highway'?0.075:0.045),P*0.45);pool.renderOrder=3;g.add(pool)}
     const top=new THREE.Vector3(P,y0+H-0.03,P);
     for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const nb=grid[idx(nx,nz)];if(!nb)continue;
@@ -8530,8 +8531,8 @@ const VEH_LIST=[['car','Samochód mieszkańca','Pojazdy','Samochody'],['taxi','T
   ['garbage','Śmieciarka','Pojazdy','Służby'],['sweeper','Zamiatarka','Pojazdy','Służby'],['police','Radiowóz','Pojazdy','Służby'],['fire','Wóz strażacki','Pojazdy','Służby'],['hearse','Karawan','Pojazdy','Służby'],['heli','Helikopter gaśniczy','Pojazdy','Lotnictwo'],
   ['bus','Autobus','Pojazdy','Komunikacja'],['loco','Lokomotywa','Pojazdy','Kolej'],['coach','Wagon pasażerski','Pojazdy','Kolej'],['wagon','Wagon towarowy','Pojazdy','Kolej'],['walker','Pieszy','Piesi',null]];
 /* 8.1.6: small things in the model editor: the plane, the bus shelter, noise screens, farm fences and animals */
-const OBJ_LIST=[['plane','Samolot pasażerski','Pojazdy','Lotnictwo'],['stop','Wiata przystanku','Drobne','Ulica'],['screen','Ekran akustyczny (1 pole)','Drobne','Ulica'],['fence','Płot farmy (1 bok)','Drobne','Farmy'],['cow','Krowa','Drobne','Zwierzęta'],['pig','Świnia','Drobne','Zwierzęta'],['sheep','Owca','Drobne','Zwierzęta']];
-const OBJ_BUILD={plane:planeMesh0,stop:stopShell,screen:screenPanel,fence:fenceSide,cow:()=>animal0('cow',0,0,0),pig:()=>animal0('pig',0,0,0),sheep:()=>animal0('sheep',0,0,0)};
+const OBJ_LIST=[['plane','Samolot pasażerski','Pojazdy','Lotnictwo'],['stop','Wiata przystanku','Drobne','Ulica'],['screen','Ekran akustyczny (1 pole)','Drobne','Ulica'],['polestreet','Słup z latarnią na ulicy','Drobne','Ulica'],['fence','Płot farmy (1 bok)','Drobne','Farmy'],['cow','Krowa','Drobne','Zwierzęta'],['pig','Świnia','Drobne','Zwierzęta'],['sheep','Owca','Drobne','Zwierzęta']];
+const OBJ_BUILD={plane:planeMesh0,stop:stopShell,screen:screenPanel,polestreet:polePiece,fence:fenceSide,cow:()=>animal0('cow',0,0,0),pig:()=>animal0('pig',0,0,0),sheep:()=>animal0('sheep',0,0,0)};
 window.__ltModelAPI={THREE,version:LT_VERSION,ovr:MODEL_OVR,
   list(){const o=[];for(const t of Object.keys(BUILD)){if(!DEF[t]||HBUILD[t])continue;o.push({key:t,name:DEF[t].name,cat:TCAT[t]||(t==='incS'?TCAT.incinerator:null)||'Inne',grp:DEF[t].name,leaf:'Budynek',pt:t==='shop'||t==='shop1'||isFactory(t)})}
     for(const t in HBUILD)HLV[t].res.forEach((r,lv)=>o.push({key:t+'@'+lv,name:`${DEF[t].name} · poziom ${lv+1}`,cat:'Domy',grp:DEF[t].name,leaf:`Poziom ${lv+1}`}));
@@ -10898,6 +10899,7 @@ const LT_TR=[
 ["Ustawienia wstępne", "Preset", "Voreinstellung", "Préréglage"],
 ["Niska jest najszybsza, Ultra+ najładniejsza", "Low is the fastest, Ultra+ the prettiest", "Niedrig ist am schnellsten, Ultra+ am schönsten", "Basse est la plus rapide, Ultra+ la plus belle"],
 ["Ultra+", "Ultra+", "Ultra+", "Ultra+"],
+["Słup z latarnią na ulicy", "Street pole with lamp", "Mast mit Laterne auf der Straße", "Poteau avec lampadaire sur la rue"],
 ["Maksymalne", "Maximum", "Maximal", "Maximales"],
 ["Cieniowanie otoczenia (AO)", "Ambient occlusion (AO)", "Umgebungsverdeckung (AO)", "Occlusion ambiante (AO)"],
 ["cień w kątach, między budynkami i pod autami", "shade in corners, between buildings and under cars", "Schatten in Ecken, zwischen Gebäuden und unter Autos", "ombre dans les coins, entre les bâtiments et sous les voitures"],
