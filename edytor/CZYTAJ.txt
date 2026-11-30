@@ -1,4 +1,4 @@
-LITTLE TOWNIES – EDYTOR MODELI (gra 5.4.1 lub nowsza; wspólne kolory i graniastosłup: 6.0.8+; przenoszenie do grup i widoczność dzień/noc: 6.0.9+)
+LITTLE TOWNIES – EDYTOR MODELI (gra 5.4.1 lub nowsza; wspólne kolory i graniastosłup: 6.0.8+; przenoszenie do grup i widoczność dzień/noc: 6.0.9+; świecenie nocą losowo: 8.4.40+)
 
 1. Uruchom EDYTOR.cmd (albo otwórz LittleTownies-Edytor.html w Edge/Chrome). Potrzebny internet.
 2. Kliknij „Wczytaj grę z GitHuba”. Edytor pobiera aktualną grę z MrShelo/LittleTowniesUpdates.
@@ -35,6 +35,7 @@ LITTLE TOWNIES – EDYTOR MODELI (gra 5.4.1 lub nowsza; wspólne kolory i grania
 
 5. ZACHOWANIE CZĘŚCI (panel po prawej, dla zaznaczonych części)
    - Świeci: zawsze albo tylko nocą (jak okna). Przycisk „Noc” pokazuje podgląd nocny.
+     „Nocą losowo (50%)”: część świeci nocą tylko w co drugim budynku / pojeździe (losowo, gra 8.4.40+).
      Przy „tylko nocą” możesz zaznaczyć „Kolor nocą” i wybrać kolor, na który część zmienia się w nocy
      (np. ciemne okno, które wieczorem robi się żółte). W dzień ma swój zwykły kolor.
    - Widoczność: zawsze, tylko w dzień albo tylko w nocy (np. neon albo lampion widoczny tylko nocą).

@@ -187,7 +187,7 @@ iframe#game{position:absolute;width:2px;height:2px;left:-10px;top:-10px;opacity:
     </div></div>
     <div class="panel" id="roleSec" data-p="role" hidden><div class="ph"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>Zachowanie części</div><div class="pb">
       <div class="grid2">
-        <span class="muted">Świeci</span><select id="rGl"><option value="0">nie</option><option value="1">zawsze</option><option value="2">tylko nocą (jak okna)</option></select>
+        <span class="muted">Świeci</span><select id="rGl"><option value="0">nie</option><option value="1">zawsze</option><option value="2">tylko nocą (jak okna)</option><option value="3">nocą losowo (50%)</option></select>
         <span class="muted" id="rGcL">Kolor nocą</span><span class="row" id="rGcBox" style="gap:6px;flex-wrap:nowrap"><label class="row" style="gap:6px;flex:none"><input type="checkbox" id="rGcOn"> <span class="muted">zmienia na</span></label><input type="color" id="rGc" style="height:26px;flex:1;min-width:40px" value="#ffd36b"></span>
         <span class="muted">LOD</span><select id="rLh"><option value="">widoczna zawsze</option><option value="1">tylko z bliska (szczegół)</option><option value="2">tylko z daleka (część LOD)</option></select>
         <span class="muted">Widoczność</span><select id="rVt"><option value="">zawsze</option><option value="1">tylko w dzień</option><option value="2">tylko w nocy</option></select>
@@ -373,7 +373,7 @@ function applyMod(m,d){if(d.h)m.visible=false;if(d.c&&m.material&&m.material.col
 function look(m,d,baseCol){if(!m||!m.material||!m.material.color)return;let col=baseCol;
   if(d&&d.rc){const pal=Array.isArray(d.rc)&&d.rc.length?d.rc:(api.rcDef||['#e25b45']);const key=JSON.stringify(pal)+(d.rg?'|g'+d.rg:'');
     if(m.userData.rcKey!==key){m.userData.rcKey=key;let c=pal[(Math.random()*pal.length)|0];if(d.rg){const g=rgCols[d.rg];if(g&&pal.includes(g))c=g;else rgCols[d.rg]=c}m.userData.rcCol=c}col=m.userData.rcCol}else m.userData.rcKey=null;
-  const g=d&&d.gl,gc=g===2&&d.gc;if(gc&&night)col=gc;
+  const g0=d&&d.gl;if(g0===3&&m.userData.r50==null)m.userData.r50=Math.random()<0.5;const g=g0===3?(m.userData.r50?2:0):g0,gc=g===2&&d.gc;if(gc&&night)col=gc;
   m.material.color.set(col);if(m.material.emissive){m.material.emissive.copy(m.material.color).multiplyScalar(g===1?0.6:g===2&&night?0.95:0)}}
 function applyLooks(){if(showOrig)return;const far=$('lodPrev')&&$('lodPrev').checked,lodV=d=>!d||!d.lh?true:d.lh===2?far:!far,dv=d=>!lodV(d)?false:d&&d.vt?(d.vt===1?!night:night):true;ms.forEach((m,i)=>{const d=work.mods[i];m.visible=d&&d.h?false:!lodV(d)?false:d&&d.vt?dv(d):orig[i].vis});lodInfo();added.forEach((m,k)=>{const a=work.add[k];m.visible=!a.h&&dv(a)});for(const k in rgCols){const used=[...ms.map((m,i)=>work.mods[i]),...work.add].some(d=>d&&d.rc&&d.rg==k);if(!used)delete rgCols[k]}ms.forEach((m,i)=>{const d=work.mods[i];look(m,d,d&&d.c||orig[i].c)});added.forEach((m,k)=>look(m,work.add[k],work.add[k].c||'#cccccc'))}
 /* parts nested in sub-groups are stored relative to the model root (rs), exactly like the game applies them */
@@ -435,7 +435,7 @@ function applyPivot(){if(!pivot||!pv)return;const P=pivot.position,Q=pivot.quate
     setPoseRoot(o,pos,q,s);recordIdx(it.i)}}
 const selectAll=()=>{if(root&&!showOrig)select(allIdx().filter(i=>isFx(i)||objOf(i).visible))};
 const ADD_NAMES={wedge:'nowy graniastosłup trójkątny',box:'nowy prostopadłościan',cyl:'nowy walec',cone:'nowy stożek',sphere:'nowa kula',pyr:'nowy ostrosłup'};
-function roleTags(d,i){const t=[];if(!d)d={};if(d.gl)t.push(d.gl===1?'świeci':d.gc?'nocą świeci na '+d.gc:'świeci nocą');if(d.rc)t.push(d.rg?'wspólny losowy kolor '+d.rg:'losowy kolor');if(d.vt)t.push(d.vt===1?'tylko w dzień':'tylko nocą');if(d.lh)t.push('LOD');const pt=d.pt===1||(d.pt!==-1&&i!=null&&orig[i]&&orig[i].pt0);if(pt)t.push('kolor budynku');if(d.an&&api.animLib&&api.animLib[d.an.k])t.push('animacja');return t.length?' · '+t.join(', '):''}
+function roleTags(d,i){const t=[];if(!d)d={};if(d.gl)t.push(d.gl===1?'świeci':d.gl===3?(d.gc?'nocą losowo (50%) świeci na '+d.gc:'nocą losowo (50%)'):d.gc?'nocą świeci na '+d.gc:'świeci nocą');if(d.rc)t.push(d.rg?'wspólny losowy kolor '+d.rg:'losowy kolor');if(d.vt)t.push(d.vt===1?'tylko w dzień':'tylko nocą');if(d.lh)t.push('LOD');const pt=d.pt===1||(d.pt!==-1&&i!=null&&orig[i]&&orig[i].pt0);if(pt)t.push('kolor budynku');if(d.an&&api.animLib&&api.animLib[d.an.k])t.push('animacja');return t.length?' · '+t.join(', '):''}
 /* ---------- outliner: the model's own groups and parts, then added solids and effects ---------- */
 const OI={cube:'<svg class="ic" viewBox="0 0 16 16"><path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7z" fill="var(--c)" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>',
   folder:'<svg class="ic" viewBox="0 0 16 16"><path d="M1.5 4.2c0-.7.5-1.2 1.2-1.2h3.4l1.5 1.6h5.7c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2z" fill="#5bc0f8"/></svg>',
@@ -548,12 +548,12 @@ $('delAdd').onclick=delAdded;
 function roleData(i,make){if(isOrig(i)){if(make)work.mods[i]=work.mods[i]||{};return work.mods[i]}return work.add[i-ms.length]}
 function setRole(key,val){for(const i of sel){if(isFx(i))continue;const d=roleData(i,true);if(val===undefined||val===null||val==='')delete d[key];else d[key]=val;if(isOrig(i)&&!Object.keys(d).length)delete work.mods[i]}applyLooks();fillPartSel();fillRoles(sel.filter(i=>!isFx(i)));updDirty()}
 function fillRoles(parts){const show=!!parts.length&&!showOrig;$('roleSec').hidden=!show;if(!show){renderAnimLib();return}const d=roleData(parts[0])||{};
-  $('rGl').value=String(d.gl||0);$('rVt').value=d.vt?String(d.vt):'';$('rLh').value=d.lh?String(d.lh):'';$('rGcL').hidden=$('rGcBox').hidden=d.gl!==2;$('rGcOn').checked=!!d.gc;$('rGc').value=d.gc||'#ffd36b';$('rGc').disabled=!d.gc;$('rRc').checked=!!d.rc;$('rPalBox').hidden=$('rPalL').hidden=!d.rc;if(d.rc)renderPal(curPal(d));$('rGrL').hidden=$('rGrBox').hidden=!d.rc;fillGroup(parts);renderAnimLib();
+  $('rGl').value=String(d.gl||0);$('rVt').value=d.vt?String(d.vt):'';$('rLh').value=d.lh?String(d.lh):'';$('rGcL').hidden=$('rGcBox').hidden=d.gl!==2&&d.gl!==3;$('rGcOn').checked=!!d.gc;$('rGc').value=d.gc||'#ffd36b';$('rGc').disabled=!d.gc;$('rRc').checked=!!d.rc;$('rPalBox').hidden=$('rPalL').hidden=!d.rc;if(d.rc)renderPal(curPal(d));$('rGrL').hidden=$('rGrBox').hidden=!d.rc;fillGroup(parts);renderAnimLib();
   $('rPt').value=d.pt===1?'1':d.pt===-1?'-1':'';$('rAn').value=d.an&&d.an.k||'';const L=d.an&&api.animLib&&api.animLib[d.an.k];$('anParams').hidden=!L;
   if(L){$('anAx').value=d.an.ax||L.ax;$('anSp').value=d.an.sp??L.sp;$('anAm').value=d.an.am??L.am;$('anPh').value=d.an.ph||0;$('anAm').disabled=d.an.k==='spin'||d.an.k==='rotor'||d.an.k==='blink'}
   const m=curModel(),pt0=isOrig(parts[0])&&orig[parts[0]].pt0;
   $('rInfo').textContent=(pt0?'Ta część w grze bierze kolor z ustawień budynku (branża sklepu, linia fabryki). ':'')+(m&&m.pt?'':'„Kolor budynku” działa w sklepach i fabrykach, a w dostawczakach i ciężarówkach bierze kolor sklepu lub fabryki, do której jadą. ')+(parts.length>1?`Zmiany dotyczą ${parts.length} zaznaczonych części.`:'')}
-$('rGl').onchange=()=>{const v=+$('rGl').value||undefined;if(v!==2)for(const i of sel){const d=!isFx(i)&&roleData(i);if(d)delete d.gc}setRole('gl',v)};
+$('rGl').onchange=()=>{const v=+$('rGl').value||undefined;if(v!==2&&v!==3)for(const i of sel){const d=!isFx(i)&&roleData(i);if(d)delete d.gc}setRole('gl',v)};
 $('rGcOn').onchange=()=>{setRole('gc',$('rGcOn').checked?$('rGc').value:undefined);if($('rGcOn').checked&&!night)note('Włącz „Noc”, żeby zobaczyć kolor nocny.')};
 $('rGc').oninput=()=>{if($('rGcOn').checked)setRole('gc',$('rGc').value)};
 /* random-colour palette: swatches you can recolour (click), remove (×) and add (+) */
