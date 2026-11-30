@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.31';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.32';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2779,7 +2779,7 @@ const bigShop=c=>!!c&&(c.t==='gallery'||c.t==='supermarket');
 const delivKind=c=>bigShop(c)?'semi':'van';
 const restockAt=c=>Math.max(3,Math.round(slotsOf(c)*0.3));
 /* 6.1.19: up to 3 delivery vehicles per shop at once; empty warehouses: the shop imports after 30 min; shop imports may take the city down to −1000 T¢ (the goods sell at a profit, so a broke city can climb back) */
-const SHOP_VEH=3,IMP_WAIT=30,IMP_FLOOR=-1000;
+const SHOP_VEH=1,IMP_WAIT=30,IMP_FLOOR=-1000;
 /* happiness tiers: trips per game hour and factory shift value per worker visit */
 const TIER={0:{trips:3,work:0.4,name:'Zrozpaczeni'},7:{trips:15,work:1.9,name:'Bardzo zachwyceni'},8:{trips:16,work:2,name:'W siódmym niebie'},6:{trips:14,work:1.75,name:'Zachwyceni'},1:{trips:4,work:0.5,name:'Zniechęceni'},2:{trips:6,work:0.75,name:'Niezadowoleni'},3:{trips:8,work:1,name:'Pogodni'},4:{trips:10,work:1.25,name:'Zadowoleni'},5:{trips:12,work:1.5,name:'Szczęśliwi'}};
 const HCOL={0:'#8a2a2a',1:'#d4483a',2:'#e58a3a',3:'#d9b23a',4:'#7dbb4a',5:'#2f9e5a',6:'#1f8a8a',7:'#2a7fb8',8:'#5a5fd0'};const HMAX=8;
@@ -2851,7 +2851,7 @@ const PARKS=['park1','park2','park3'];
 const CATS=[{name:'Drogi',tools:['road','road2','road3','roundabout','highway','bridge','tunnel','crosswalk']},{name:'Teren',tools:['tUp','tDown','tLevel','tSmooth','fill']},{name:'Transport',tools:['busStop','busDepot','rail','railTunnel','trainSt','taxi','freightSt','shipC','airport']},{name:'Domy',tools:['house','tenement','block','modern']},{name:'Przemysł',tools:['factory','smallfac','factoryB','mine','mineB','pitS','pitB','warehouse','smallwh','warehouseB','impDep','combine']},{name:'Farmy',tools:['farmveg','farmdairy','farmgrain','farmcotton','farmwood']},{name:'Usługi',tools:['shop','shop1','supermarket','gallery','bank','bankG','retire']},{name:'Rozrywka',tools:['restaurant','cinema','theater','casino','stadium']},{name:'Turystyka',tools:['hotelS','hotelB']},{name:'Policja',tools:['policeS','policeB','prisonS','prison','hqPolice']},{name:'Straż',tools:['fireS','fireB','heliB']},{name:'Zdrowie',tools:['clinic','hosp','hospC','cemS','cemB','crem']},{name:'Edukacja',tools:['schoolS','school','lyceum','techn','uni']},{name:'Energia',tools:['pole','poleline','transformer','hvpole','wind','coal','biomass','hydro','hydrogen']},{name:'Zieleń',tools:['park1','park2','park3']},{name:'Odpady',tools:['landfill','incS','incinerator','recycler','recycB','roadSvc']},{name:'Woda',tools:['pipe','tower','pump','pumpB','treatment','outlet','outletB']},{name:'Urzędowe',tools:['cityHall']}];
 const WIND_MW=2,windMW=i=>window.__testUnlock&&!window.__testHills?6:Math.max(2,Math.min(10,hgt[i]/2)), COAL_MW=20, COAL_BURN=8, BIO_MW=30, BIO_UP=20, BIO_BURN=8;
 const TOOLS=['view','bulldoze','road','pole','poleline','poleDel','house','factory','warehouse','impDep','shop','bank','wind','transformer','coal','park1','park2','park3','smallwh'];
-const BASE_MONEY=4000, BANK_CAP=6000, WH_CAP=60, SALE=25, TRUCK_LOAD=4, MAX_CARS=400, PEOPLE_CARS=340;
+const BASE_MONEY=4000, BANK_CAP=6000, WH_CAP=60, SALE=25, TRUCK_LOAD=4, MAX_CARS=Infinity, PEOPLE_CARS=Infinity;/* 8.4.32: no vehicle limit — far and off-screen vehicles are culled instead */
 
 /* ---------- three setup ---------- */
 const app=document.getElementById('app');
@@ -4826,7 +4826,7 @@ function carMesh0(kind){const g=new THREE.Group();
   const beam=new THREE.Mesh(CL.beam,mat.beam);beam.position.set(0,0.008,fz+0.26);g.add(beam);
   g.scale.setScalar(0.01);scene.add(g);return g}
 /* LOD: with the camera pulled back every vehicle is drawn as one box of a single instanced mesh (one draw call) instead of its own dozen meshes, lights and shadow casters */
-const LOD_R=30,LOD_MAX=1500,lodGeo=new THREE.BoxGeometry(1,1,1);lodGeo.translate(0,0.5,0);
+const LOD_R=30,LOD_MAX=4000,lodGeo=new THREE.BoxGeometry(1,1,1);lodGeo.translate(0,0.5,0);
 const lodM=new THREE.InstancedMesh(lodGeo,new THREE.MeshLambertMaterial({color:'#ffffff'}),LOD_MAX);lodM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 lodM.setColorAt(0,new THREE.Color('#ffffff'));lodM.instanceColor.setUsage(THREE.DynamicDrawUsage);lodM.count=0;lodM.frustumCulled=false;lodM.castShadow=false;lodM.receiveShadow=false;scene.add(lodM);/* colours first: three sizes the colour buffer from count */
 const LOD_SZ={bus:[0.22,0.2,0.62],truck:[0.22,0.2,0.46],garbage:[0.22,0.2,0.42],semi:[0.22,0.22,0.68],fire:[0.22,0.17,0.42],van:[0.2,0.18,0.34],hearse:[0.2,0.15,0.36],sweeper:[0.2,0.15,0.3]},LOD_DEF=[0.2*0.75,0.15*0.75,0.34*0.75];for(const k in LOD_SZ)LOD_SZ[k]=LOD_SZ[k].map(v=>v*0.75);
@@ -4850,12 +4850,16 @@ function seasonTick(rdt){const si=seasonIdx()*2+(snowOn()?1:0);if(si!==seasonSee
   if(snowOn()){if((snowT-=rdt)<=0){snowT=2;updateSnowRoads()}}
   flakes.visible=snowOn()&&!reduce;if(flakes.visible){const R=Math.max(10,cam.radius*0.9),H=Math.max(6,cam.radius*0.6);flakes.position.set(cam.target.x,0,cam.target.z);flakes.scale.set(R,H,R);
     const a=flakeG.attributes.position.array,dy=Math.min(rdt,0.05)*0.12;for(let k=0;k<flakeN;k++){let y=a[k*3+1]-dy*(0.7+(k%5)*0.12);if(y<0)y+=1;a[k*3+1]=y;a[k*3]+=Math.sin(time*0.7+k)*0.0008}flakeG.attributes.position.needsUpdate=true}}
-function carLOD(){const on=cam.radius>LOD_R;
-  if(!on){if(lodOn){lodOn=false;lodM.count=0;for(const c of cars)if(c.mesh)c.mesh.visible=true}return}
-  lodOn=true;let n=0;for(const c of cars){const m=c.mesh;if(!m)continue;m.visible=false;if(c.walk||c.kind==='walker'||n>=LOD_MAX)continue;
+/* 8.4.32: vehicles outside the camera view are not drawn at all; beyond a distance from the camera they are drawn as one instanced box each; zoomed far out all of them are boxes */
+const cvFr=new THREE.Frustum(),cvPM=new THREE.Matrix4(),cvSp=new THREE.Sphere(new THREE.Vector3(),0.8);
+function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.position;camera.updateMatrixWorld();cvPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);cvFr.setFromProjectionMatrix(cvPM);
+  let n=0;for(const c of cars){const m=c.mesh;if(!m||c.dead)continue;cvSp.center.copy(m.position);
+    if(!cvFr.intersectsSphere(cvSp)){m.visible=false;continue}
+    if(!all&&m.position.distanceTo(cp)<farD){m.visible=true;continue}
+    m.visible=false;if(c.walk||c.kind==='walker'||n>=LOD_MAX)continue;
     m.updateMatrix();const z=LOD_SZ[c.kind]||LOD_DEF;lodS.makeScale(z[0],z[1],z[2]);lodA.multiplyMatrices(m.matrix,lodS);lodM.setMatrixAt(n,lodA);
     if(!c.lodCol){const b=m.children.find(o=>o.isMesh&&o.material&&o.material.color);c.lodCol=b?'#'+b.material.color.getHexString():'#cfcfcf'}lodC.set(c.lodCol);lodM.setColorAt(n,lodC);n++}
-  lodM.count=n;lodM.instanceMatrix.needsUpdate=true;if(lodM.instanceColor)lodM.instanceColor.needsUpdate=true}
+  lodOn=n>0;lodM.count=n;lodM.instanceMatrix.needsUpdate=true;if(lodM.instanceColor)lodM.instanceColor.needsUpdate=true}
 /* 7.0.6: every vehicle is 25% smaller, one scale that fits all roads */
 /* 7.4.0: walkers 35% smaller, children and pupils another 10% */
 const CAR_S=0.75,WALK_S=0.65,KID_S=0.9;function carSmall(g,kind,o){if(kind==='walker'){const f=WALK_S*(o&&o.kid?KID_S:1);for(const ch of g.children){ch.position.multiplyScalar(f);ch.scale.multiplyScalar(f)}return g}for(const ch of g.children){ch.position.multiplyScalar(CAR_S);ch.scale.multiplyScalar(CAR_S)}return g}
@@ -4915,7 +4919,7 @@ function tileLen(c,T){const key=T.k*131+T.prev*7+T.next*3+T.li*17+T.lo*29;if(c.p
 function carTile(c){const p=c.path,t=c.dist;
   if(t<0.5||c.seg>=p.length-1)return{k:p[c.seg],prev:c.seg>0?p[c.seg-1]:-1,next:c.seg+1<p.length?p[c.seg+1]:-1,u:t+0.5,li:c.lp,lo:c.li};
   return{k:p[c.seg+1],prev:p[c.seg],next:c.seg+2<p.length?p[c.seg+2]:-1,u:t-0.5,li:c.li,lo:c.ln}}
-const WALK_MAX=8,SIDE=0.43;
+const WALK_MAX=11,SIDE=0.43;
 function placeWalker(c){const p=c.path,n=p.length,a=p[Math.min(c.seg,n-1)],b=p[Math.min(c.seg+1,n-1)],f=c.dist;let dx=cx(b)-cx(a),dz=cz(b)-cz(a);const mv=!!(dx||dz);if(!mv&&n>1){dx=cx(p[n-1])-cx(p[n-2]);dz=cz(p[n-1])-cz(p[n-2])}const L=Math.hypot(dx,dz)||1;
   let sd=c.side||1;if(c.flip>=0){const u=c.seg+f,k=c.flip;sd=u<=k-0.45?sd:u>=k?-sd:sd*(1-2*(u-k+0.45)/0.45)}
   c.mesh.position.set(cx(a)+(mv?dx*f:0)-dz/L*SIDE*sd,0.04,cz(a)+(mv?dz*f:0)+dx/L*SIDE*sd);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
@@ -5962,10 +5966,6 @@ function makeRailEntries(){if(grid.some(c=>c&&c.edge&&c.t==='rail'))return;const
     if(tries<60&&tiles.some(t=>hgt[t]!==H_LAND))continue;for(const t of tiles)if(hgt[t]!==H_LAND){hgt[t]=H_LAND;landDirty=true}
     for(const t of tiles){addCell(t,'rail',false);grid[t].edge=true}break}}
 /* 7.0.1: who goes out: a random resident at home; pupils (7–18) and seniors (65+) never drive, they walk all the way */
-/* 8.4.31: with the roads full (vehicle limit reached by trucks and vans) residents still shop: the visit happens off the map, at a shop they can reach by road */
-function ghostShop(h){if(Math.random()<0.5)return;const e=entryOf(h);if(e<0)return;const b=bfs(e);const SH=['shop','shop1','bakery','supermarket','gallery'];const H=needs(grid[h]);
-  const l0=candidates(b,SH),l=l0.filter(o=>{const d=grid[o.i];try{return shelfTotal(d)>=1&&sellsOf(d).some(k=>wantsGood(H,k)&&(d.shelf[k]||0)>=1)}catch(e){return false}});const t=pickWeighted(l.length?l:l0);if(!t)return;
-  cur.trips++;cur.ghost=(cur.ghost||0)+1;serve({kind:'commuter',home:h,ghost:true},grid[t.i],t.i)}
 function onFoot(h){const c=grid[h];if(!c||!c.pp||!c.pp.length)return false;const q=c.pp[(Math.random()*c.pp.length)|0];const st=stageOf(q.a);return st===1||st===2?'kid':st===4?'old':false}
 function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const foot=onFoot(h);
   {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j]));if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
@@ -5982,7 +5982,7 @@ function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const 
   cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot})}
 /* short trips (up to 8 tiles) are walked along the pavement instead of driven */
 /* longer trips: most residents within 16 tiles also walk (6.3: more often than before), so there are fewer cars and more people on the pavements */
-const WALK_FAR=16,WALK_FAR_P=0.8;
+const WALK_FAR=22,WALK_FAR_P=0.92;
 /* walkers keep to one pavement; a building on the other side of the street is reached only over a zebra crossing on the way */
 function sideOf(b,r,d){if(b==null||b<0||!grid[b])return 0;const m=grid[b].t==='part'?grid[b].main:b,ts=grid[m]&&grid[m].tiles?grid[m].tiles:[m];let t=ts.find(k=>nbrs(k).includes(r));if(t==null)t=m;
   const v=(cx(t)-cx(r))*(-d[1])+(cz(t)-cz(r))*d[0];return v>0.01?1:v<-0.01?-1:0}
@@ -5991,7 +5991,7 @@ function walkPlan(p,from,to){if(p.length<2)return{s0:1,flip:-1};const L=p.length
   const k=p.findIndex(j=>grid[j]&&grid[j].cross);return k<0?null:{s0,flip:k}}
 function goTrip(kind,b,t,o){if(o&&o.foot){o.kid=o.foot==='kid';o.old=o.foot==='old';delete o.foot;const path=pathTo(b,t.e),pl=walkPlan(path,o.home,t.i);if(!pl)return null;/* 7.4.0: no zebra crossing on the way: children and seniors stay home instead of crossing anywhere */const v=createCar('walker',path,Object.assign({walk:true,side:pl.s0,flip:pl.flip},o));v.kind=kind;v.speed=0.5;cur.walks=(cur.walks||0)+1;return v}
   if(kind==='commuter'&&tLines.length){const tp=planTrip(b,t.e),near=t.d<=WALK_FAR;
-    if(tp&&tp.cost<t.d)return startTransit(kind,b,t,o,tp)}
+    if(tp&&tp.cost<t.d*1.6+4)return startTransit(kind,b,t,o,tp)}/* 8.4.32: a line within reach is taken even when it is a little slower than driving */
   if(t.d<=WALK_MAX||(kind==='commuter'&&t.d<=WALK_FAR&&Math.random()<WALK_FAR_P*(LAW('hl_move')?1.1:1))){const path=pathTo(b,t.e),pl=walkPlan(path,o&&o.home,t.i);
     if(pl){const v=createCar('walker',path,Object.assign({walk:true,side:pl.s0,flip:pl.flip},o));v.kind=kind;v.speed=0.5;cur.walks=(cur.walks||0)+1;return v}}return createCar(kind,pathTo(b,t.e),o)}
 /* ---------- waste ---------- */
@@ -8397,7 +8397,7 @@ function frame(now){requestAnimationFrame(frame);
   supT+=dt;if(supT>0.5){supT=0;syncGoods();facTick(0.5);bakeTick(0.5);supplyShops();dispatchGarbage();visitorTick(0.5,night);moveInTick(0.5);pitTick(0.5)}if((depT=(depT||0)+rdt)>0.5){depT=0;depSync()}
   wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);
   for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
-    if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;if(cars.length<(globalThis.__pplCap??PEOPLE_CARS))spawnCommuter(i);else ghostShop(i)}}
+    if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
   if(landDirty)buildLand();terrainTick(dt);
   buildOcc();for(const c of cars)if(!c.dead){updateCar(c,dt);liftY(c.mesh)}
   if(cars.some(c=>c.dead))cars=cars.filter(c=>!c.dead);
