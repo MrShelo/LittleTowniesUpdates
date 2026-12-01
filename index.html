@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.45';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.46';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -321,8 +321,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tiles.t3{grid-template-columns:repeat(3,1fr)}.jobTiles{margin-top:6px}.jobTiles .jw b{color:#2f9e5a!important}.jobTiles .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobTiles .ju.on b{color:#d4483a!important}.jobTiles .js b{color:#8a6ad8!important}
 .jobChips{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.jobChips span{display:flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--fg) 6%,transparent)}
 .jobChips b{font-size:17px;color:var(--fg)}.jobChips .jw b{color:#2f9e5a}.jobChips .ju.on{background:color-mix(in srgb,#d4483a 14%,transparent)}.jobChips .ju.on b{color:#d4483a}.jobChips .js b{color:#8a6ad8}
-.whfBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}.whfN{font-size:12.5px;color:var(--muted);margin-right:auto}.whfN b{color:var(--fg)}
-.whfB{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 11px;font-weight:650;font-size:12.5px}.whfB[disabled]{opacity:.45}
+.whfBar{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;margin:6px 0}.whfN{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.whfN b{color:var(--fg)}
+.whfB{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:4px 11px;font-weight:650;font-size:12.5px;white-space:nowrap;min-width:0}.whfB[disabled]{opacity:.45}
 .whfC{gap:6px}.chipb.gch{--gv:color-mix(in srgb,var(--gc) 78%,var(--fg) 22%);display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--gv);background:color-mix(in srgb,var(--gc) 12%,transparent);color:var(--fg)}
 .chipb.gch i{width:11px;height:11px;border-radius:3px;background:var(--gc);box-shadow:0 0 0 1.5px var(--gv)}
 .chipb.gch[aria-pressed="false"]{background:transparent;border-style:dashed;color:var(--muted)}
@@ -423,7 +423,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .upk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;font-variant-numeric:tabular-nums}
 .upk span:nth-child(2n){text-align:right}
 .stats .foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.insp{justify-self:end;margin-right:var(--inspR,0px);width:min(440px,100%);padding:10px 12px 12px;display:grid;gap:8px}
+.insp{justify-self:end;margin-right:var(--inspR,0px);width:min(462px,100%);padding:10px 12px 12px;display:grid;gap:8px}
 /* the building card stays above the tutorial and side panels, so its buttons always take the click */
 .insp{position:relative;z-index:7}
 .insp .top{display:flex;align-items:center;gap:8px}
@@ -4953,7 +4953,12 @@ function carTile(c){const p=c.path,t=c.dist;
 const WALK_MAX=11,SIDE=0.43;
 function placeWalker(c){const p=c.path,n=p.length,a=p[Math.min(c.seg,n-1)],b=p[Math.min(c.seg+1,n-1)],f=c.dist;let dx=cx(b)-cx(a),dz=cz(b)-cz(a);const mv=!!(dx||dz);if(!mv&&n>1){dx=cx(p[n-1])-cx(p[n-2]);dz=cz(p[n-1])-cz(p[n-2])}const L=Math.hypot(dx,dz)||1;
   let sd=c.side||1;if(c.flip>=0){const u=c.seg+f,k=c.flip;sd=u<=k-0.45?sd:u>=k?-sd:sd*(1-2*(u-k+0.45)/0.45)}
-  c.mesh.position.set(cx(a)+(mv?dx*f:0)-dz/L*SIDE*sd,0.04,cz(a)+(mv?dz*f:0)+dx/L*SIDE*sd);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
+  /* 8.4.46: around a turn the side offset turns gradually over the last / first 0.45 of a tile instead of jumping to the new side, and a walker on the sidewalk stands on top of it (while crossing it steps down to the road) */
+  let ox=-dz/L,oz=dx/L;if(mv){const nOf=(i,j)=>{const ex=cx(j)-cx(i),ez=cz(j)-cz(i),l=Math.hypot(ex,ez)||1;return[-ez/l,ex/l]};
+    if(f>0.55&&c.seg+2<n){const q=nOf(b,p[c.seg+2]),w=(f-0.55)/0.9;ox=ox*(1-w)+q[0]*w;oz=oz*(1-w)+q[1]*w}
+    else if(f<0.45&&c.seg>0){const q=nOf(p[c.seg-1],a),w=(f+0.45)/0.9;ox=q[0]*(1-w)+ox*w;oz=q[1]*(1-w)+oz*w}}
+  const onSide=Math.max(0,Math.min(1,(Math.hypot(ox,oz)*Math.abs(sd)-0.82)/0.14));
+  c.mesh.position.set(cx(a)+(mv?dx*f:0)+ox*SIDE*sd,0.04+WALK_H*onSide,cz(a)+(mv?dz*f:0)+oz*SIDE*sd);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
 function placeCar(c){if(c.walk)return placeWalker(c);const p=c.path;
   if(p.length<2){c.mesh.position.set(cx(p[0]),0.04,cz(p[0]));return}
   const T=carTile(c),oi=edgeOff(T.k,T.prev,T.li),oo=edgeOff(T.k,T.next,T.lo);
