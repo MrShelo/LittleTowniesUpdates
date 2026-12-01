@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.49';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.50';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -7201,7 +7201,7 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
       return`<button class="chipb" data-slot="${j}" data-sk="${k}" aria-pressed="${on}"${!on&&!own&&money<LINE_COST?' disabled style="opacity:.5"':''}><i style="background:${LMETA(k).col}"></i>${LMETA(k).name}${!on&&!own?` · ${LINE_COST} T¢`:''}</button>`}).join('')}</div>`).join('')}
   if(c.t==='smallfac')c.line='mix';
   if(isFarm(c.t)&&c.cl){const h=grid[c.cl.hub],n=h?(h.staff||[]).length:0,S=crewOf(c.t),need=Math.max(1,Math.ceil(S.min*Math.min(3,1+(c.cl.tiles.length-1)/4))),f=farmCrew(c.cl);R('Pracownicy na farmie',`${n} (potrzeba ${need}) · wydajność ${Math.round(f*100)}%`,n<need?'warnv':'')}
-  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;if(SH12(c.t)){const h=svcCrewNow(),cn=c.crewN||[0,0];R('Zmiana',h===0?'1 · 12:00–24:00':'2 · 0:00–12:00');R('Druga zmiana',`${cn[1-h]} os.`)}R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`);
+  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`);
     if(isSvcJob(c.t)){const m=svM(c);R('Skuteczność służby',m?`zasięg ${Math.round(m*100)}% · wykształcenie załogi ${Math.round(effAvg(c)*100)}%`:'stoi: za mało pracowników',m?'':'warnv')}}
   if(isJobB(i,c)&&!JOBX(c.t)&&c.jobs!=null)R('Zatrudnieni',`${c.jobs} / ${JC(c.t).max} · wydajność ${Math.round(effAvg(isFarm(c.t)&&c.cl?grid[c.cl.hub]:c)*100)}%`);
   if(isWork(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length,bo=crewBoost(c);R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · za mało, linia stoi':n>S.max?` · +${Math.round((bo-1)*100)}% wydajności`:''),n<S.min?'warnv':'')}
