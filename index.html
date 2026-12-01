@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.42';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.43';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3175,7 +3175,9 @@ function ovrRoles(m,d,g,ctx,RG){if(m.material&&m.material.color){
     if(d.pt===1){if(ctx&&ctx.paint)m.material=ctx.paint;else{const P=g.userData.paint=g.userData.paint||[];if(!P.includes(m))P.push(m)}}
     else if(d.pt===-1&&g.userData.paint){const k=g.userData.paint.indexOf(m);if(k>=0)g.userData.paint.splice(k,1)}
     /* 8.4.40: gl 3 = lights at night in a random half of the buildings (each part decided when the model is built) */
-    if(d.gl&&m.material.emissive&&(d.gl!==3||Math.random()<0.5)){const gm=d.gl===3?2:d.gl,gc=gm===2&&typeof d.gc==='string'?d.gc:null;ovrMat(m,'gl'+gm+(gc||''),mt=>{mt.userData.dayCol=mt.color.getHex()});
+    /* 8.4.43: a part left dark by gl 3 gets its own copy of the material with no glow, so glass and windows that light up by themselves at night stay dark too */
+    if(d.gl===3&&m.material.emissive&&Math.random()>=0.5)ovrMat(m,'gl0',mt=>{mt.emissive.set(0)});
+    else if(d.gl&&m.material.emissive){const gm=d.gl===3?2:d.gl,gc=gm===2&&typeof d.gc==='string'?d.gc:null;ovrMat(m,'gl'+gm+(gc||''),mt=>{mt.userData.dayCol=mt.color.getHex()});
       /* night glow can also switch the part to another colour (gc), e.g. a dark window that lights up yellow */
       const G={m:gm,d:gc?(m.material.userData.dayCol!=null?new THREE.Color(m.material.userData.dayCol):m.material.color.clone()):null,n:gc?new THREE.Color(gc):null};GLOWS.set(m.material,G);glowSet(m.material,G,nightK())}}
   /* lh: 1 = detail that disappears far away, 2 = LOD part shown only far away (a simple stand-in for the detailed model) */
