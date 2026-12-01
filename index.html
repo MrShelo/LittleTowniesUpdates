@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.46';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.47';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4953,12 +4953,14 @@ function carTile(c){const p=c.path,t=c.dist;
 const WALK_MAX=11,SIDE=0.43;
 function placeWalker(c){const p=c.path,n=p.length,a=p[Math.min(c.seg,n-1)],b=p[Math.min(c.seg+1,n-1)],f=c.dist;let dx=cx(b)-cx(a),dz=cz(b)-cz(a);const mv=!!(dx||dz);if(!mv&&n>1){dx=cx(p[n-1])-cx(p[n-2]);dz=cz(p[n-1])-cz(p[n-2])}const L=Math.hypot(dx,dz)||1;
   let sd=c.side||1;if(c.flip>=0){const u=c.seg+f,k=c.flip;sd=u<=k-0.45?sd:u>=k?-sd:sd*(1-2*(u-k+0.45)/0.45)}
-  /* 8.4.46: around a turn the side offset turns gradually over the last / first 0.45 of a tile instead of jumping to the new side, and a walker on the sidewalk stands on top of it (while crossing it steps down to the road) */
-  let ox=-dz/L,oz=dx/L;if(mv){const nOf=(i,j)=>{const ex=cx(j)-cx(i),ez=cz(j)-cz(i),l=Math.hypot(ex,ez)||1;return[-ez/l,ex/l]};
-    if(f>0.55&&c.seg+2<n){const q=nOf(b,p[c.seg+2]),w=(f-0.55)/0.9;ox=ox*(1-w)+q[0]*w;oz=oz*(1-w)+q[1]*w}
-    else if(f<0.45&&c.seg>0){const q=nOf(p[c.seg-1],a),w=(f+0.45)/0.9;ox=q[0]*(1-w)+ox*w;oz=q[1]*(1-w)+oz*w}}
-  const onSide=Math.max(0,Math.min(1,(Math.hypot(ox,oz)*Math.abs(sd)-0.82)/0.14));
-  c.mesh.position.set(cx(a)+(mv?dx*f:0)+ox*SIDE*sd,0.04+WALK_H*onSide,cz(a)+(mv?dz*f:0)+oz*SIDE*sd);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
+  /* 8.4.47: around a turn the walker follows the sidewalk around the corner of the tile (the corner point is both side offsets added), so it never cuts across the road; on the sidewalk it stands on top of it, while crossing it steps down to the road */
+  const S=SIDE*sd;let X=cx(a)+(mv?dx*f:0)-dz/L*S,Z=cz(a)+(mv?dz*f:0)+dx/L*S;
+  if(mv){const D=(i,j)=>{const ex=cx(j)-cx(i),ez=cz(j)-cz(i),l=Math.hypot(ex,ez)||1;return[ex/l,ez/l]};let K=-1,dO=null,dN=null,tau=0;
+    if(f>0.5&&c.seg+2<n){K=b;dO=[dx/L,dz/L];dN=D(b,p[c.seg+2]);tau=f-1}else if(f<0.5&&c.seg>0){K=a;dO=D(p[c.seg-1],a);dN=[dx/L,dz/L];tau=f}
+    if(K>=0&&Math.abs(dO[0]*dN[0]+dO[1]*dN[1])<0.5){const nO=[-dO[1],dO[0]],nN=[-dN[1],dN[0]],tc=(nN[0]*dO[0]+nN[1]*dO[1])*S,tc2=(nO[0]*dN[0]+nO[1]*dN[1])*S,L1=0.5+tc,L2=0.5-tc2,sp=(tau+0.5)*(L1+L2);
+      if(sp<L1){X=cx(K)+dO[0]*(sp-0.5)+nO[0]*S;Z=cz(K)+dO[1]*(sp-0.5)+nO[1]*S}else{const t=tc2+(sp-L1);X=cx(K)+dN[0]*t+nN[0]*S;Z=cz(K)+dN[1]*t+nN[1]*S}}}
+  const onSide=Math.max(0,Math.min(1,(Math.abs(sd)-0.82)/0.14));
+  c.mesh.position.set(X,0.04+WALK_H*onSide,Z);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
 function placeCar(c){if(c.walk)return placeWalker(c);const p=c.path;
   if(p.length<2){c.mesh.position.set(cx(p[0]),0.04,cz(p[0]));return}
   const T=carTile(c),oi=edgeOff(T.k,T.prev,T.li),oo=edgeOff(T.k,T.next,T.lo);
