@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.48';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.49';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5046,7 +5046,7 @@ function arrive(c){
   if(c.mover){if(d&&HLV[d.t])moveIn(c.dest,d,c.mover);c.mover=null;return removeCar(c)}
   if(c.kind==='visitor'){if(d&&SERVICES.includes(d.t))serve(c,d,c.dest);return c.walk?removeCar(c):visitorLeave(c)}
   if(c.kind==='commuter'){
-    if(c.wk!=null){if(d&&(isWork(d.t)||isFarm(d.t)||JOBX(d.t))&&!SVC_CREW[d.t]){d.staff=d.staff||[];if(d.staff.length<crewOf(d.t).max+10){d.staff.push({h:c.home,tier:c.tier??3,until:gameT+420+Math.random()*120,e:c.wk});return removeCar(c)}}if(c.dest===c.home)return removeCar(c);return goBack(c,c.dest,c.home)}
+    if(c.wk!=null){if(d&&(isWork(d.t)||isFarm(d.t)||JOBX(d.t))&&!SH12(d.t)){d.staff=d.staff||[];if(d.staff.length<crewOf(d.t).max+10){d.staff.push({h:c.home,tier:c.tier??3,until:gameT+420+Math.random()*120,e:c.wk});return removeCar(c)}}if(c.dest===c.home)return removeCar(c);return goBack(c,c.dest,c.home)}
     if(d&&SERVICES.includes(d.t))serve(c,d,c.dest);
     else if(d&&isWork(d.t)&&!d.powered)float(c.dest,'brak prądu','warn');
     else if(d&&(isWork(d.t)||isFarm(d.t))&&d.trash>=TRASH[d.t].cap)float(c.dest,'pełno śmieci','warn');
@@ -6009,16 +6009,16 @@ const SHOP_OFF={gallery:0,supermarket:5,shop1:11,shop:17,bakery:17,restaurant:17
 function pickShop(list){let best=null,bv=Infinity;for(const o of list){const g=grid[o.i];if(!g)continue;let off=SHOP_OFF[g.t]??17;if(g.crowd)off+=g.t==='gallery'?23:6;const v=o.d+off-off*1e-4+Math.random()*1e-5;/* exactly the required distance closer is enough */if(v<bv){bv=v;best=o}}return best}
 function onFoot(h){const c=grid[h];if(!c||!c.pp||!c.pp.length)return false;const q=c.pp[(Math.random()*c.pp.length)|0];const st=stageOf(q.a);return st===1||st===2?'kid':st===4?'old':false}
 function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const foot=onFoot(h);
-  {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SVC_CREW[grid[q.j].t]);if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
+  {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t));if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
     if(ej>=0&&b.dist[ej]>=0){q.sh=gameT+720;cur.trips++;goTrip('commuter',b,{i:q.j,e:ej,d:b.dist[ej]},{home:h,dest:q.j,tier:H.happy??3,wk:EFF[q.ed||0]});return}}}
   if(Math.random()<0.15){const l=candidates(b,SERVICES).filter(o=>entR(grid[o.i])>0);const t=pickWeighted(l);if(t){cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}}
   const low=stored()<matCap()*0.35;let types;const r=Math.random();
   const SH=['shop','shop1','bakery','supermarket','gallery','restaurant'];if((counts.factory+counts.smallfac+counts.factoryB+counts.mine+counts.mineB+FARM_T.reduce((a,t)=>a+(counts[t]||0),0))&&(low||!(counts.shop||counts.gallery||counts.supermarket)))types=r<0.75?WORK_T:SH;else types=r<0.6?SH:WORK_T;
   if(types===SH&&Math.random()<0.5*(1-buyMul()*0.8))return;
   /* 6.6.2: 7.3.1: residents always go shopping; a shop that sells something they still need is preferred */
-  if(types===SH){const H=needs(grid[h]);const l0=candidates(b,SH),l=l0.filter(o=>{const d=grid[o.i];try{return sellsOf(d).some(k=>wantsGood(H,k))}catch(e){return true}});const t=pickShop(l.length?l:l0);if(!t)return;
+  if(types===SH){const H=needs(grid[h]);const l0=candidates(b,SH).filter(o=>shopOpen(o.i)),l=l0.filter(o=>{const d=grid[o.i];try{return sellsOf(d).some(k=>wantsGood(H,k))}catch(e){return true}});const t=pickShop(l.length?l:l0);if(!t)return;
     if(grid[t.i]&&grid[t.i].t==='shop1'&&Math.random()<1/3)return;cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}
-  if(types===WORK_T)types=SH;const t=pickShop(candidates(b,types))||pickShop(candidates(b,['shop','supermarket','gallery']));if(!t)return;
+  if(types===WORK_T)types=SH;const t=pickShop(candidates(b,types).filter(o=>shopOpen(o.i)))||pickShop(candidates(b,['shop','supermarket','gallery']).filter(o=>shopOpen(o.i)));if(!t)return;
   if(grid[t.i]&&grid[t.i].t==='shop1'&&Math.random()<1/3)return;
   cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot})}
 /* short trips (up to 8 tiles) are walked along the pavement instead of driven */
@@ -6178,11 +6178,16 @@ function startBatch(i,d,pid,IN,units){if(d.prod)return false;
 const CREW={farmveg:{min:2,max:4},farmdairy:{min:2,max:4},farmgrain:{min:2,max:4},farmcotton:{min:2,max:4},farmwood:{min:2,max:4},combine:{min:14,max:22},smallfac:{min:3,max:5},mine:{min:3,max:5},factory:{min:4,max:8},mineB:{min:4,max:8},factoryB:{min:10,max:16}};
 /* 8.1: shops and entertainment open only with their minimum crew at work */
 const JOB_X=['shop','shop1','bakery','supermarket','gallery','restaurant','cinema','theater','casino'],JOBX=t=>JOB_X.includes(t);
-Object.assign(CREW,{shop:{min:1,max:2},shop1:{min:2,max:3},bakery:{min:1,max:2},supermarket:{min:2,max:4},gallery:{min:3,max:6},restaurant:{min:1,max:3},cinema:{min:2,max:3},theater:{min:2,max:4},casino:{min:3,max:6}});
+/* 8.4.49: crews per shift (two 12-hour shifts, so the place employs twice the max): shop 4, single-trade shop 6, restaurant 6, supermarket 12, gallery 24 */
+Object.assign(CREW,{shop:{min:1,max:2},shop1:{min:2,max:3},bakery:{min:1,max:2},supermarket:{min:3,max:6},gallery:{min:8,max:12},restaurant:{min:2,max:3},cinema:{min:2,max:3},theater:{min:2,max:4},casino:{min:3,max:6}});
 /* 8.4.27: city services need staff too: below the minimum crew a service stops, and its reach grows with the staff's education */
 const SVC_CREW={policeS:{min:3,max:5},policeB:{min:5,max:8},hqPolice:{min:10,max:16},fireS:{min:3,max:5},fireB:{min:5,max:8},heliB:{min:3,max:5},clinic:{min:2,max:4},hosp:{min:5,max:8},hospC:{min:10,max:16},
   schoolS:{min:2,max:3},school:{min:3,max:5},lyceum:{min:4,max:6},techn:{min:4,max:6},uni:{min:8,max:12},roadSvc:{min:2,max:4}};
 Object.assign(CREW,SVC_CREW);JOB_X.push(...Object.keys(SVC_CREW));const isSvcJob=t=>!!SVC_CREW[t];
+/* 8.4.49: places on two fixed 12-hour shifts: the city services and the shops, restaurant, supermarket and gallery */
+const SH12_T=new Set(['shop','shop1','restaurant','supermarket','gallery']),SH12=t=>!!SVC_CREW[t]||SH12_T.has(t);
+/* a shop with fewer people on shift than its minimum crew is closed: nobody goes shopping there */
+const shopOpen=i=>{const d=grid[i];if(!d||d.off||d.ruin)return false;if(globalThis.__staffFree||!JOBX(d.t))return true;return(d.staff||[]).length>=crewOf(d.t).min};
 /* raw effectiveness: 0 below the minimum crew, else the crew's education (65–100%) and how full the crew is */
 function svcRaw(c){if(globalThis.__staffFree)return 1;const n=(c.staff||[]).length,S=crewOf(c.t);if(n<S.min)return 0;return effAvg(c)*(n>=S.max?1:0.9+0.1*(n-S.min)/Math.max(1,S.max-S.min))}
 /* range multiplier: 0 = the service stands still; 0.6–1 with the crew's effectiveness (smoothed over a few hours, so a shift change does not switch it off) */
@@ -6196,7 +6201,7 @@ let jobAcc=0,jobStat={emp:0,idle:0};
 /* 8.1.9: jobs per place: 1.5× the crew on site, because each worker is there 8 hours out of 12 */
 /* 8.4.27: with more than half of the working-age adults out of work, every workplace takes 25% more people (off again below 40%) */
 /* 8.4.48: city services work two 12-hour shifts (12:00–24:00 and 0:00–12:00), so they employ 2× the crew and half of the staff is on duty */
-const jcF=t=>SVC_CREW[t]?2:1.5;
+const jcF=t=>SH12(t)?2:1.5;
 let jobBoost=false;const JC=t=>{const S=crewOf(t);return{min:Math.ceil(S.min*jcF(t)),max:Math.ceil(S.max*jcF(t)*(jobBoost?1.25:1))}},JC_KEEP=t=>Math.ceil(crewOf(t).max*jcF(t)*1.25);
 function jobTick(dt){jobAcc+=dt;if(jobAcc<10)return;jobAcc=0;try{svcTick()}catch(e){}{const L=jobStat.emp+jobStat.idle,u=L?jobStat.idle/L:0;if(u>0.5)jobBoost=true;else if(u<0.4)jobBoost=false}const places=[],asg=new Map();
   for(let i=0;i<N*N;i++){const c=grid[i];if(isJobB(i,c)&&entryOf(i)>=0){places.push(i);asg.set(i,0)}}
@@ -6215,11 +6220,11 @@ function jobTick(dt){jobAcc+=dt;if(jobAcc<10)return;jobAcc=0;try{svcTick()}catch
   jobStat={emp,idle};for(const p of places)grid[p].jobs=asg.get(p);
   /* 8.1.9: every employed worker goes to work on their own shift (8 h on, 4 h off), not only when the house happens to send someone out;
      with the car limit reached the worker gets there without a car on the map */
-  for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;for(const q of c.pp)if(q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SVC_CREW[grid[q.j].t]&&Math.random()<0.5)goShift(h,c,q)}svcStaff()}
+  for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;for(const q of c.pp)if(q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t)&&Math.random()<0.5)goShift(h,c,q)}svcStaff()}
 /* 8.4.48: the staff of a city service: its workers alternate between crew 1 (12:00–24:00) and crew 2 (0:00–12:00); the crew on duty is in the building, without driving there */
 let svcHalf=-1;const svcCrewNow=()=>((gameT%1440)+1440)%1440>=720?0:1;
-function svcStaff(){const half=svcCrewNow();svcHalf=half;const W=new Map();for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;c.pp.forEach((q,k)=>{if(q.j>=0&&grid[q.j]&&SVC_CREW[grid[q.j].t]){let l=W.get(q.j);if(!l)W.set(q.j,l=[]);l.push({h,q,c})}})}
-  const end=gameT-(((gameT%720)+720)%720)+720;for(let i=0;i<N*N;i++){const d=grid[i];if(!d||!SVC_CREW[d.t])continue;const l=W.get(i)||[];d.staff=[];d.crewN=[0,0];
+function svcStaff(){const half=svcCrewNow();svcHalf=half;const W=new Map();for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;c.pp.forEach((q,k)=>{if(q.j>=0&&grid[q.j]&&SH12(grid[q.j].t)){let l=W.get(q.j);if(!l)W.set(q.j,l=[]);l.push({h,q,c})}})}
+  const end=gameT-(((gameT%720)+720)%720)+720;for(let i=0;i<N*N;i++){const d=grid[i];if(!d||!SH12(d.t))continue;const l=W.get(i)||[];d.staff=[];d.crewN=[0,0];
     l.forEach((w,k)=>{const cr=k%2;if(canWork(w.q)&&w.q.s===0){d.crewN[cr]++;if(cr===half)d.staff.push({h:w.h,tier:w.c.happy??3,until:end,e:EFF[w.q.ed||0],svc:1})}})}}
 function goShift(h,c,q){const d=grid[q.j],eff=EFF[q.ed||0];q.sh=gameT+720;const e=entryOf(h),ej=entryOf(q.j);
   if(cars.length<PEOPLE_CARS*0.85&&e>=0&&ej>=0){const b=bfs(e);if(b.dist[ej]>=0){cur.trips++;goTrip('commuter',b,{i:q.j,e:ej,d:b.dist[ej]},{home:h,dest:q.j,tier:c.happy??3,wk:eff});return}}
@@ -7196,7 +7201,7 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
       return`<button class="chipb" data-slot="${j}" data-sk="${k}" aria-pressed="${on}"${!on&&!own&&money<LINE_COST?' disabled style="opacity:.5"':''}><i style="background:${LMETA(k).col}"></i>${LMETA(k).name}${!on&&!own?` · ${LINE_COST} T¢`:''}</button>`}).join('')}</div>`).join('')}
   if(c.t==='smallfac')c.line='mix';
   if(isFarm(c.t)&&c.cl){const h=grid[c.cl.hub],n=h?(h.staff||[]).length:0,S=crewOf(c.t),need=Math.max(1,Math.ceil(S.min*Math.min(3,1+(c.cl.tiles.length-1)/4))),f=farmCrew(c.cl);R('Pracownicy na farmie',`${n} (potrzeba ${need}) · wydajność ${Math.round(f*100)}%`,n<need?'warnv':'')}
-  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;if(SVC_CREW[c.t]){const h=svcCrewNow(),cn=c.crewN||[0,0];R('Zmiana',h===0?'1 · 12:00–24:00':'2 · 0:00–12:00');R('Druga zmiana',`${cn[1-h]} os.`)}R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`);
+  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;if(SH12(c.t)){const h=svcCrewNow(),cn=c.crewN||[0,0];R('Zmiana',h===0?'1 · 12:00–24:00':'2 · 0:00–12:00');R('Druga zmiana',`${cn[1-h]} os.`)}R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t).max}`);
     if(isSvcJob(c.t)){const m=svM(c);R('Skuteczność służby',m?`zasięg ${Math.round(m*100)}% · wykształcenie załogi ${Math.round(effAvg(c)*100)}%`:'stoi: za mało pracowników',m?'':'warnv')}}
   if(isJobB(i,c)&&!JOBX(c.t)&&c.jobs!=null)R('Zatrudnieni',`${c.jobs} / ${JC(c.t).max} · wydajność ${Math.round(effAvg(isFarm(c.t)&&c.cl?grid[c.cl.hub]:c)*100)}%`);
   if(isWork(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length,bo=crewBoost(c);R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · za mało, linia stoi':n>S.max?` · +${Math.round((bo-1)*100)}% wydajności`:''),n<S.min?'warnv':'')}
