@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.43';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.44';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3081,6 +3081,24 @@ ring.rotation.x=-Math.PI/2;ring.position.y=0.07;ring.visible=false;scene.add(rin
 
 /* ---------- materials & geometry ---------- */
 const M=c=>new THREE.MeshLambertMaterial({color:c});
+/* 8.4.44: street lights light everything around them at night (people, cars, crossings, pavements, walls), not just a flat patch on the asphalt:
+   a top-down light map of the lamps (R = light, G = lamp height) is read by every lit material and adds warm light near the lamps, fading with height */
+const SL={tex:{value:null},k:{value:0},half:{value:0},n:{value:1},res:6,t:9,arr:null,acc:null,bw:null,hh:null};const SL_H=16;
+THREE.Material.prototype.onBeforeCompile=function(sh){if(!/^(lambert|phong|standard|physical|toon)$/.test(sh.shaderID||'')||!sh.fragmentShader.includes('#include <aomap_fragment>'))return;
+  sh.uniforms.slTex=SL.tex;sh.uniforms.slK=SL.k;sh.uniforms.slHalf=SL.half;sh.uniforms.slN=SL.n;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlW;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 slp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nslp=instanceMatrix*slp;\n#endif\nvSlW=(modelMatrix*slp).xyz;}');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSlW;uniform sampler2D slTex;uniform float slK,slHalf,slN;')
+    .replace('#include <aomap_fragment>','#include <aomap_fragment>\nif(slK>0.0){vec4 sl=texture2D(slTex,(vSlW.xz+slHalf)/slN);float dy=vSlW.y-sl.g*'+SL_H.toFixed(1)+';float f=sl.r*(1.0-smoothstep(0.75,1.5,dy))*smoothstep(-0.9,-0.25,dy);reflectedLight.directDiffuse+=mix(vec3(0.17),diffuseColor.rgb,0.62)*vec3(1.0,0.8,0.52)*f*slK;}')};
+function slBuild(){const S=N*SL.res,n=S*S;if(!SL.arr||SL.arr.length!==n*4){SL.arr=new Uint8Array(n*4);SL.acc=new Float32Array(n);SL.bw=new Float32Array(n);SL.hh=new Float32Array(n);
+    if(SL.tex.value)SL.tex.value.dispose();const t=new THREE.DataTexture(SL.arr,S,S,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;SL.tex.value=t}
+  const A=SL.acc,B=SL.bw,Hh=SL.hh,D=SL.arr,r=SL.res,R=1.05*r,o=POLE_P*0.45;A.fill(0);B.fill(0);Hh.fill(0);
+  for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!c.pole)continue;const ov=c.t==='tunnel'||c.t==='rail';if(!(POLEABLE[c.t]||c.t==='rail')||(ov&&!c.ov))continue;
+    const y0=ov?lvY(hgt[i]):lvY(rh(i)),px=((i%N)+0.5+o)*r,pz=(((i/N)|0)+0.5+o)*r;
+    for(let z=Math.max(0,Math.floor(pz-R));z<=Math.min(S-1,Math.ceil(pz+R));z++)for(let x=Math.max(0,Math.floor(px-R));x<=Math.min(S-1,Math.ceil(px+R));x++){
+      const q=Math.hypot(x+0.5-px,z+0.5-pz)/R;if(q>=1)continue;const w=(1-q*q)*(1-q*q),k=z*S+x;A[k]+=w;if(w>B[k]){B[k]=w;Hh[k]=y0}}}
+  for(let k=0;k<n;k++){D[k*4]=Math.min(255,A[k]*255)|0;D[k*4+1]=Math.max(0,Math.min(255,Hh[k]/SL_H*255))|0;D[k*4+3]=255}
+  SL.tex.value.needsUpdate=true;SL.half.value=HALF;SL.n.value=N}
+function slTick(dt){if(SL.k.value<=0&&SL.tex.value)return;SL.t+=dt;if(SL.t<2)return;SL.t=0;slBuild()}
 const mat={road:M('#3d4248'),dash:M('#ece3bf'),roof:M('#9b4a3a'),roof2:M('#5e6f86'),door:M('#43352d'),
   fac:M('#8d97a6'),facDark:M('#6c7584'),glass:M('#9cc6d6'),chim:M('#b5523b'),white:M('#f3f1ea'),
   shop:M('#f1eee6'),awn:M('#3aa39a'),bank:M('#e2dac3'),gold:M('#c9a74a'),wh:M('#c99a5c'),whRoof:M('#a7a29a'),
@@ -4707,7 +4725,7 @@ function polePiece(){const g=new THREE.Group(),P=POLE_P,H=0.88;const pl=new THRE
 /* 8.4.26: a pole on a street; y0 lifts it onto a street that runs over a tunnel */
 function poleLook(g,i,c,y0){const x=i%N,z=(i/N)|0,P=POLE_P,H=0.88,ov=ovPole(c),dY=j=>{const q=grid[j];if(!ov&&!ovPole(q))return 0;return lvY(pwH(j))-lvY(pwH(i))};
     {const pg=applyOvr('obj:polestreet',polePiece());pg.position.y=y0;g.add(pg)}
-    {const pool=new THREE.Mesh(CL.pool,mat.pool);pool.position.set(P*0.45,y0+(c.t==='highway'?0.075:0.045),P*0.45);pool.renderOrder=3;g.add(pool)}
+    SL.t=9;/* the light map is rebuilt soon (8.4.44: the flat light patch is gone) */
     const top=new THREE.Vector3(P,y0+H-0.03,P);
     for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const nb=grid[idx(nx,nz)];if(!nb)continue;
       if(isLV(idx(nx,nz))&&(dx>0||dz>0)){const o=poleOff(idx(nx,nz));g.add(wire(top,new THREE.Vector3(o+dx,y0+H-0.03+dY(idx(nx,nz)),o+dz)))}
@@ -8291,7 +8309,7 @@ function updateSky(){const h=hourOf(gameT),ang=(h-6)/24*Math.PI*2,el=Math.sin(an
   lightDir.set(Math.cos(ang)*0.9,Math.abs(el)+0.3,0.45).normalize();
   fitShadow(lightDir);
   dayF=day;const glow=1-day;mat.glass2.emissive.copy(GLOW).multiplyScalar(glow*0.4*EMB);mat.glass.emissive.copy(GLOW).multiplyScalar(glow*0.85*EMB);mat.lamp.emissive.copy(GLOW).multiplyScalar(glow*1.1*EMB);
-  mat.head.emissive.setRGB(1,0.93,0.72).multiplyScalar(glow*1.1*EMB);mat.tail.emissive.setRGB(1,0.12,0.08).multiplyScalar(glow*0.95*EMB);mat.beam.opacity=glow*0.32;mat.beam.visible=glow>0.05;mat.pool.opacity=Math.max(0,glow-0.15)*0.8;mat.pool.visible=glow>0.2;
+  mat.head.emissive.setRGB(1,0.93,0.72).multiplyScalar(glow*1.1*EMB);mat.tail.emissive.setRGB(1,0.12,0.08).multiplyScalar(glow*0.95*EMB);mat.beam.opacity=glow*0.32;mat.beam.visible=glow>0.05;mat.pool.opacity=Math.max(0,glow-0.15)*0.8;SL.k.value=Math.max(0,glow-0.15)*1.9;mat.pool.visible=glow>0.2;
   for(const[mt,G]of GLOWS)glowSet(mt,G,glow)}
 
 /* ---------- 2D status icons: only when zoomed in; one chip per building listing what is wrong ---------- */
@@ -8482,7 +8500,7 @@ function frame(now){requestAnimationFrame(frame);
   const vdt=paused||titleOpen?rdt:dt;time+=vdt;const night=isNight();
   if(titleOpen&&!reduce){cam.theta+=rdt*0.05;updateCamera()}else{keyCam(rdt);cineTick(rdt)}lodTick(rdt);msTick(rdt);
   supT+=dt;if(supT>0.5){supT=0;if(fearMods.length&&fearMods.some(m=>gameT>=m.until)){fearMods=fearMods.filter(m=>gameT<m.until);try{computeHappy()}catch(e){}}syncGoods();facTick(0.5);bakeTick(0.5);supplyShops();dispatchGarbage();visitorTick(0.5,night);moveInTick(0.5);pitTick(0.5)}if((depT=(depT||0)+rdt)>0.5){depT=0;depSync()}
-  wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}if(gameT-needSnapT>=30||gameT<needSnapT)updNeedSnap();/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
+  wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);slTick(rdt);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}if(gameT-needSnapT>=30||gameT<needSnapT)updNeedSnap();/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
   for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
     if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
   if(landDirty)buildLand();terrainTick(dt);
