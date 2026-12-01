@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.41';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.42';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -752,7 +752,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button class="btn panel mbtn primary" id="mResume">Wznów grę</button>
   <div class="cityName" id="mNameRow"><input id="mName" maxlength="24" aria-label="Nazwa miasta" autocomplete="off" spellcheck="false"><button class="btn panel" id="mNameOk">Zmień nazwę</button></div>
   <button class="btn panel mbtn" id="mOpt">Opcje</button>
-  <button class="btn panel mbtn" id="mSlots">Zapisy</button>
   <div class="mOpts" id="mOpts" hidden>
   <div class="otabs" role="tablist" aria-label="Kategorie opcji"><button type="button" class="otab" role="tab" data-otab="gfx" aria-selected="true">Grafika</button><button type="button" class="otab" role="tab" data-otab="snd" aria-selected="false">Obraz i dźwięk</button><button type="button" class="otab" role="tab" data-otab="gen" aria-selected="false">Gra</button></div>
   <div class="opane" data-pane="gfx"><div class="ocol"><div class="optH">Jakość</div>
@@ -775,6 +774,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="opane" data-pane="snd" hidden><div class="ocol"><div class="optH">Obraz</div>
   <label class="gam" for="mGamma"><span>Gamma</span><b id="mGammaV">1,00</b></label>
   <input type="range" id="mGamma" min="0.6" max="1.6" step="0.05" value="1">
+  <div class="tgl"><span>Licznik FPS<small>klawisz F2</small></span><button type="button" class="btn panel tglB" data-gk="fps"></button></div>
+  <div class="tgl"><span>Pełny ekran<small>klawisz F11 · Esc zostaje w grze</small></span><button type="button" class="btn panel tglB" id="gFull">Wyłączony</button></div>
   </div><div class="ocol"><div class="optH">Dźwięk</div>
   <label class="vol" for="mVol"><span>Muzyka</span><b id="mVolV">60%</b></label>
   <input type="range" id="mVol" min="0" max="100" step="1" value="60">
@@ -784,9 +785,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   </div></div>
   <div class="opane" data-pane="gen" hidden><div class="ocol"><div class="optH">Ogólne</div>
   <div class="tgl"><span data-notr>Język · Language · Sprache</span><select class="osel" id="langSel" data-notr aria-label="Język"></select></div>
-  <div class="tgl"><span>Licznik FPS<small>klawisz F2</small></span><button type="button" class="btn panel tglB" data-gk="fps"></button></div>
-  <div class="tgl"><span>Pełny ekran<small>klawisz F11 · Esc zostaje w grze</small></span><button type="button" class="btn panel tglB" id="gFull">Wyłączony</button></div>
-  <div class="tgl"><span>Zapisy<small>trzy niezależne miasta</small></span><button type="button" class="btn panel tglB" id="oSlots">Otwórz</button></div>
   </div><div class="ocol">
   <div class="upd"><b>Aktualizacje z GitHuba</b><span class="st">Wersja gry <span id="uVer"></span></span>
     <button class="btn panel mbtn" id="uCheck">Sprawdź aktualizacje</button>
@@ -7722,7 +7720,7 @@ let menuFrom='title';
 var oTab='gfx';function showOTab(t){oTab=t;for(const b of document.querySelectorAll('[data-otab]'))b.setAttribute('aria-selected',String(b.dataset.otab===t));for(const p of document.querySelectorAll('[data-pane]'))p.hidden=p.dataset.pane!==t}
 for(const b of document.querySelectorAll('[data-otab]'))b.addEventListener('click',()=>showOTab(b.dataset.otab));
 function openMenu(opts){if(!opts&&(gameOver||titleOpen||!document.getElementById('maps').hidden))return;if(opts)showOTab(oTab);paused=true;menuEl.hidden=false;menuEl.classList.toggle('optOnly',!!opts);if(opts)menuFrom=titleOpen?'title':'pause';
-  for(const id of['mResume','mNameRow','mReset','mExit','mOpt','mSlots'])document.getElementById(id).hidden=!!opts;document.getElementById('mBack').hidden=!opts;document.getElementById('mOpts').hidden=!opts;
+  for(const id of['mResume','mNameRow','mReset','mExit','mOpt'])document.getElementById(id).hidden=!!opts;document.getElementById('mBack').hidden=!opts;document.getElementById('mOpts').hidden=!opts;
   document.getElementById('mName').value=cityName;document.getElementById('menuT').textContent=opts?'Opcje':'Pauza · '+cityName;document.getElementById('menuSub').textContent=opts?'Grafika, dźwięk, język i aktualizacje.':'Czas w mieście stoi.';{const u=document.getElementById('uOld');u.classList.remove('armed');u.textContent='Wróć do wersji wbudowanej'}if(opts){document.getElementById('mBack').focus();return}
   mReset.classList.remove('armed');mReset.textContent='Zresetuj miasto';document.getElementById('mResume').focus()}
 function closeMenu(){menuEl.hidden=true;if(titleOpen||gameOver||!mapsEl.hidden){paused=true;return}paused=false;prev=performance.now()}
@@ -8243,8 +8241,8 @@ function slotAct(k,n){const S=slotInfo(n);
   if(k==='del'){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(slotKey(n)+'-prev')}catch(e){}if(n===SLOT){saveBlocked=true;return slotGo(n,'title')}renderSlots()}}
 document.getElementById('slotsNo').addEventListener('click',()=>{slotsEl.hidden=true;if(!titleOpen&&menuEl.hidden){paused=false;prev=performance.now()}});
 document.getElementById('tSlots').addEventListener('click',()=>openSlots(false));
-document.getElementById('mSlots').addEventListener('click',()=>{menuEl.hidden=true;openSlots(false)});
-document.getElementById('oSlots').addEventListener('click',()=>{menuEl.hidden=true;openSlots(false)});
+
+/* 8.4.42: saves open only from the main menu */
 document.getElementById('tOpt').addEventListener('click',()=>openMenu(true));
 document.getElementById('tExit').addEventListener('click',()=>{try{save()}catch(e){}if(CapApp&&CapApp.exitApp){CapApp.exitApp();return}try{window.close()}catch(e){}
   setTimeout(()=>{document.querySelector('#title h1 small').textContent='Gra zapisana. Możesz zamknąć to okno.'},150)});
