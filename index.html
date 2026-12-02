@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.66';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.67';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4874,6 +4874,7 @@ const VEH_KIND=['walker','truck','garbage','visitor','hearse','police','sweeper'
 const isDeliv=k=>k==='van'||k==='semi';
 const bldPaint=c=>!c?null:(c.t==='shop'||c.t==='shop1')&&SM[c.spec]?SM[c.spec]:isFactory(c.t)&&GM[c.line]?GM[c.line]:null;
 function carMesh(kind,o){const g=carMesh0(kind),key='veh:'+(VEH_KIND.includes(kind)?kind:'car');if(MODEL_OVR[key])applyOvr(key,g,Math.random(),{paint:o?bldPaint(grid[o.dest])||bldPaint(grid[o.home]):null});return g}
+const STOP_PPL=12;function walkerFig(){const g=carMesh0('walker');scene.remove(g);g.scale.setScalar(1);if(MODEL_OVR['veh:walker'])applyOvr('veh:walker',g,Math.random());carSmall(g,'walker');return g}
 function carMesh0(kind){const g=new THREE.Group();
   if(kind==='walker'){const b=box(0.07,0.11,0.05,WALKC[(Math.random()*WALKC.length)|0],0,0.05,0);b.castShadow=false;g.add(b);const h=box(0.05,0.05,0.05,SKIN[(Math.random()*SKIN.length)|0],0,0.16,0);h.castShadow=false;g.add(h);
     for(const x of[-0.018,0.018]){const l=box(0.022,0.05,0.022,mat.dark,x,0,0);l.castShadow=false;g.add(l)}g.scale.setScalar(0.01);scene.add(g);return g}
@@ -5605,11 +5606,11 @@ function stopShell(){if(!stopM.blue){stopM.blue=M('#2f8fd8');stopM.glass=new THR
 function stopModel(ax,s,ppl){if(!stopM.blue){stopM.blue=M('#2f8fd8');stopM.glass=new THREE.MeshLambertMaterial({color:'#bfe0f2',transparent:true,opacity:0.6});stopM.bench=M('#8a6a4a')}
   /* 6.3.5: slim, standing on the sidewalk strip at the edge of the tile (0.42–0.5 from the centre); only the roof reaches a little over the kerb */
   const S=stopM,g=new THREE.Group(),q=new THREE.Group(),y0=0.062;q.add(applyOvr('obj:stop',stopShell()));
-  const pp=[];if(ppl)for(let k=0;k<5;k++){const p=new THREE.Group();p.add(box(0.04,0.075,0.032,WALKC[(k*3+1)%WALKC.length],0,y0,0));p.add(box(0.032,0.032,0.032,SKIN[k%SKIN.length],0,y0+0.075,0));
-    p.position.set([-0.32,-0.38,0.37,-0.44,0.43][k],0,0.455);p.rotation.y=Math.PI+(k%2?0.4:-0.3);p.visible=false;q.add(p);pp.push(p)}
+  /* 8.4.67: up to 12 people wait at the stop, each one the same model as the walkers in the streets (with any edits from the model editor) */
+  const pp=[];if(ppl)for(let k=0;k<STOP_PPL;k++){const p=walkerFig();p.position.set(-0.44+k*0.08,y0-0.004,k%2?0.425:0.462);p.rotation.y=Math.PI+(k%3-1)*0.35;p.visible=false;q.add(p);pp.push(p)}
   if(s<0)q.rotation.y=Math.PI;g.add(q);if(ax===1)g.rotation.y=Math.PI/2;g.userData.ppl=pp;return g}
 function drawStop(i){const c=grid[i];if(!c)return;if(c.busFx){scene.remove(c.busFx);c.busFx=null}if(!c.bus)return;const g=stopModel(stopAxOf(i),c.bus,true);g.position.set(cx(i),0,cz(i));fxOnRoad(g,i);scene.add(g);c.busFx=g;stopVis(i)}
-function stopVis(i){const c=grid[i];if(!c||!c.busFx)return;const n=(paxQ.get(i)||[]).length;c.busFx.userData.ppl.forEach((p,k)=>p.visible=k<Math.min(5,Math.ceil(n/8)))}/* 8.4.66: one figure at the stop for every 8 passengers waiting */
+function stopVis(i){const c=grid[i];if(!c||!c.busFx)return;const n=(paxQ.get(i)||[]).length;c.busFx.userData.ppl.forEach((p,k)=>p.visible=k<Math.min(STOP_PPL,Math.ceil(n/8)))}/* 8.4.66: one figure at the stop for every 8 passengers waiting */
 let stopGhost=null,stopGhostK='';
 function showStopGhost(i){const ok=i>=0&&(!stopWhy(i)||!!(grid[i]&&grid[i].bus));if(!ok||tool!=='busStop'){if(stopGhost)stopGhost.visible=false;return ok}const ax=stopAxOf(i),s=sideAt(i,ax),k=ax+':'+s;
   if(!stopGhost||stopGhostK!==k){if(stopGhost)scene.remove(stopGhost);stopGhost=stopModel(ax,s,false);stopGhost.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.55;o.castShadow=false}});scene.add(stopGhost);stopGhostK=k}
