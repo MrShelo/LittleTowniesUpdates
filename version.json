@@ -1,1 +1,1 @@
-{"v": "8.4.73", "notes": "Wydajność: szybszy wybór sklepu przez mieszkańców, gotowe warianty pojazdów i pieszych w pamięci (nowy pojazd to kopia)"}
+{"v": "8.5.0", "notes": "Silnik three.js r164 (było r128), wygląd jak wcześniej; scalanie budynków także z ruchomymi częściami i łączenie jednokolorowych części w jedną siatkę (dużo mniej wywołań rysowania); edytor modeli na r164"}
