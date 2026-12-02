@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.63';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.64';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -8087,10 +8087,13 @@ function floodRisk(){const out=new Uint8Array(N*N),comp=new Uint8Array(N*N),wet=
   return out}
 /* 8.4.60: while a range overlay is on, the buildings that give that range get a bright footprint and a marker above them */
 const ovlSrcPlate=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98,0.98).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.8,depthWrite:false}),2048),
-  ovlSrcPin=new THREE.InstancedMesh(new THREE.ConeGeometry(0.2,0.42,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:'#ffffff'}),512),_osBox=new THREE.Box3();
+  ovlSrcPin=new THREE.InstancedMesh(new THREE.ConeGeometry(0.26,0.55,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:'#ffffff'}),512),_osBox=new THREE.Box3();
+for(const m of[ovlSrcPlate,ovlSrcPin])m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3).fill(1),3);/* 8.4.64: the colour buffer exists before the first draw, so the shader really uses the per-marker colour */
 ovlSrcPlate.count=ovlSrcPin.count=0;ovlSrcPlate.renderOrder=4;ovlSrcPin.renderOrder=5;ovlSrcPlate.frustumCulled=ovlSrcPin.frustumCulled=false;scene.add(ovlSrcPlate);scene.add(ovlSrcPin);
 const OVL_SRC={police:c=>isPolice(c.t),fire:c=>isFireSt(c.t),med:c=>!!MED[c.t],edu:c=>!!EDU[c.t],pol:c=>polR(c)>0,noise:c=>noisy(c),park:c=>!!(DEF[c.t]&&DEF[c.t].r&&TRASH[c.t]),ent:c=>entR(c)>0,shop:c=>SHOPS_R.has(c.t)};
-function drawOvlSrc(){const f=OVL_SRC[ovlMode];let np=0,nk=0;if(f){const col=new THREE.Color(OVL[ovlMode].c[OVL[ovlMode].c.length-1]);
+function ovlSrcPulse(){if(!OVL_SRC[ovlMode]||!(ovlSrcPlate.count||ovlSrcPin.count))return;const viv=new THREE.Color(OVL[ovlMode].c[OVL[ovlMode].c.length-1]),hsl={};viv.getHSL(hsl);viv.setHSL(hsl.h,Math.max(0.85,hsl.s),Math.min(0.55,Math.max(0.45,hsl.l)));const col=new THREE.Color('#8d939a').lerp(viv,0.5+0.5*Math.sin(time*4));
+  for(const m of[ovlSrcPlate,ovlSrcPin]){for(let k=0;k<m.count;k++)m.setColorAt(k,col);if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+function drawOvlSrc(){const f=OVL_SRC[ovlMode];let np=0,nk=0;if(f){/* 8.4.64: the markers pulse smoothly between plain grey and a vivid version of the overlay's colour, so they stand out */const viv=new THREE.Color(OVL[ovlMode].c[OVL[ovlMode].c.length-1]),hsl={};viv.getHSL(hsl);viv.setHSL(hsl.h,Math.max(0.85,hsl.s),Math.min(0.55,Math.max(0.45,hsl.l)));const col=new THREE.Color('#8d939a').lerp(viv,0.5+0.5*Math.sin(time*4));
   for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.t==='part'||c.ruin)continue;let ok=false;try{ok=f(c)}catch(e){}if(!ok)continue;const ts=tilesOf(i);let sx=0,sz=0,sy=0;
     for(const t of ts){if(np>=2048)break;dObj.position.set(cx(t),surfY(t)+0.08,cz(t));dObj.rotation.set(0,0,0);dObj.scale.setScalar(1);dObj.updateMatrix();ovlSrcPlate.setMatrixAt(np,dObj.matrix);ovlSrcPlate.setColorAt(np,col);np++;sx+=cx(t);sz+=cz(t)}
     if(nk<512){let top=surfY(i)+0.6;try{if(c.group){_osBox.setFromObject(c.group);if(isFinite(_osBox.max.y))top=_osBox.max.y}}catch(e){}dObj.position.set(sx/ts.length,top+0.35+Math.sin(time*3+i)*0.05,sz/ts.length);dObj.rotation.set(0,time*1.5,0);dObj.updateMatrix();ovlSrcPin.setMatrixAt(nk,dObj.matrix);ovlSrcPin.setColorAt(nk,col);nk++}}}
@@ -8167,7 +8170,7 @@ document.getElementById('ovlBtn').addEventListener('click',()=>{mspEl.hidden=tru
 document.getElementById('taxBtn').addEventListener('click',()=>{mspEl.hidden=true;msBtn.setAttribute('aria-expanded','false')});
 document.getElementById('taxBtn').addEventListener('click',()=>{const o=document.getElementById('taxp');o.hidden=!o.hidden;document.getElementById('taxBtn').setAttribute('aria-expanded',String(!o.hidden));if(!o.hidden){document.getElementById('ovl').hidden=true;document.getElementById('ovlBtn').setAttribute('aria-expanded','false');taxUI()}});
 document.getElementById('ovlBtn').addEventListener('click',()=>{const o=document.getElementById('ovl');o.hidden=!o.hidden;if(!o.hidden){document.getElementById('taxp').hidden=true;document.getElementById('taxBtn').setAttribute('aria-expanded','false')}document.getElementById('ovlBtn').setAttribute('aria-expanded',String(!o.hidden))});
-function ovlTick(dt){if(ovlMode==='none')return;ovlT-=dt;if(ovlT<=0){ovlT=0.5;drawOvl()}}
+function ovlTick(dt){if(ovlMode==='none')return;ovlSrcPulse();ovlT-=dt;if(ovlT<=0){ovlT=0.5;drawOvl()}}
 /* tutorial: a checklist for a new city that leads to the first steady income; can be skipped */
 let tut=null;
 const TUT=[
