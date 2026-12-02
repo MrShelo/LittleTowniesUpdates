@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.58';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.59';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4896,7 +4896,23 @@ function chunkCount(){if(!chCar||chN!==Math.ceil(N/CH_S)){chN=Math.ceil(N/CH_S);
 const chFull=(t,walk)=>{if(!chCar||t==null||t<0)return false;const k=chOf(t);return walk?chPed[k]>=CH_PED:chCar[k]>=CH_CAR};
 const chTrip=(a,b,walk)=>chFull(a,walk)||chFull(b,walk);/* both ends of a trip: where it sets off and where it is going */
 function createCar(kind,path,o){const c=Object.assign({kind,path,seg:0,dist:0,phase:'go',speed:kind==='sweeper'?1.0:kind==='hearse'?1.2:kind==='police'?1.8:kind==='fire'?2.2:kind==='taxi'?1.7:kind==='visitor'?1.6:kind==='truck'?1.05:kind==='garbage'?1.1:kind==='van'?1.3:kind==='semi'?1.0:kind==='bus'?1.25:1.5+Math.random()*0.3,
-  mesh:carSmall(carMesh(kind,o),kind,o),rot:null,grow:0,li:(Math.random()*3)|0,id:++carSeq,res:-1,inRes:false,wait:0,ghost:0,vOff:null,lnSeg:-1},o);if(path.length>1){c.li=pickLane(c,path[0],path[1])}c.lp=c.ln=c.li;if(c.mesh)c.mesh.traverse(o=>{if(o.isMesh)o.castShadow=false});/* 8.4.54: people and vehicles cast no shadow */cars.push(c);if(chCar&&path.length&&path[0]>=0){const k=chOf(path[0]);if(c.walk||kind==='walker')chPed[k]++;else chCar[k]++}placeCar(c);if(o&&o.home!=null)exitFrom(c,o.home);return c}
+  mesh:carSmall(carMesh(kind,o),kind,o),rot:null,grow:0,li:(Math.random()*3)|0,id:++carSeq,res:-1,inRes:false,wait:0,ghost:0,vOff:null,lnSeg:-1},o);if(path.length>1){c.li=pickLane(c,path[0],path[1])}c.lp=c.ln=c.li;if(c.mesh){const b0=c.mesh.children.find(o=>o.isMesh&&o.material&&o.material.color);c.lodCol=b0?'#'+b0.material.color.getHexString():'#cfcfcf';bakeVeh(c.mesh);c.mesh.traverse(o=>{if(o.isMesh)o.castShadow=false})}/* 8.4.54: people and vehicles cast no shadow */cars.push(c);if(chCar&&path.length&&path[0]>=0){const k=chOf(path[0]);if(c.walk||kind==='walker')chPed[k]++;else chCar[k]++}placeCar(c);if(o&&o.home!=null)exitFrom(c,o.home);return c}
+/* 8.4.59: a vehicle or a walker is drawn as one mesh: every plain part (no glow, no transparency, not referenced or animated by the game)
+   is merged into one geometry with the part colours as vertex colours; lights, windows that glow at night and parts the game changes stay separate.
+   A city with ~340 vehicles went from thousands of draw calls to a few hundred. */
+const VC_MAT=new THREE.MeshLambertMaterial({vertexColors:true});let VC_SKIP=null;const _vbInv=new THREE.Matrix4(),_vbM=new THREE.Matrix4();
+function bakeVeh(model){if(!model||window.__LT_EDITOR||!THREE.BufferGeometry.prototype.applyMatrix4)return;try{
+  if(!VC_SKIP)VC_SKIP=new Set([mat.tail,mat.head,mat.lamp,mat.glass,mat.glass2,mat.beam,mat.pool].filter(Boolean));
+  const keep=new Set(),mark=v=>{if(v&&v.isObject3D)v.traverse(q=>keep.add(q))};for(const k in model.userData){const v=model.userData[k];if(Array.isArray(v))v.forEach(mark);else if(v&&typeof v==='object'){if(v.isObject3D)mark(v);else for(const q in v)mark(v[q])}}
+  model.updateMatrixWorld(true);_vbInv.copy(model.matrixWorld).invert();const list=[];
+  const walk=(o,vis)=>{vis=vis&&o.visible;for(const ch of o.children)walk(ch,vis);if(o===model||!vis||!o.isMesh||keep.has(o)||o.isInstancedMesh||o.children.length||Array.isArray(o.material))return;const m=o.material,u=o.userData;
+    if(!m||!m.color||m.transparent||m.map||VC_SKIP.has(m)||GLOWS.has(m)||(m.emissive&&m.emissive.getHex()!==0)||u.an||u.vt||u.fxp||u.lh||!/Lambert|Phong|Standard/.test(m.type))return;
+    const g=o.geometry;if(!g||!g.attributes.position||!g.attributes.normal||Object.values(g.attributes).some(a=>a.isInterleavedBufferAttribute))return;list.push(o)};
+  walk(model,true);if(list.length<2)return;let n=0;const parts=list.map(o=>{const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();_vbM.multiplyMatrices(_vbInv,o.matrixWorld);q.applyMatrix4(_vbM);n+=q.attributes.position.count;return{q,c:o.material.color}});
+  const P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Float32Array(n*3);let off=0;
+  for(const{q,c}of parts){const a=q.attributes.position,b=q.attributes.normal,k=a.count;P.set(a.array.subarray(0,k*3),off*3);Nn.set(b.array.subarray(0,k*3),off*3);for(let v=0;v<k;v++){C[(off+v)*3]=c.r;C[(off+v)*3+1]=c.g;C[(off+v)*3+2]=c.b}off+=k;q.dispose()}
+  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(Nn,3));out.setAttribute('color',new THREE.BufferAttribute(C,3));out.computeBoundingSphere();
+  const mm=new THREE.Mesh(out,VC_MAT);mm.userData.vbake=true;mm.receiveShadow=true;for(const o of list)o.parent.remove(o);model.add(mm);bakeModel(model)}catch(e){console.warn('bakeVeh',e)}}
 function removeCar(c){releaseRes(c);if(c.mover){const h=grid[c.dest];if(h&&HLV[h.t])h.mvN=0;c.mover=null}if(c.kind==='hearse'&&c.load){const h=grid[c.dest],d=grid[c.home];if(c.phase==='go'){if(h){h.dead=(h.dead||0)+c.load;h.hearse=false}if(d)d.inbound=Math.max(0,(d.inbound||0)-c.load)}else hearseDeliver(c);c.load=0}if(c.pass&&c.pass.length){const pr=grid[c.dest];if(pr&&pr.inbound)pr.inbound=Math.max(0,pr.inbound-c.pass.length);const st=grid[c.home];if(st&&st.jail)st.jail.push(...c.pass);c.pass=[]}if(c.kind==='garbage')releaseG(c);
   if(isDeliv(c.kind)&&!c.delivered){c.delivered=true;const d=grid[c.shop??c.dest];if(d&&isShop(d.t))d.incoming=Math.max(0,d.incoming-c.load);for(const k in c.items)addGood(k,c.items[k],c.home)}
   c.dead=true;scene.remove(c.mesh);disposeTree(c.mesh)}
