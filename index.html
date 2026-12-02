@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.59';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.60';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2836,6 +2836,7 @@ const ENT_R={cinema:17,theater:19,casino:21,restaurant:15,stadium:25};
 const entR=c=>!c?0:c.t==='restaurant'&&c.up?18:c.t==='cinema'&&c.up?20:ENT_R[c.t]||(c.t==='gallery'&&c.cinema?17:0)||(c.t==='hotelB'&&c.attr?ENT_R[c.attr]:0);
 /* 7.0.8: shops reach along the roads too: small ones 5 blocks, big ones (supermarket, gallery) 6 */
 const shopR=t=>t==='supermarket'?25:t==='gallery'?30:15;
+const PARK_T=Object.keys(DEF).filter(k=>DEF[k].r&&/^park|square|plaza|playg|garden|fountain/.test(k));
 const SERVICES=['bakery','shop1','shop','supermarket','gallery','restaurant','cinema','theater','casino','hotelS','hotelB'];
 const CINEMA_COST=400,ATTR_COST=600;
 const FP0=t=>!DEF[t]?null:DEF[t].size===2?[2,1]:DEF[t].size===4?[2,2]:DEF[t].fw?[DEF[t].fw,DEF[t].fh]:null;
@@ -4667,7 +4668,7 @@ const POLE_P=0.455;
 const WALK_W=0.08,WALK_H=0.022;const GW={x:new THREE.BoxGeometry(1,WALK_H,WALK_W).translate(0,0.04+WALK_H/2,0),z:new THREE.BoxGeometry(WALK_W,WALK_H,1).translate(0,0.04+WALK_H/2,0),c:new THREE.BoxGeometry(WALK_W,WALK_H,WALK_W).translate(0,0.04+WALK_H/2,0),
   ex:new THREE.BoxGeometry(1,0.006,0.012).translate(0,0.04+WALK_H+0.003,0),ez:new THREE.BoxGeometry(0.012,0.006,1).translate(0,0.04+WALK_H+0.003,0)};for(const k in GW)GW[k].userData.keep=true;
 const matWalk=M('#cdc9bf'),matCurb=M('#ecebe6');
-function addSidewalks(g,x,z){const P=0.5-WALK_W/2,me=idx(x,z),open=(dx,dz)=>{const nx=x+dx,nz=z+dz;return nx<0||nz<0||nx>=N||nz>=N?false:!isDrive(idx(nx,nz))||!linkH(me,idx(nx,nz))};
+function addSidewalks(g,x,z){const P=0.5-WALK_W/2,me=idx(x,z),rc=rbCl.get(me),open=(dx,dz)=>{const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)return false;const j=idx(nx,nz);if(rc&&rc.holeSet.has(j))return false;return!isDrive(j)||!linkH(me,j)};
   for(const[dx,dz]of DIRS){if(!open(dx,dz))continue;const m=new THREE.Mesh(dx?GW.z:GW.x,matWalk);m.position.set(dx*P,0,dz*P);m.receiveShadow=true;g.add(m);
     const e=new THREE.Mesh(dx?GW.ez:GW.ex,matCurb);e.position.set(dx*(0.5-WALK_W),0,dz*(0.5-WALK_W));g.add(e)}
   for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){if(open(sx,0)||open(0,sz))continue;const nx=x+sx,nz=z+sz;if(nx>=0&&nz>=0&&nx<N&&nz<N&&isDrive(idx(nx,nz))&&linkH(me,idx(nx,nz)))continue;
@@ -4692,6 +4693,27 @@ const SCRM={panel:M('#9cc4cf'),top:M('#c9d6d9'),post:M('#5b6168')};SCRM.panel.tr
 function screenPanel(){const H=0.21,s=new THREE.Group();{const pn=box(1,H,0.012,SCRM.panel,0,0.04,0);pn.castShadow=false;s.add(pn)}s.add(box(1,0.02,0.022,SCRM.top,0,0.04+H,0));for(const o of[-0.48,0,0.48])s.add(box(0.025,H+0.02,0.03,SCRM.post,o,0.04,0));return s}
 function screenLook(g,conns){const has=(dx,dz)=>conns.some(([a,b])=>a===dx&&b===dz),H=0.21,P=0.48;
   const ax=conns.some(c=>c[0]),az=conns.some(c=>c[1]);for(const[dx,dz]of DIRS){if(has(dx,dz)||(dx&&ax&&!az)||(dz&&az&&!ax))continue;const X=!dx;const p=applyOvr('obj:screen',screenPanel());if(X)p.position.set(0,0,dz*P);else{p.rotation.y=Math.PI/2;p.position.set(dx*P,0,0)}g.add(p)}}
+/* 8.4.60: roundabouts placed next to each other in a set shape merge into one bigger roundabout:
+   2×2 = Rondo, a 3×3 ring = Duże rondo, a 4×4 ring = Ogromne rondo, the 16-tile cross ring = Gargantuiczne rondo. One island in the middle, cars circle the whole ring; roads may join any outer tile. */
+const RB_SHAPES=[{w:2,n:4,name:'Rondo',rI:0.42,hole:[]},{w:3,n:8,name:'Duże rondo',rI:0.8,hole:[[1,1]]},{w:4,n:12,name:'Ogromne rondo',rI:1.42,hole:[[1,1],[2,1],[1,2],[2,2]]},
+  {w:5,n:16,name:'Gargantuiczne rondo',rI:1.62,hole:[[0,0],[4,0],[0,4],[4,4],[2,1],[1,2],[2,2],[3,2],[2,3]]}];
+let rbCl=new Map(),rbVer=-1,rbVis=[];const rbOf=i=>rbCl.get(i)||null;
+function rbSync(){const old=rbCl;rbCl=new Map();const seen=new Set();const made=[];
+  for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.t!=='roundabout'||seen.has(i))continue;const comp=[],q=[i];seen.add(i);
+    while(q.length){const t=q.pop();comp.push(t);for(const j of nbrs(t))if(!seen.has(j)&&grid[j]&&grid[j].t==='roundabout'){seen.add(j);q.push(j)}}
+    if(comp.length<2)continue;let x0=N,z0=N,x1=0,z1=0;for(const t of comp){const x=t%N,z=(t/N)|0;x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x);z1=Math.max(z1,z)}
+    const w=x1-x0+1,hh=z1-z0+1,S=RB_SHAPES.find(S=>S.w===w&&S.w===hh&&S.n===comp.length);if(!S)continue;const set=new Set(comp);let ok=true;
+    for(let z=0;z<w&&ok;z++)for(let x=0;x<w&&ok;x++){const t=idx(x0+x,z0+z),hole=S.hole.some(([a,b])=>a===x&&b===z);if(hole){if(set.has(t)||(grid[t]&&!DRIVE[grid[t].t]))ok=false}else if(!set.has(t))ok=false}
+    if(!ok)continue;let y=-1e9;for(const t of comp)y=Math.max(y,lvY(rh(t)));
+    const holeSet=new Set(S.hole.map(([a,b])=>idx(x0+a,z0+b)));const cl={holeSet,tiles:comp,name:S.name,rI:S.rI,rO:w/2,C:[(cx(idx(x0,z0))+cx(idx(x1,z1)))/2,(cz(idx(x0,z0))+cz(idx(x1,z1)))/2],y,key:x0+','+z0+','+w};for(const t of comp)rbCl.set(t,cl);made.push(cl)}
+  for(const m of rbVis){scene.remove(m);disposeTree(m)}rbVis=[];
+  for(const cl of made){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1]);
+    const is=new THREE.Mesh(new THREE.CircleGeometry(cl.rI,40).rotateX(-Math.PI/2),mat.parkG);is.position.y=0.07;is.receiveShadow=true;g.add(is);
+    const cu=new THREE.Mesh(new THREE.RingGeometry(cl.rI,cl.rI+0.05,48).rotateX(-Math.PI/2),mat.white);cu.position.y=0.072;g.add(cu);
+    const mid=(cl.rI+cl.rO)/2;const ln=new THREE.Mesh(new THREE.RingGeometry(mid-0.012,mid+0.012,64).rotateX(-Math.PI/2),mat.dash);ln.position.y=0.048;g.add(ln);
+    const nt=Math.round(cl.rI*4);for(let k=0;k<nt;k++){const a=k/nt*Math.PI*2,r=nt>1?cl.rI*0.55:0;parkTree(g,Math.cos(a)*r,Math.sin(a)*r,0.3+cl.rI*0.08);g.children[g.children.length-1].position.y=0.075}
+    scene.add(g);rbVis.push(g);if(![...old.values()].some(o=>o.key===cl.key&&o.name===cl.name))float(cl.tiles[0],cl.name+'!','neutral')}
+  const redo=new Set();for(const [t] of old)if(!rbCl.has(t))redo.add(t);for(const [t] of rbCl)if(!old.has(t))redo.add(t);for(const t of redo)if(grid[t])rebuildRoad(t)}
 function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){try{drawRailOver(i)}catch(e){}return}if(!c||!DRIVE[c.t])return;const g=c.group;
   /* 8.4.27: repair: a street on top that ran along its own tunnel turns across it */  if(c.t==='tunnel'&&c.ov){const ta=ovTopAxis(i),td=tunDir(i);const want=ta||((td==='x'||td==='z')&&c.ov===td?(td==='x'?'z':'x'):null);if(want&&want!==c.ov){c.ov=want;roadVer++;bfsCache.clear()}}
   while(g.children.length>1){const o=g.children[g.children.length-1];g.remove(o);if(o.userData.baked)o.geometry.dispose()}
@@ -4710,7 +4732,7 @@ function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){t
     else{for(const o of[-0.022,0.022]){const m=new THREE.Mesh(dx?G.c2:G.c2z,mat.dash);m.position.set(dx*0.25+(dx?0:o),y,dz*0.25+(dz?0:o));g.add(m)}
       for(const o of(et==='road2'?[-0.22,0.22]:[-0.155,0.155,-0.29,0.29])){const m=new THREE.Mesh(dx?G.laneX:G.laneZ,mat.dash);m.position.set(dx*0.3+(dx?0:o),y,dz*0.3+(dz?0:o));g.add(m)}}}
   if(STREET[c.t]||c.t==='roundabout')addSidewalks(g,x,z);
-  if(c.t==='roundabout'){g.add(new THREE.Mesh(G.curb,mat.white));const is=new THREE.Mesh(G.island,mat.parkG);is.receiveShadow=true;g.add(is);
+  if(c.t==='roundabout'&&!rbCl.has(i)){g.add(new THREE.Mesh(G.curb,mat.white));const is=new THREE.Mesh(G.island,mat.parkG);is.receiveShadow=true;g.add(is);
     const r=new THREE.Mesh(G.rring,mat.dash);r.position.y=0.047;g.add(r);parkTree(g,0,0,0.3);g.children[g.children.length-1].position.y=0.12}
   else if(n===0){const d=new THREE.Mesh(G.dot,hw?mat.yellow:mat.dash);d.position.y=y;g.add(d)}
   if(c.t==='highway')screenLook(g,conns);
@@ -4950,9 +4972,10 @@ function tileXZ(k,prev,next,oi,oo,u){const kx=cx(k),kz=cz(k);
   const din=prev>=0?[kx-cx(prev),kz-cz(prev)]:next>=0?[cx(next)-kx,cz(next)-kz]:[0,1],dout=next>=0?[cx(next)-kx,cz(next)-kz]:din;
   const E=[kx-din[0]*0.5-din[1]*oi,kz-din[1]*0.5+din[0]*oi],X=[kx+dout[0]*0.5-dout[1]*oo,kz+dout[1]*0.5+dout[0]*oo];
   const cr=din[0]*dout[1]-din[1]*dout[0],dot=din[0]*dout[0]+din[1]*dout[1];
-  if(grid[k]&&grid[k].t==='roundabout'&&prev>=0&&next>=0){const pin=Math.atan2(-(E[1]-kz),E[0]-kx),pout=Math.atan2(-(X[1]-kz),X[0]-kx);let D=pout-pin;while(D<=0.05)D+=Math.PI*2;
-    const ri=Math.hypot(E[0]-kx,E[1]-kz),ro=Math.hypot(X[0]-kx,X[1]-kz),RM=0.35,r=u<0.2?ri+(RM-ri)*(u/0.2):u>0.8?RM+(ro-RM)*((u-0.8)/0.2):RM,ph=pin+D*u;
-    return[kx+r*Math.cos(ph),kz-r*Math.sin(ph)]}
+  if(grid[k]&&grid[k].t==='roundabout'&&prev>=0&&next>=0){const cl=rbCl.get(k),ox=cl?cl.C[0]:kx,oz=cl?cl.C[1]:kz;const pin=Math.atan2(-(E[1]-oz),E[0]-ox),pout=Math.atan2(-(X[1]-oz),X[0]-ox);let D=pout-pin;
+    if(cl){while(D>Math.PI)D-=Math.PI*2;while(D<-Math.PI)D+=Math.PI*2}else while(D<=0.05)D+=Math.PI*2;
+    const ri=Math.hypot(E[0]-ox,E[1]-oz),ro=Math.hypot(X[0]-ox,X[1]-oz),RM=cl?(cl.rI+cl.rO)/2:0.35,r=u<0.2?ri+(RM-ri)*(u/0.2):u>0.8?RM+(ro-RM)*((u-0.8)/0.2):RM,ph=pin+D*u;
+    return[ox+r*Math.cos(ph),oz-r*Math.sin(ph)]}
   if(Math.abs(cr)<1e-6&&dot>0)return[E[0]+(X[0]-E[0])*u,E[1]+(X[1]-E[1])*u];
   let C;if(Math.abs(cr)<1e-6)C=[kx+din[0]*0.32,kz+din[1]*0.32];
   else{const s2=((X[0]-E[0])*dout[1]-(X[1]-E[1])*dout[0])/cr;C=[E[0]+din[0]*s2,E[1]+din[1]*s2]}
@@ -6032,6 +6055,8 @@ function onFoot(h){const c=grid[h];if(!c||!c.pp||!c.pp.length)return false;const
 function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const foot=onFoot(h);
   {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t));if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
     if(ej>=0&&b.dist[ej]>=0){q.sh=gameT+720;cur.trips++;goTrip('commuter',b,{i:q.j,e:ej,d:b.dist[ej]},{home:h,dest:q.j,tier:H.happy??3,wk:EFF[q.ed||0]});return}}}
+  /* 8.4.60: now and then residents go for a walk to a park, square or playground nearby */
+  if(Math.random()<0.1){const l=candidates(b,PARK_T).filter(o=>{const g=grid[o.i];return g&&!g.off&&o.d<=WALK_FAR});const t=pickWeighted(l);if(t){cur.trips++;cur.parkV=(cur.parkV||0)+1;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}}
   if(Math.random()<0.15){const l=candidates(b,SERVICES).filter(o=>entR(grid[o.i])>0);const t=pickWeighted(l);if(t){cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}}
   const low=stored()<matCap()*0.35;let types;const r=Math.random();
   const SH=['shop','shop1','bakery','supermarket','gallery','restaurant'];if((counts.factory+counts.smallfac+counts.factoryB+counts.mine+counts.mineB+FARM_T.reduce((a,t)=>a+(counts[t]||0),0))&&(low||!(counts.shop||counts.gallery||counts.supermarket)))types=r<0.75?WORK_T:SH;else types=r<0.6?SH:WORK_T;
@@ -8024,7 +8049,17 @@ function floodRisk(){const out=new Uint8Array(N*N),comp=new Uint8Array(N*N),wet=
     let L=0,edge=false;for(const i of q){const x=i%N,z=(i/N)|0;if(x===0||z===0||x===N-1||z===N-1)edge=true;L=Math.max(L,water[i]?wlv[i]:fld[i]-1)}
     if(edge||mapType==='carib')continue;const LL=Math.min(H_MAX,L+2),seen=new Set(),Q=q.slice();for(let h=0;h<Q.length;h++)for(const j of nbrs(Q[h]))if(!wet(j)&&!seen.has(j)&&hgt[j]<=LL){seen.add(j);out[j]=1;Q.push(j)}}
   return out}
-function drawOvl(){if(ovlMode==='none'){ovlMesh.count=0;return}let n=0;const col=new THREE.Color();let cov=null;if(ovlMode==='flood')cov=floodRisk();
+/* 8.4.60: while a range overlay is on, the buildings that give that range get a bright footprint and a marker above them */
+const ovlSrcPlate=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.98,0.98).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.8,depthWrite:false}),2048),
+  ovlSrcPin=new THREE.InstancedMesh(new THREE.ConeGeometry(0.2,0.42,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:'#ffffff'}),512),_osBox=new THREE.Box3();
+ovlSrcPlate.count=ovlSrcPin.count=0;ovlSrcPlate.renderOrder=4;ovlSrcPin.renderOrder=5;ovlSrcPlate.frustumCulled=ovlSrcPin.frustumCulled=false;scene.add(ovlSrcPlate);scene.add(ovlSrcPin);
+const OVL_SRC={police:c=>isPolice(c.t),fire:c=>isFireSt(c.t),med:c=>!!MED[c.t],edu:c=>!!EDU[c.t],pol:c=>polR(c)>0,noise:c=>noisy(c),park:c=>!!(DEF[c.t]&&DEF[c.t].r&&TRASH[c.t]),ent:c=>entR(c)>0,shop:c=>SHOPS_R.has(c.t)};
+function drawOvlSrc(){const f=OVL_SRC[ovlMode];let np=0,nk=0;if(f){const col=new THREE.Color(OVL[ovlMode].c[OVL[ovlMode].c.length-1]);
+  for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.t==='part'||c.ruin)continue;let ok=false;try{ok=f(c)}catch(e){}if(!ok)continue;const ts=tilesOf(i);let sx=0,sz=0,sy=0;
+    for(const t of ts){if(np>=2048)break;dObj.position.set(cx(t),surfY(t)+0.08,cz(t));dObj.rotation.set(0,0,0);dObj.scale.setScalar(1);dObj.updateMatrix();ovlSrcPlate.setMatrixAt(np,dObj.matrix);ovlSrcPlate.setColorAt(np,col);np++;sx+=cx(t);sz+=cz(t)}
+    if(nk<512){let top=surfY(i)+0.6;try{if(c.group){_osBox.setFromObject(c.group);if(isFinite(_osBox.max.y))top=_osBox.max.y}}catch(e){}dObj.position.set(sx/ts.length,top+0.35+Math.sin(time*3+i)*0.05,sz/ts.length);dObj.rotation.set(0,time*1.5,0);dObj.updateMatrix();ovlSrcPin.setMatrixAt(nk,dObj.matrix);ovlSrcPin.setColorAt(nk,col);nk++}}}
+  ovlSrcPlate.count=np;ovlSrcPin.count=nk;for(const m of[ovlSrcPlate,ovlSrcPin]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+function drawOvl(){drawOvlSrc();if(ovlMode==='none'){ovlMesh.count=0;return}let n=0;const col=new THREE.Color();let cov=null;if(ovlMode==='flood')cov=floodRisk();
   if(ovlMode==='police'||ovlMode==='fire'){cov=new Uint8Array(N*N);for(const st of ovlMode==='fire'?fireStations():stations()){const r=ovlMode==='fire'?fireRad(grid[st]):polRad(grid[st]),R=reachOf(st,r);for(let j=0;j<N*N;j++)if(R[j])cov[j]=1}}
   for(let i=0;i<N*N;i++){const v=cov?cov[i]:ovlVal(i);if(!v||water[i])continue;dObj.position.set(cx(i),(fld[i]?lvY(fld[i]-1):surfY(i))+0.075,cz(i));dObj.rotation.set(0,0,0);dObj.scale.setScalar(1);dObj.updateMatrix();ovlMesh.setMatrixAt(n,dObj.matrix);
     const cs=OVL[ovlMode].c;col.set(cs[Math.min(cs.length,v)-1]);ovlMesh.setColorAt(n,col);n++}
@@ -8551,7 +8586,7 @@ function frame(now){requestAnimationFrame(frame);const pf0=performance.now();
   wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);slTick(rdt);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}if(gameT-needSnapT>=30||gameT<needSnapT)updNeedSnap();/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
   for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
     if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
-  if(landDirty)buildLand();terrainTick(dt);
+  if(landDirty)buildLand();terrainTick(dt);if(rbVer!==roadVer){rbVer=roadVer;try{rbSync()}catch(e){console.warn('rb',e)}}
   buildOcc();for(const c of cars)if(!c.dead){updateCar(c,dt);liftY(c.mesh)}
   if(cars.some(c=>c.dead))cars=cars.filter(c=>!c.dead);
   constructTick(paused&&!titleOpen?rdt:dt);shipTick(dt);policeTick(dt,night);svcTick(dt);fireTick(dt);try{volcTick(dt)}catch(e){console.warn(e)}heliTick(dt);transportTick(dt);transitTick(dt);riverTick(dt);tutTick(Math.max(dt,0.016));ovlTick(Math.max(dt,0.016));
@@ -10966,6 +11001,11 @@ const LT_TR=[
 ["Ustawienia wstępne", "Preset", "Voreinstellung", "Préréglage"],
 ["Niska jest najszybsza, Ultra+ najładniejsza", "Low is the fastest, Ultra+ the prettiest", "Niedrig ist am schnellsten, Ultra+ am schönsten", "Basse est la plus rapide, Ultra+ la plus belle"],
 ["Ultra+", "Ultra+", "Ultra+", "Ultra+"],
+["Małe rondo", "Small roundabout", "Kleiner Kreisverkehr", "Petit rond-point"],
+["Rondo!", "Roundabout!", "Kreisverkehr!", "Rond-point !"],
+["Duże rondo!", "Large roundabout!", "Großer Kreisverkehr!", "Grand rond-point !"],
+["Ogromne rondo!", "Huge roundabout!", "Riesiger Kreisverkehr!", "Immense rond-point !"],
+["Gargantuiczne rondo!", "Gargantuan roundabout!", "Gigantischer Kreisverkehr!", "Rond-point gargantuesque !"],
 ["Rodzaj sklepu", "Shop type", "Ladentyp", "Type de magasin"],
 ["Linia {} · {}", "Line {} · {}", "Linie {} · {}", "Ligne {} · {}"],
 ["pusta", "empty", "leer", "vide"],

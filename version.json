@@ -1,1 +1,1 @@
-{"v": "8.4.59", "notes": "Wydajność: każdy pojazd i pieszy rysowany jest jako jedna siatka zamiast kilkunastu części (3–6× mniej wywołań rysowania)"}
+{"v": "8.4.60", "notes": "Nakładki zasięgu zaznaczają budynki, które ten zasięg dają; mieszkańcy chodzą na spacery do parków; ronda łączą się w większe: Rondo 2×2, Duże rondo 3×3, Ogromne rondo 4×4, Gargantuiczne rondo"}
