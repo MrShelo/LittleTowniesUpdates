@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.64';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.65';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4698,7 +4698,8 @@ function screenLook(g,conns){const has=(dx,dz)=>conns.some(([a,b])=>a===dx&&b===
   const ax=conns.some(c=>c[0]),az=conns.some(c=>c[1]);for(const[dx,dz]of DIRS){if(has(dx,dz)||(dx&&ax&&!az)||(dz&&az&&!ax))continue;const X=!dx;const p=applyOvr('obj:screen',screenPanel());if(X)p.position.set(0,0,dz*P);else{p.rotation.y=Math.PI/2;p.position.set(dx*P,0,0)}g.add(p)}}
 /* 8.4.60: roundabouts placed next to each other in a set shape merge into one bigger roundabout:
    2×2 = Rondo, a 3×3 ring = Duże rondo, a 4×4 ring = Ogromne rondo, the 16-tile cross ring = Gargantuiczne rondo. One island in the middle, cars circle the whole ring; roads may join any outer tile. */
-const RB_SHAPES=[{w:2,n:4,name:'Rondo',rI:0.42,hole:[]},{w:3,n:8,name:'Duże rondo',rI:0.8,hole:[[1,1]]},{w:4,n:12,name:'Ogromne rondo',rI:1.42,hole:[[1,1],[2,1],[1,2],[2,2]]},
+/* 8.4.65: the ring stops 0.16 short of the outer edge, so a strip of pavement runs all the way round and walkers never step onto the ring */
+const RB_SHAPES=[{w:2,n:4,name:'Rondo',rI:0.42,rO:0.84,hole:[]},{w:3,n:8,name:'Duże rondo',rI:0.8,rO:1.34,hole:[[1,1]]},{w:4,n:12,name:'Ogromne rondo',rI:1.42,rO:1.84,hole:[[1,1],[2,1],[1,2],[2,2]]},
   {w:5,n:16,name:'Gargantuiczne rondo',rI:1.62,rO:2.2,hole:[[0,0],[4,0],[0,4],[4,4],[2,1],[1,2],[2,2],[3,2],[2,3]]}];
 let rbCl=new Map(),rbVer=-1,rbVis=[];
 /* 8.4.61: the look of a merged roundabout: pavement on its tiles, a round asphalt ring with entry lanes and zebra crossings where streets join,
@@ -5031,11 +5032,11 @@ function placeWalker(c){const p=c.path,n=p.length,a=p[Math.min(c.seg,n-1)],b=p[M
     if(K>=0&&Math.abs(dO[0]*dN[0]+dO[1]*dN[1])<0.5){const nO=[-dO[1],dO[0]],nN=[-dN[1],dN[0]],tc=(nN[0]*dO[0]+nN[1]*dO[1])*S,tc2=(nO[0]*dN[0]+nO[1]*dN[1])*S,L1=0.5+tc,L2=0.5-tc2,sp=(tau+0.5)*(L1+L2);c.cornK=L1+L2;
       if(sp<L1){X=cx(K)+dO[0]*(sp-0.5)+nO[0]*S;Z=cz(K)+dO[1]*(sp-0.5)+nO[1]*S}else{const t=tc2+(sp-L1);X=cx(K)+dN[0]*t+nN[0]*S;Z=cz(K)+dN[1]*t+nN[1]*S}}}
   const onSide=Math.max(0,Math.min(1,(Math.abs(sd)-0.82)/0.14));
-  {const ca=rbCl.get(a),cb=rbCl.get(b),cl=ca||cb;if(cl&&mv){const rP=cl.rO+0.16,lim=cl.w/2-0.06,ang=t=>Math.atan2(-(cz(t)-cl.C[1]),cx(t)-cl.C[0]),at=ph=>{let px=Math.cos(ph)*rP,pz=-Math.sin(ph)*rP;const m=Math.max(Math.abs(px),Math.abs(pz))/lim;if(m>1){px/=m;pz/=m}return[cl.C[0]+px,cl.C[1]+pz]};
+  {const ca=rbCl.get(a),cb=rbCl.get(b),cl=ca||cb;if(cl&&mv){const rP=cl.rO+0.16,lim=cl.w/2-0.07,ang=t=>Math.atan2(-(cz(t)-cl.C[1]),cx(t)-cl.C[0]),at=ph=>{let px=Math.cos(ph)*rP,pz=-Math.sin(ph)*rP;const m=Math.max(Math.abs(px),Math.abs(pz))/lim;if(m>1){px/=m;pz/=m}return[cl.C[0]+px,cl.C[1]+pz]};
     /* 8.4.63: the walker's pace comes from the real length of its way round the roundabout, so it no longer speeds up there */
     const S0=SIDE*sd,st=ff=>[cx(a)+dx*ff-dz/L*S0,cz(a)+dz*ff+dx/L*S0];let wp;
     if(ca&&cb===ca){const a0=ang(a);let d=ang(b)-a0;while(d<-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;wp=ff=>at(a0+d*ff)}else{const q=at(ang(ca?a:b));wp=ff=>{const[sx,sz]=st(ff),w=ca?Math.min(1,ff/0.6):Math.max(0,(ff-0.4)/0.6);return ca?[q[0]+(sx-q[0])*w,q[1]+(sz-q[1])*w]:[sx+(q[0]-sx)*w,sz+(q[1]-sz)*w]}}
-    const P=wp(f);{const key=a*7919+b*3+(sd>0?1:2);if(c.rbWK!==key){let Ln=0,o=wp(0);for(let s2=1;s2<=12;s2++){const q2=wp(s2/12);Ln+=Math.hypot(q2[0]-o[0],q2[1]-o[1]);o=q2}c.rbWK=key;c.rbWL=Math.max(0.2,Ln)}c.cornK=c.rbWL/tileLen(c,carTile(c))}
+    const P=wp(f);{const ox=P[0]-cl.C[0],oz=P[1]-cl.C[1],r=Math.hypot(ox,oz),rm=cl.rO+0.1;if(r<rm&&r>1e-6&&Math.max(Math.abs(ox),Math.abs(oz))<cl.w/2){P[0]=cl.C[0]+ox/r*rm;P[1]=cl.C[1]+oz/r*rm}}{const key=a*7919+b*3+(sd>0?1:2);if(c.rbWK!==key){let Ln=0,o=wp(0);for(let s2=1;s2<=12;s2++){const q2=wp(s2/12);Ln+=Math.hypot(q2[0]-o[0],q2[1]-o[1]);o=q2}c.rbWK=key;c.rbWL=Math.max(0.2,Ln)}c.cornK=c.rbWL/tileLen(c,carTile(c))}
     c.mesh.position.set(P[0],0.04+WALK_H,P[1])}else c.mesh.position.set(X,0.04+WALK_H*onSide,Z)}{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
 function placeCar(c){if(c.walk)return placeWalker(c);const p=c.path;
   if(p.length<2){c.mesh.position.set(cx(p[0]),0.04,cz(p[0]));return}
