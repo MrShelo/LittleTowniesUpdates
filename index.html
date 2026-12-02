@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.56';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.57';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5135,6 +5135,8 @@ function makePin(i,big){const gp=grid[i]?grid[i].group.position:{x:cx(i),z:cz(i)
   document.getElementById('floats').appendChild(el);return{el,x:gp.x,z:gp.z,y:big?1.9:1.4,remove(){el.remove()}}}
 function placeCrimeChips(w,h,top,bottom){for(const cr of[...crimes,...fires]){const p=cr.pin;if(!p||!p.el)continue;v3.set(p.x,p.y,p.z).project(camera);const sx=(v3.x*0.5+0.5)*w,sy=(-v3.y*0.5+0.5)*h;
   const ok=isFinite(sx)&&isFinite(sy)&&v3.z<1&&sx>14&&sx<w-14&&sy>top-10&&sy<bottom;p.el.style.visibility=ok?'visible':'hidden';if(ok)p.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`}}
+/* 8.4.57: 60% fewer crimes and bank robberies */
+const CRIME_K=0.4;
 function newCrime(i,heist){const e=entryOf(i);if(e<0)return;const cr={id:++crimeSeq,i,e,heist,need:heist?3:1,arr:0,sent:0,t:(heist?40:28)*(LAW('pl_cam')?1.5:1),loss:heist?Math.round(rnd(250,1250)*(grid[i]&&grid[i].t==='bankG'?3:1)):Math.round(rnd(25,75)),pin:makePin(i,heist)};crimes.push(cr);
   float(i,heist?'NAPAD NA BANK!':'przestępstwo!','warn');if(heist){cur.heists++;setHint('<b>Napad na bank!</b> Policja ma niewiele czasu: potrzeba 3 radiowozów.',true,true);hintEl.hidden=false}dispatch(cr)}
 function dispatch(cr){const sts=stations().filter(st=>stCover(st,cr.i));if(!sts.length)return;const b=bfs(cr.e),opts=[];
@@ -5960,8 +5962,8 @@ function deliverInmates(c){const pr=grid[c.dest];if(pr&&isPrisonT(pr.t)){pr.inbo
 function policeTick(dt,night){if(!dt)return;polFlash+=dt;jailTick(dt);
   for(const st of stations()){const g=grid[st];const pc=polCars(st).filter(c=>c.role==='patrol').length;if(pc<POL[g.t].patrol+(LAW('pl_fast')?1:0)&&cars.length<MAX_CARS&&(g.spawnT=(g.spawnT||0)-dt)<=0){g.spawnT=1.5;spawnPatrol(st,'patrol')}}
   for(const c of cars)if(!c.dead&&c.kind==='police'&&c.mesh.userData.bar){const on=!!c.task,f=Math.floor(polFlash*6)%2;const[r,b]=c.mesh.userData.bar;r.visible=!on||f===0;b.visible=!on||f===1}
-  if(crimeRate(night)&&!firstDay()&&hazOn('pol')){crimeT-=dt;if(crimeT<=0){crimeT=60/crimeRate(night)*rnd(0.6,1.4);const pool=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&(HLV[c.t]||isShop(c.t)||((isWH(c.t)||isWork(c.t))&&Math.random()<0.5))&&!c.off&&entryOf(i)>=0)pool.push(i)}if(pool.length){const ci=pool[(Math.random()*pool.length)|0];if(!policed(ci)||Math.random()<0.5)newCrime(ci,false)}}}
-  if(counts.bank+counts.bankG&&!firstDay()&&hazOn('pol')){heistT-=dt;if(heistT<=0){heistT=rnd(150,330);if(Math.random()<Math.min(0.85,0.3*(counts.bank+counts.bankG))*0.5){const bs=[];for(let i=0;i<N*N;i++)if(grid[i]&&(grid[i].t==='bank'||grid[i].t==='bankG')&&entryOf(i)>=0)bs.push(i);if(bs.length){const bi=bs[(Math.random()*bs.length)|0];if(!policed(bi)||Math.random()<0.5)newCrime(bi,true)}}}}
+  if(crimeRate(night)&&!firstDay()&&hazOn('pol')){crimeT-=dt;if(crimeT<=0){crimeT=60/(crimeRate(night)*CRIME_K)*rnd(0.6,1.4);const pool=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&(HLV[c.t]||isShop(c.t)||((isWH(c.t)||isWork(c.t))&&Math.random()<0.5))&&!c.off&&entryOf(i)>=0)pool.push(i)}if(pool.length){const ci=pool[(Math.random()*pool.length)|0];if(!policed(ci)||Math.random()<0.5)newCrime(ci,false)}}}
+  if(counts.bank+counts.bankG&&!firstDay()&&hazOn('pol')){heistT-=dt;if(heistT<=0){heistT=rnd(150,330);if(Math.random()<Math.min(0.85,0.3*(counts.bank+counts.bankG))*0.5*CRIME_K){const bs=[];for(let i=0;i<N*N;i++)if(grid[i]&&(grid[i].t==='bank'||grid[i].t==='bankG')&&entryOf(i)>=0)bs.push(i);if(bs.length){const bi=bs[(Math.random()*bs.length)|0];if(!policed(bi)||Math.random()<0.5)newCrime(bi,true)}}}}
   for(const cr of [...crimes]){cr.t-=dt;cr.pin.el.classList.toggle('blink',Math.floor(polFlash*3)%2===0);if(cr.sent<cr.need&&Math.random()<dt)dispatch(cr);if(cr.t<=0)endCrime(cr,false)}}
 function visitorRate(){return visitorRate0()*tourMul()*(LAW('tr_promo')?1.25:1)*(LAW('tr_week')?1.2:1)}
 /* 8.1: a won match at the stadium draws more tourists for a day */
