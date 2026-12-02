@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.71';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.72';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3219,27 +3219,30 @@ function optimizeModel(g){if(!g||g.userData.opt)return;g.userData.opt=true;try{
   window.__shForce=true}catch(e){console.warn('opt',e)}}
 /* 8.4.21: road batching – every 12×12 block of road tiles is drawn as a few merged meshes (one per material);
    the original tile meshes stay for the game logic but move to a hidden layer. A block is rebuilt only when one of its tiles changes. */
-const RB_UDOK=new Set(['baked','ovrAdd','noShade']),RB_CH=12,RB_L=7,rbChunks=new Map(),_rbM=new THREE.Matrix4();let rbAcc=0;
+let rbVer2=-1;const RB_UDOK=new Set(['baked','ovrAdd','noShade']),RB_CH=12,RB_L=7,rbChunks=new Map(),_rbM=new THREE.Matrix4();let rbAcc=0;
 function rbObj(c){return c.rbM?c.model:c.group}
-function rbSigOf(i,c){let h=i|0;const g=rbObj(c);if(!g)return h;g.traverse(o=>{if(!o.isMesh)return;let v=o.visible;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible)v=false;const e=o.matrixWorld.elements;
+function rbSigOf(i,c){let h=i|0;const g=rbObj(c);if(!g)return h;g.traverse(o=>{if(!o.isMesh)return;let v=o.visible||o.userData.rbHid;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible&&!p.userData.rbHid)v=false;const e=o.matrixWorld.elements;
   h=(Math.imul(h,31)+(v?7:3)+(o.geometry.id*13|0)+(o.material.id*17|0)+Math.round(e[12]*97+e[13]*89+e[14]*83+e[0]*41+e[2]*43+e[5]*47))|0});return h}
-function rbTick(dt){if(window.__noRB)return;rbAcc+=dt;if(rbAcc<0.4)return;rbAcc=0;const sig=new Map(),cells=new Map();
+/* 8.4.72: the blocks are re-checked at once after a map change, otherwise every 1.2 s (was every 0.4 s) */
+let rbGV=-1;function rbTick(dt){if(window.__noRB)return;rbAcc+=dt;if(rbAcc<(rbGV!==gridVerN||rbVer2!==roadVer?0.4:1.2))return;rbAcc=0;rbGV=gridVerN;rbVer2=roadVer;const sig=new Map(),cells=new Map();
   const busy=new Set(constructs.map(C=>C.m));for(const p of popping)busy.add(p.g);
   for(let i=0;i<N*N;i++){const c=grid[i];if(!c)continue;const road=DRIVE[c.t]&&c.group&&c.t!=='tunnel'&&c.t!=='bridge';let bld=false;
     if(!road&&c.model&&c.t!=='part'&&!DRIVE[c.t]&&!OPT_SKIP.has(c.t)&&c.model.userData.opt&&!busy.has(c.model)){if(c.model.userData.rbOk==null){let ok=optRefs(c.model).size===0;const lods=new Set();for(const L of LODS)lods.add(L.m);c.model.traverse(o=>{if(o===c.model)return;if(o.userData&&Object.keys(o.userData).some(k=>!RB_UDOK.has(k)))ok=false;if(ANIMS.has(o)||FXS.has(o)||DAYVIS.has(o)||lods.has(o))ok=false});c.model.userData.rbOk=ok}bld=c.model.userData.rbOk}
-    if(c.rbM&&!bld&&c.model){c.model.traverse(o=>{if(o.isMesh)o.layers.set(0)});c.rbM=false}
+    if(c.rbM&&!bld&&c.model){rbShow(c.model);c.model.traverse(o=>{if(o.isMesh)o.layers.set(0)});c.rbM=false}
     if(!road&&!bld)continue;c.rbM=bld;const k=((((i%N)/RB_CH)|0)*1000+(((i/N)|0)/RB_CH|0));sig.set(k,(Math.imul(sig.get(k)||17,33)+rbSigOf(i,c))|0);let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(c)}
   for(const[k,ch]of rbChunks)if(!sig.has(k)){rbDrop(ch);rbChunks.delete(k)}
   for(const[k,sg]of sig){const ch=rbChunks.get(k);if(ch&&ch.sig===sg)continue;if(ch)rbDrop(ch);rbChunks.set(k,rbBuild(cells.get(k),sg))}}
-function rbDrop(ch){for(const m of ch.meshes){scene.remove(m);m.geometry.dispose()}}
-function rbBuild(list,sg){const groups=new Map();
-  for(const c of list){const g0=rbObj(c);g0.updateMatrixWorld(true);g0.traverse(o=>{if(!o.isMesh)return;o.layers.set(RB_L);if(o.isInstancedMesh||Array.isArray(o.material)||!o.geometry.attributes.position){o.layers.set(0);return}
-    let v=o.visible;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible)v=false;if(!v)return;const at=Object.keys(o.geometry.attributes).sort().join(','),key=o.material.id+'|'+at+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+o.renderOrder;
-    let G=groups.get(key);if(!G)groups.set(key,G={mat:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder,list:[]});G.list.push(o)})}
+function rbDrop(ch){for(const m of ch.meshes){scene.remove(m);m.geometry.dispose()}for(const g of ch.roots||[])rbShow(g)}
+/* 8.4.72: a tile whose every part went into the block's merged meshes is hidden as a whole: the renderer skips it without walking through its parts */
+function rbShow(g){if(g&&g.userData.rbHid){g.userData.rbHid=false;g.visible=true}}
+function rbBuild(list,sg){const groups=new Map(),roots=[];
+  for(const c of list){const g0=rbObj(c);let all=true;g0.updateMatrixWorld(true);g0.traverse(o=>{if(o!==g0&&(o.isSprite||o.isLine||o.isPoints||o.isLight||o.isCamera))all=false;if(!o.isMesh)return;o.layers.set(RB_L);if(o.isInstancedMesh||Array.isArray(o.material)||!o.geometry.attributes.position){o.layers.set(0);all=false;return}
+    let v=o.visible||o.userData.rbHid;for(let p=o.parent;v&&p;p=p.parent)if(!p.visible&&!p.userData.rbHid)v=false;if(!v)return;const at=Object.keys(o.geometry.attributes).sort().join(','),key=o.material.id+'|'+at+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+o.renderOrder;
+    let G=groups.get(key);if(!G)groups.set(key,G={mat:o.material,cs:o.castShadow,rs:o.receiveShadow,ro:o.renderOrder,list:[]});G.list.push(o)});if(all&&g0.parent&&(g0.visible||g0.userData.rbHid)){g0.userData.rbHid=true;g0.visible=false;roots.push(g0)}}
   const meshes=[];for(const G of groups.values()){const parts=G.list.map(o=>{const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();ge.applyMatrix4(o.matrixWorld);return ge}),out=new THREE.BufferGeometry();
     for(const nm of Object.keys(parts[0].attributes)){const A0=parts[0].attributes[nm],isz=A0.itemSize;let n=0;for(const q of parts)n+=q.attributes[nm].count;const arr=new Float32Array(n*isz);let off=0;for(const q of parts){const A=q.attributes[nm];arr.set(A.array.subarray(0,A.count*isz),off);off+=A.count*isz}out.setAttribute(nm,new THREE.BufferAttribute(arr,isz,A0.normalized))}
     for(const q of parts)q.dispose();out.computeBoundingSphere();const m=new THREE.Mesh(out,G.mat);m.castShadow=G.cs;m.receiveShadow=G.rs;m.renderOrder=G.ro;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);meshes.push(m)}
-  window.__shForce=true;return{sig:sg,meshes}}
+  window.__shForce=true;return{sig:sg,meshes,roots}}
 let optI=0;function optTick(){if(window.__noOpt)return;let n=0;const busy=new Set(constructs.map(C=>C.m));for(let k=0;k<400&&n<12;k++){optI=(optI+1)%(N*N);const c=grid[optI];if(!c||!c.model||c.model.userData.opt||DRIVE[c.t]||OPT_SKIP.has(c.t)||busy.has(c.model))continue;optimizeModel(c.model);n++}}
 function lodTick(dt){try{rbTick(dt)}catch(e){console.warn('rb',e);window.__noRB=true}lodAcc+=dt;if(lodAcc<0.25)return;lodAcc=0;try{optTick()}catch(e){}try{natLodTick()}catch(e){}if(!LODS.size)return;const cp=camera.position;
   for(const e of LODS){const{m,g}=e;if(!m.parent||!g.parent){if(!g.parent)LODS.delete(e);continue}g.getWorldPosition(_lp);const far=_lp.distanceTo(cp)>(g.userData.lodD||40),hide=m.userData.lh===2?!far:far;
@@ -4621,7 +4624,11 @@ function rbWalkFix(c){const r=c.path;c.rbP=r;if(!rbCl.size||!r||r.length<2)retur
     else{const fw=((b-a)%n+n)%n,bw=((a-b)%n+n)%n,st=bw<fw?-1:1;const s0=o.length;let q=a;o.push(R0[q]);let g2=0;while(q!==b&&g2++<n){q=((q+st)%n+n)%n;o.push(R0[q])}for(let x=k;x<=e;x++)map[x]=x===e?o.length-1:s0+Math.min(x-k,o.length-1-s0)}k=e+1}
   if(o.length===r.length&&o.every((t,i)=>t===r[i]))return;const mp=i=>i<0?i:map[Math.min(i,map.length-1)]+(i>=map.length?i-map.length+1:0);c.seg=mp(c.seg);if(c.flip>=0)c.flip=mp(c.flip);c.path=o;c.rbP=o}
 function pathTo(b,e){const NN=N*N,r=[];let n=e;if(b.d2&&ovA(e)&&b.d2[NN+e]>=0&&(b.d2[e]<0||b.d2[NN+e]<b.d2[e]))n=NN+e;while(n!==-1){r.push(n>=NN?n-NN:n);n=b.prev[n]}return rbFix(r.reverse())}
-function candidates(b,types){const out=[];for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off||!types.includes(c.t))continue;if(isFarm(c.t)&&!(c.cl&&c.cl.hub===i))continue;const e=entryOf(i);if(e<0||b.dist[e]<0)continue;out.push({i,e,d:b.dist[e],m:(c.t==='gallery'?(2+c.stores.length*0.5)*(c.up?1.3:1):c.t==='supermarket'?2.5:c.t==='shop'?0.6:c.t==='bakery'?0.8:c.t==='restaurant'?(c.up?0.5:0.35):c.t==='factoryB'?2:c.t==='mineB'?2:1)*(c.crowd?0.3:1)*((c.crowdLong||0)>20?0.4:1)})}return out}
+/* 8.4.72: a list of tiles by building type, rebuilt after the map changes (and at least every second), so a trip no longer scans the whole map */
+let TIDX=new Map(),tidxV=-1,tidxT=0,HIDX=[];
+function tidx(){const now=performance.now();if(tidxV===gridVerN&&now-tidxT<1000)return TIDX;tidxV=gridVerN;tidxT=now;const M=new Map(),H=[];
+  for(let i=0;i<N*N;i++){const c=grid[i];if(!c)continue;let L=M.get(c.t);if(!L)M.set(c.t,L=[]);L.push(i);if(HOUSING[c.t])H.push(i)}TIDX=M;HIDX=H;return M}
+function candidates(b,types){const out=[],TI=tidx();for(const ty of types){const L=TI.get(ty);if(!L)continue;for(const i of L){const c=grid[i];if(!c||c.off||c.t!==ty)continue;if(isFarm(c.t)&&!(c.cl&&c.cl.hub===i))continue;const e=entryOf(i);if(e<0||b.dist[e]<0)continue;out.push({i,e,d:b.dist[e],m:(c.t==='gallery'?(2+c.stores.length*0.5)*(c.up?1.3:1):c.t==='supermarket'?2.5:c.t==='shop'?0.6:c.t==='bakery'?0.8:c.t==='restaurant'?(c.up?0.5:0.35):c.t==='factoryB'?2:c.t==='mineB'?2:1)*(c.crowd?0.3:1)*((c.crowdLong||0)>20?0.4:1)})}}return out}
 function pickWeighted(list){if(!list.length)return null;let tot=0;for(const o of list){o.w=(o.m||1)/(o.d+2);tot+=o.w}let r=Math.random()*tot;for(const o of list){r-=o.w;if(r<=0)return o}return list[list.length-1]}
 
 /* ---------- long bridges ----------
@@ -4860,7 +4867,7 @@ function addCell(i,t,anim=true,second=-1){whDirty=true;gridVerN++;if(FLOW_T[t])f
 }
 setTimeout(()=>{try{const wrap=f=>function(){window.__loading=true;try{return f.apply(this,arguments)}finally{window.__loading=false;try{cur.movedOut=0}catch(e){}}};loadKey=wrap(loadKey);newCity=wrap(newCity)}catch(e){}},0);
 function movOut(n){if(n>0&&!window.__loading)cur.movedOut=(cur.movedOut||0)+n}
-function removeCell(i){let c=grid[i];if(!c)return;if(c.pp&&c.pp.length&&!c.aband)movOut(c.pp.length);if(railOvG.has(i)){scene.remove(railOvG.get(i));railOvG.delete(i)}if(DRIVE[c.t])for(const j of nbrs(i)){const g=grid[j];if(g&&g.nb)g.nb&=~nbBit(j,i)}gridVerN++;if(FLOW_T[c.t])flowDirtyW=true;if(c.t==='hydro')setTimeout(()=>{for(const j of nbrs(i))if(grid[j]&&grid[j].t==='hydro')refreshBuilding(j)},0);if(c.t==='part'){i=c.main;c=grid[i];if(!c||c.t==='part'){grid[i]=null;return}}whDirty=true;const stLeft=isWH(c.t)&&!whKeep&&c.st?c.st:null;scene.remove(c.group);if(c.model){factories.delete(c.model);if(c.model.userData.rotor)winds.delete(c.model.userData.rotor)}if(c.bolt)bolts.delete(c.bolt);
+function removeCell(i){let c=grid[i];if(!c)return;gridVerN++;if(c.pp&&c.pp.length&&!c.aband)movOut(c.pp.length);if(railOvG.has(i)){scene.remove(railOvG.get(i));railOvG.delete(i)}if(DRIVE[c.t])for(const j of nbrs(i)){const g=grid[j];if(g&&g.nb)g.nb&=~nbBit(j,i)}gridVerN++;if(FLOW_T[c.t])flowDirtyW=true;if(c.t==='hydro')setTimeout(()=>{for(const j of nbrs(i))if(grid[j]&&grid[j].t==='hydro')refreshBuilding(j)},0);if(c.t==='part'){i=c.main;c=grid[i];if(!c||c.t==='part'){grid[i]=null;return}}whDirty=true;const stLeft=isWH(c.t)&&!whKeep&&c.st?c.st:null;scene.remove(c.group);if(c.model){factories.delete(c.model);if(c.model.userData.rotor)winds.delete(c.model.userData.rotor)}if(c.bolt)bolts.delete(c.bolt);
   c.group.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()});
   if(c.t==='bridge'&&pipe[i]){pipe[i]=0}
   if(c.railFx){scene.remove(c.railFx);c.railFx=null}if(c.crossFx){scene.remove(c.crossFx);c.crossFx=null}if(c.busFx){scene.remove(c.busFx);c.busFx=null}if(c.bus||c.t==='trainSt'){const S=i;setTimeout(()=>{if(!grid[S]||!(grid[S].bus||grid[S].t==='trainSt'))stopGone(S)},0)}if(c.rail||c.t==='rail'||c.t==='trainSt'||c.t==='freightSt'){railVer++;setTimeout(railRefreshAll,0)}
@@ -6777,7 +6784,7 @@ function tileAt(px,py){const r=renderer.domElement.getBoundingClientRect();ndc.s
   for(let t=t0;t<=t1;t+=step){const px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t,x=Math.floor(px+HALF),z=Math.floor(pz+HALF);if(x<0||z<0||x>=N||z>=N)continue;const i=idx(x,z);last=i;if(py<=surfY(i))return i}
   hit.set(o.x+d.x*t1,yB,o.z+d.z*t1);const x=Math.floor(hit.x+HALF),z=Math.floor(hit.z+HALF);if(x<0||z<0||x>=N||z>=N)return last;return idx(x,z)}
 /* tapping a building picks the building that is actually under the finger (its walls and roof too), not the ground tile behind it */
-const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+const shown=o=>{for(;o;o=o.parent)if(!o.visible&&!o.userData.rbHid)return false;return true};
 function pickAt(px,py){const g=tileAt(px,py);const gs=[],own=new Map();
   for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!c.group||DRIVE[c.t]||NOINSP.has(c.t))continue;gs.push(c.group);own.set(c.group,i)}
   let hs=[];try{hs=ray.intersectObjects(gs,true)}catch(e){return g}
@@ -8597,10 +8604,10 @@ function tagPos(){try{const b=document.querySelector('.build');if(!b)return;cons
   const l=document.getElementById('modeRow');const lr=l?l.closest('.panel').getBoundingClientRect():r;fpsEl.style.bottom=(Math.min(lr.left,r.left)<170&&Math.max(lr.bottom,r.bottom)>innerHeight-30)?(innerHeight-Math.min(lr.top,r.top)+6)+'px':'4px'}catch(e){}}
 (function tp(){tagPos();setTimeout(tp,1500)})();addEventListener('resize',tagPos);
 /* 8.4.58: the FPS counter shows where the frame time goes: simulation (CPU), sending the scene to the graphics card (CPU) and the graphics card in use; the rest of the frame is the card itself drawing */
-const PF={sim:0,rnd:0,n:0,gpu:null,mv:0,ct:0,lod:0,calls:0,objs:0,objT:0};function gpuName(){if(PF.gpu!=null)return PF.gpu;try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/,? ?(Direct3D|D3D)\S*.*$/i,'').replace(/ \(0x[0-9A-F]+\)/i,'').slice(0,60)}catch(e){PF.gpu='?'}return PF.gpu}
+const PF={sim:0,rnd:0,n:0,gpu:null,mv:0,ct:0,lod:0,calls:0,objs:0,objT:0,p:{}};function gpuName(){if(PF.gpu!=null)return PF.gpu;try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/,? ?(Direct3D|D3D)\S*.*$/i,'').replace(/ \(0x[0-9A-F]+\)/i,'').slice(0,60)}catch(e){PF.gpu='?'}return PF.gpu}
 function fpsTick(){if(fpsEl.hidden)return;fpsN++;const t=performance.now();if(t-fpsT>=500){const f=fpsN*1000/(t-fpsT),n=Math.max(1,PF.n);if(t-PF.objT>3000){PF.objT=t;let k=0;scene.traverse(()=>k++);PF.objs=k}const off=cars.reduce((a,c)=>a+(c.offV?1:0),0);
     /* 8.4.71: the time split in detail: traffic, residents setting off, vehicle drawing prep, the rest; draw calls and scene objects */
-    fpsEl.textContent=`${Math.round(f)} FPS · ${(1000/f).toFixed(1)} ms${ppOn?' · PP':''} · symulacja ${(PF.sim/n).toFixed(1)} ms (ruch ${(PF.mv/n).toFixed(1)} · mieszkańcy ${(PF.ct/n).toFixed(1)} · pojazdy do rysowania ${(PF.lod/n).toFixed(1)} · reszta ${((PF.sim-PF.mv-PF.ct-PF.lod)/n).toFixed(1)}) · rysowanie ${(PF.rnd/n).toFixed(1)} ms · ${Math.round(PF.calls/n)} wywołań · ${PF.objs} obiektów · ${gpuName()} · ${cars.length} pojazdów (${off} poza ekranem)`;PF.sim=PF.rnd=PF.n=PF.mv=PF.ct=PF.lod=PF.calls=0;fpsEl.classList.toggle('bad',f<30);fpsN=0;fpsT=t}}
+    fpsEl.textContent=`${Math.round(f)} FPS · ${(1000/f).toFixed(1)} ms${ppOn?' · PP':''} · symulacja ${(PF.sim/n).toFixed(1)} ms (ruch ${(PF.mv/n).toFixed(1)} · mieszkańcy ${(PF.ct/n).toFixed(1)} · pojazdy do rysowania ${(PF.lod/n).toFixed(1)} · reszta ${((PF.sim-PF.mv-PF.ct-PF.lod)/n).toFixed(1)}) · rysowanie ${(PF.rnd/n).toFixed(1)} ms · ${Math.round(PF.calls/n)} wywołań · ${PF.objs} obiektów · najwolniejsze: ${Object.entries(PF.p).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>k+' '+(v/n).toFixed(1)).join(', ')} · ${gpuName()} · ${cars.length} pojazdów (${off} poza ekranem)`;PF.sim=PF.rnd=PF.n=PF.mv=PF.ct=PF.lod=PF.calls=0;PF.p={};fpsEl.classList.toggle('bad',f<30);fpsN=0;fpsT=t}}
 /* 8.4.2: fullscreen is toggled by F11 (and the Options button); Escape stays a game key – the Keyboard Lock API keeps it inside the game
    (the browser still lets you leave by holding Esc for ~2 s – that safety exit cannot be blocked) */
 const kbLock=()=>{try{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape','F11']).catch(()=>{})}catch(e){}},kbUnlock=()=>{try{if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock()}catch(e){}};
@@ -8658,14 +8665,19 @@ let prev=performance.now(),time=0,saveT=0,statsAcc=0,supT=0,depT=0,wasteAcc=0;
 {const P=THREE.Object3D.prototype;P.updateMatrix=function(){const p=this.position,q=this.quaternion,s=this.scale;let c=this._mc;
   if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q.x&&c[4]===q.y&&c[5]===q.z&&c[6]===q.w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return;
   if(!c)c=this._mc=new Float64Array(10);c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z;this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true}}
-let carFr=0;function frame(now){requestAnimationFrame(frame);const pf0=performance.now();renderer.info.autoReset=false;renderer.info.reset();
+/* 8.4.72: every system the frame runs is timed; the FPS tag lists the slowest ones */
+{const W=(k,f)=>function(){const t=performance.now();try{return f.apply(this,arguments)}finally{PF.p[k]=(PF.p[k]||0)+performance.now()-t}};
+lodTick=W('lodTick',lodTick);msTick=W('msTick',msTick);keyCam=W('keyCam',keyCam);cineTick=W('cineTick',cineTick);syncGoods=W('syncGoods',syncGoods);facTick=W('facTick',facTick);bakeTick=W('bakeTick',bakeTick);supplyShops=W('supplyShops',supplyShops);dispatchGarbage=W('dispatchGarbage',dispatchGarbage);visitorTick=W('visitorTick',visitorTick);moveInTick=W('moveInTick',moveInTick);pitTick=W('pitTick',pitTick);depSync=W('depSync',depSync);wasteTick=W('wasteTick',wasteTick);shopTick=W('shopTick',shopTick);farmTick=W('farmTick',farmTick);slTick=W('slTick',slTick);chunkCount=W('chunkCount',chunkCount);updNeedSnap=W('updNeedSnap',updNeedSnap);buildLand=W('buildLand',buildLand);terrainTick=W('terrainTick',terrainTick);rbSync=W('rbSync',rbSync);buildOcc=W('buildOcc',buildOcc);constructTick=W('constructTick',constructTick);shipTick=W('shipTick',shipTick);policeTick=W('policeTick',policeTick);svcTick=W('svcTick',svcTick);fireTick=W('fireTick',fireTick);volcTick=W('volcTick',volcTick);heliTick=W('heliTick',heliTick);transportTick=W('transportTick',transportTick);transitTick=W('transitTick',transitTick);riverTick=W('riverTick',riverTick);tutTick=W('tutTick',tutTick);ovlTick=W('ovlTick',ovlTick);computePower=W('computePower',computePower);computeHappy=W('computeHappy',computeHappy);checkBankrupt=W('checkBankrupt',checkBankrupt);loanDay=W('loanDay',loanDay);lifeHour=W('lifeHour',lifeHour);deathTick=W('deathTick',deathTick);fireHour=W('fireHour',fireHour);volcHour=W('volcHour',volcHour);iceHour=W('iceHour',iceHour);needsHour=W('needsHour',needsHour);ordHour=W('ordHour',ordHour);depotHour=W('depotHour',depotHour);transitHour=W('transitHour',transitHour);settleHour=W('settleHour',settleHour);dayReport=W('dayReport',dayReport);save=W('save',save);renderStats=W('renderStats',renderStats);ovrAnimTick=W('ovrAnimTick',ovrAnimTick);updateFloats=W('updateFloats',updateFloats);updateStatus=W('updateStatus',updateStatus);rebuildBridges=W('rebuildBridges',rebuildBridges);tickCurrent=W('tickCurrent',tickCurrent);updateSky=W('updateSky',updateSky);renderInsp=W('renderInsp',renderInsp);writeSave=W('writeSave',writeSave);seasonTick=W('seasonTick',seasonTick);sfxTick=W('sfxTick',sfxTick);tutPtrTick=W('tutPtrTick',tutPtrTick);hud=W('hud',hud);volcBuild=W('volcBuild',volcBuild);iceBuild=W('iceBuild',iceBuild);volcAnim=W('volcAnim',volcAnim);shadowTick=W('shadowTick',shadowTick);spawnCommuter=W('spawnCommuter',spawnCommuter);xpTick=W('xpTick',xpTick);abandonTick=W('abandonTick',abandonTick);rbTick=W('rbTick',rbTick);optTick=W('optTick',optTick);natLodTick=W('natLodTick',natLodTick);candidates=W('candidates',candidates);bfs=W('bfs',bfs);pathTo=W('pathTo',pathTo);goTrip=W('goTrip',goTrip);}
+let carFr=0,hxAcc=0,hxT=0;function frame(now){requestAnimationFrame(frame);const pf0=performance.now();renderer.info.autoReset=false;renderer.info.reset();
   const rdt=Math.max(0,Math.min(0.05,(now-prev)/1000)),dt=paused?0:rdt*gameSpeed;prev=now;
   /* pause freezes the simulation only: building, its animations and everything decorative keep running on real time */
   const vdt=paused||titleOpen?rdt:dt;time+=vdt;const night=isNight();
   if(titleOpen&&!reduce){cam.theta+=rdt*0.05;updateCamera()}else{keyCam(rdt);cineTick(rdt)}lodTick(rdt);msTick(rdt);
   supT+=dt;if(supT>0.5){supT=0;if(fearMods.length&&fearMods.some(m=>gameT>=m.until)){fearMods=fearMods.filter(m=>gameT<m.until);try{computeHappy()}catch(e){}}syncGoods();facTick(0.5);bakeTick(0.5);supplyShops();dispatchGarbage();visitorTick(0.5,night);moveInTick(0.5);pitTick(0.5)}if((depT=(depT||0)+rdt)>0.5){depT=0;depSync()}
   wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);slTick(rdt);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}if(gameT-needSnapT>=30||gameT<needSnapT)updNeedSnap();/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
-  const pfA=performance.now();for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
+  const pfA=performance.now();tidx();hxAcc+=dt;hxT+=rdt;const hx=hxT>=0.25;if(hx){hxT=0}const hxD=hxAcc;if(hx)hxAcc=0;
+  /* 8.4.72: only the houses are visited (not every tile); a house's growth and abandoning are worked out 4 times a second with the time gathered since */
+  for(const i of HIDX){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;if(hx&&hxD>0){xpTick(i,c,hxD);abandonTick(i,c,hxD)}if(c.aband||!popOf(c))continue;c.timer-=dt;
     if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
   if(landDirty)buildLand();terrainTick(dt);if(rbVer!==roadVer){rbVer=roadVer;try{rbSync()}catch(e){console.warn('rb',e)}}
   const pfB=performance.now();PF.ct+=pfB-pfA;
