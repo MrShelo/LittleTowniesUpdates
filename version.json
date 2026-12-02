@@ -1,1 +1,1 @@
-{"v": "8.4.69", "notes": "Piesi obchodzą duże rondo krótszą stroną (w prawo lub w lewo); zamknięty kraweżnik wyspy bez szarych plam"}
+{"v": "8.4.70", "notes": "Wydajność: wszystkie pojazdy i piesi rysowani instancjonowanie (ok. 50 wywołań rysowania zamiast kilku tysięcy)"}

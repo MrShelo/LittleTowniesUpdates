@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.69';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.70';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4938,13 +4938,13 @@ function seasonTick(rdt){const si=seasonIdx()*2+(snowOn()?1:0);if(si!==seasonSee
 /* 8.4.32: vehicles outside the camera view are not drawn at all; beyond a distance from the camera they are drawn as one instanced box each; zoomed far out all of them are boxes */
 const cvFr=new THREE.Frustum(),cvPM=new THREE.Matrix4(),cvSp=new THREE.Sphere(new THREE.Vector3(),0.8);
 function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.position;camera.updateMatrixWorld();cvPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);cvFr.setFromProjectionMatrix(cvPM);
-  let n=0;for(const c of cars){const m=c.mesh;if(!m||c.dead)continue;cvSp.center.copy(m.position);
+  let n=0;viBegin();for(const c of cars){const m=c.mesh;if(!m||c.dead)continue;cvSp.center.copy(m.position);
     if(!cvFr.intersectsSphere(cvSp)){m.visible=false;continue}
-    if(!all&&m.position.distanceTo(cp)<farD){m.visible=true;continue}
+    if(!all&&m.position.distanceTo(cp)<farD){if(m.userData.noInst){m.visible=true;continue}_viList.length=0;if(viCollect(m,_viList)){m.visible=false;m.updateMatrixWorld(true);for(const o of _viList)viAdd(o)}else m.visible=true;continue}
     m.visible=false;if(c.walk||c.kind==='walker'||n>=LOD_MAX)continue;
     m.updateMatrix();const z=LOD_SZ[c.kind]||LOD_DEF;lodS.makeScale(z[0],z[1],z[2]);lodA.multiplyMatrices(m.matrix,lodS);lodM.setMatrixAt(n,lodA);
     if(!c.lodCol){const b=m.children.find(o=>o.isMesh&&o.material&&o.material.color);c.lodCol=b?'#'+b.material.color.getHexString():'#cfcfcf'}lodC.set(c.lodCol);lodM.setColorAt(n,lodC);n++}
-  lodOn=n>0;lodM.count=n;lodM.instanceMatrix.needsUpdate=true;if(lodM.instanceColor)lodM.instanceColor.needsUpdate=true}
+  viEnd();lodOn=n>0;lodM.count=n;lodM.instanceMatrix.needsUpdate=true;if(lodM.instanceColor)lodM.instanceColor.needsUpdate=true}
 /* 7.0.6: every vehicle is 25% smaller, one scale that fits all roads */
 /* 7.4.0: walkers 35% smaller, children and pupils another 10% */
 const CAR_S=0.75,WALK_S=0.65,KID_S=0.9;function carSmall(g,kind,o){if(kind==='walker'){const f=WALK_S*(o&&o.kid?KID_S:1);for(const ch of g.children){ch.position.multiplyScalar(f);ch.scale.multiplyScalar(f)}return g}for(const ch of g.children){ch.position.multiplyScalar(CAR_S);ch.scale.multiplyScalar(CAR_S)}return g}
@@ -4968,11 +4968,29 @@ function bakeVeh(model){if(!model||window.__LT_EDITOR||!THREE.BufferGeometry.pro
   const walk=(o,vis)=>{vis=vis&&o.visible;for(const ch of o.children)walk(ch,vis);if(o===model||!vis||!o.isMesh||keep.has(o)||o.isInstancedMesh||o.children.length||Array.isArray(o.material))return;const m=o.material,u=o.userData;
     if(!m||!m.color||m.transparent||m.map||VC_SKIP.has(m)||GLOWS.has(m)||(m.emissive&&m.emissive.getHex()!==0)||u.an||u.vt||u.fxp||u.lh||!/Lambert|Phong|Standard/.test(m.type))return;
     const g=o.geometry;if(!g||!g.attributes.position||!g.attributes.normal||Object.values(g.attributes).some(a=>a.isInterleavedBufferAttribute))return;list.push(o)};
-  walk(model,true);if(list.length<2)return;let n=0;const parts=list.map(o=>{const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();_vbM.multiplyMatrices(_vbInv,o.matrixWorld);q.applyMatrix4(_vbM);n+=q.attributes.position.count;return{q,c:o.material.color}});
+  walk(model,true);if(list.length<2)return;
+  /* 8.4.70: vehicles that look the same share one merged geometry, so they can be drawn together (instanced) */
+  const sig=list.map(o=>{_vbM.multiplyMatrices(_vbInv,o.matrixWorld);return o.geometry.id+':'+o.material.color.getHexString()+':'+_vbM.elements.map(v=>v.toFixed(3)).join(',')}).join('|');
+  const hit=VB_CACHE.get(sig);if(hit){const mm=new THREE.Mesh(hit,VC_MAT);mm.userData.vbake=true;mm.receiveShadow=true;for(const o of list)o.parent.remove(o);model.add(mm);return}
+  let n=0;const parts=list.map(o=>{const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();_vbM.multiplyMatrices(_vbInv,o.matrixWorld);q.applyMatrix4(_vbM);n+=q.attributes.position.count;return{q,c:o.material.color}});
   const P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Float32Array(n*3);let off=0;
   for(const{q,c}of parts){const a=q.attributes.position,b=q.attributes.normal,k=a.count;P.set(a.array.subarray(0,k*3),off*3);Nn.set(b.array.subarray(0,k*3),off*3);for(let v=0;v<k;v++){C[(off+v)*3]=c.r;C[(off+v)*3+1]=c.g;C[(off+v)*3+2]=c.b}off+=k;q.dispose()}
   const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(Nn,3));out.setAttribute('color',new THREE.BufferAttribute(C,3));out.computeBoundingSphere();
-  const mm=new THREE.Mesh(out,VC_MAT);mm.userData.vbake=true;mm.receiveShadow=true;for(const o of list)o.parent.remove(o);model.add(mm);bakeModel(model)}catch(e){console.warn('bakeVeh',e)}}
+  out.userData.keep=true;VB_CACHE.set(sig,out);const mm=new THREE.Mesh(out,VC_MAT);mm.userData.vbake=true;mm.receiveShadow=true;for(const o of list)o.parent.remove(o);model.add(mm)}catch(e){console.warn('bakeVeh',e)}}
+/* 8.4.70: every vehicle and walker in view is drawn through shared instanced meshes: all parts with the same geometry and material
+   (the merged body of every red car, every headlight, every walker's leg) go out in one draw call, instead of a few calls per vehicle */
+const VB_CACHE=new Map(),VI=new Map(),_viList=[];
+let viF=0;function viBegin(){viF++;for(const r of VI.values())r.n=0}
+/* many vehicles carry their own copy of a material (same colour, separate object): parts are grouped by how the material looks right now, and each group draws with its own copy of that look */
+function viMK(m){if(m._viF===viF)return m._viK;const k=m.type+'|'+(m.color?m.color.getHex():'')+'|'+(m.emissive?m.emissive.getHex()+'|'+m.emissiveIntensity:'')+'|'+m.opacity+'|'+m.transparent+'|'+m.visible+'|'+m.side+'|'+m.vertexColors+'|'+(m.map?m.map.id:'')+'|'+m.depthWrite+'|'+m.blending+'|'+(m.flatShading?1:0)+'|'+(m.fog?1:0)+'|'+(m.toneMapped?1:0)+'|'+(m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:'');m._viF=viF;m._viK=k;return k}
+function viAdd(o){const g=o.geometry,mt=o.material,key=g.id+'_'+(Array.isArray(mt)?mt.map(viMK).join('#'):viMK(mt))+'_'+o.renderOrder;let r=VI.get(key);
+  if(!r){r={g,mt:mt===VC_MAT?mt:Array.isArray(mt)?mt.map(x=>x.clone()):mt.clone(),im:null,cap:0,n:0,rs:o.receiveShadow,ro:o.renderOrder};VI.set(key,r)}
+  if(r.n>=r.cap){const cap=Math.max(32,r.cap*2),im=new THREE.InstancedMesh(r.g,r.mt,cap);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;im.castShadow=false;im.receiveShadow=r.rs;im.renderOrder=r.ro;im.userData.vinst=true;
+    if(r.im){im.instanceMatrix.array.set(r.im.instanceMatrix.array.subarray(0,r.n*16));scene.remove(r.im);r.im.dispose()}r.im=im;r.cap=cap;scene.add(im)}
+  o.matrixWorld.toArray(r.im.instanceMatrix.array,r.n*16);r.n++}
+function viEnd(){for(const r of VI.values()){if(!r.im)continue;r.im.count=r.n;r.im.visible=r.n>0;if(r.n)r.im.instanceMatrix.needsUpdate=true}}
+/* the visible meshes of one vehicle; false when it holds something that cannot be instanced (a sprite, a line), then it is drawn as before */
+function viCollect(o,out){for(const ch of o.children){if(!ch.visible)continue;if(ch.isSprite||ch.isLine||ch.isPoints||ch.isInstancedMesh||ch.isSkinnedMesh)return false;if(ch.isMesh&&ch.geometry&&ch.material)out.push(ch);if(ch.children.length&&viCollect(ch,out)===false)return false}return true}
 function removeCar(c){releaseRes(c);if(c.mover){const h=grid[c.dest];if(h&&HLV[h.t])h.mvN=0;c.mover=null}if(c.kind==='hearse'&&c.load){const h=grid[c.dest],d=grid[c.home];if(c.phase==='go'){if(h){h.dead=(h.dead||0)+c.load;h.hearse=false}if(d)d.inbound=Math.max(0,(d.inbound||0)-c.load)}else hearseDeliver(c);c.load=0}if(c.pass&&c.pass.length){const pr=grid[c.dest];if(pr&&pr.inbound)pr.inbound=Math.max(0,pr.inbound-c.pass.length);const st=grid[c.home];if(st&&st.jail)st.jail.push(...c.pass);c.pass=[]}if(c.kind==='garbage')releaseG(c);
   if(isDeliv(c.kind)&&!c.delivered){c.delivered=true;const d=grid[c.shop??c.dest];if(d&&isShop(d.t))d.incoming=Math.max(0,d.incoming-c.load);for(const k in c.items)addGood(k,c.items[k],c.home)}
   c.dead=true;scene.remove(c.mesh);disposeTree(c.mesh)}
