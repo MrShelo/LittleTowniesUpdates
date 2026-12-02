@@ -1,1 +1,1 @@
-{"v": "8.4.70", "notes": "Wydajność: wszystkie pojazdy i piesi rysowani instancjonowanie (ok. 50 wywołań rysowania zamiast kilku tysięcy)"}
+{"v": "8.4.71", "notes": "Wydajność: pojazdy poza ekranem liczone co 3. klatkę, nieruchome obiekty bez przeliczania macierzy, szczegółowy licznik FPS; limit na chunk 90 aut i 60 pieszych"}

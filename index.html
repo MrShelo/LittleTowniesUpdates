@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.70';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.71';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4939,8 +4939,8 @@ function seasonTick(rdt){const si=seasonIdx()*2+(snowOn()?1:0);if(si!==seasonSee
 const cvFr=new THREE.Frustum(),cvPM=new THREE.Matrix4(),cvSp=new THREE.Sphere(new THREE.Vector3(),0.8);
 function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.position;camera.updateMatrixWorld();cvPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);cvFr.setFromProjectionMatrix(cvPM);
   let n=0;viBegin();for(const c of cars){const m=c.mesh;if(!m||c.dead)continue;cvSp.center.copy(m.position);
-    if(!cvFr.intersectsSphere(cvSp)){m.visible=false;continue}
-    if(!all&&m.position.distanceTo(cp)<farD){if(m.userData.noInst){m.visible=true;continue}_viList.length=0;if(viCollect(m,_viList)){m.visible=false;m.updateMatrixWorld(true);for(const o of _viList)viAdd(o)}else m.visible=true;continue}
+    if(!cvFr.intersectsSphere(cvSp)){m.visible=false;c.offV=true;continue}c.offV=false;
+    if(!all&&m.position.distanceTo(cp)<farD){if(m.userData.noInst){m.visible=true;continue}_viList.length=0;if(viCollect(m,_viList)){m.visible=false;m.updateMatrixWorld();for(const o of _viList)viAdd(o)}else m.visible=true;continue}
     m.visible=false;if(c.walk||c.kind==='walker'||n>=LOD_MAX)continue;
     m.updateMatrix();const z=LOD_SZ[c.kind]||LOD_DEF;lodS.makeScale(z[0],z[1],z[2]);lodA.multiplyMatrices(m.matrix,lodS);lodM.setMatrixAt(n,lodA);
     if(!c.lodCol){const b=m.children.find(o=>o.isMesh&&o.material&&o.material.color);c.lodCol=b?'#'+b.material.color.getHexString():'#cfcfcf'}lodC.set(c.lodCol);lodM.setColorAt(n,lodC);n++}
@@ -4949,7 +4949,7 @@ function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.positi
 /* 7.4.0: walkers 35% smaller, children and pupils another 10% */
 const CAR_S=0.75,WALK_S=0.65,KID_S=0.9;function carSmall(g,kind,o){if(kind==='walker'){const f=WALK_S*(o&&o.kid?KID_S:1);for(const ch of g.children){ch.position.multiplyScalar(f);ch.scale.multiplyScalar(f)}return g}for(const ch of g.children){ch.position.multiplyScalar(CAR_S);ch.scale.multiplyScalar(CAR_S)}return g}
 /* 8.4.33: traffic limit per 9×9 chunk: at most 100 vehicles and 100 pedestrians; a full chunk lets no new ones set off from it */
-const CH_S=9,CH_CAR=100,CH_PED=100;let chT=0,chN=0,chCar=null,chPed=null;
+const CH_S=9,CH_CAR=90,CH_PED=60;/* 8.4.71: 90 vehicles and 60 walkers per chunk; people waiting at a stop or riding are not walkers, so they never count */let chT=0,chN=0,chCar=null,chPed=null;
 const chOf=t=>{const x=t%N,z=(t/N)|0;return((z/CH_S)|0)*chN+((x/CH_S)|0)};
 function chunkCount(){if(!chCar||chN!==Math.ceil(N/CH_S)){chN=Math.ceil(N/CH_S);chCar=new Int32Array(chN*chN);chPed=new Int32Array(chN*chN)}chCar.fill(0);chPed.fill(0);
   for(const c of cars){if(c.dead||!c.path||!c.path.length)continue;const t=c.path[Math.min(c.seg,c.path.length-1)];if(t==null||t<0)continue;const k=chOf(t);if(c.walk||c.kind==='walker')chPed[k]++;else chCar[k]++}}
@@ -8597,8 +8597,10 @@ function tagPos(){try{const b=document.querySelector('.build');if(!b)return;cons
   const l=document.getElementById('modeRow');const lr=l?l.closest('.panel').getBoundingClientRect():r;fpsEl.style.bottom=(Math.min(lr.left,r.left)<170&&Math.max(lr.bottom,r.bottom)>innerHeight-30)?(innerHeight-Math.min(lr.top,r.top)+6)+'px':'4px'}catch(e){}}
 (function tp(){tagPos();setTimeout(tp,1500)})();addEventListener('resize',tagPos);
 /* 8.4.58: the FPS counter shows where the frame time goes: simulation (CPU), sending the scene to the graphics card (CPU) and the graphics card in use; the rest of the frame is the card itself drawing */
-const PF={sim:0,rnd:0,n:0,gpu:null};function gpuName(){if(PF.gpu!=null)return PF.gpu;try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/,? ?(Direct3D|D3D)\S*.*$/i,'').replace(/ \(0x[0-9A-F]+\)/i,'').slice(0,60)}catch(e){PF.gpu='?'}return PF.gpu}
-function fpsTick(){if(fpsEl.hidden)return;fpsN++;const t=performance.now();if(t-fpsT>=500){const f=fpsN*1000/(t-fpsT),n=Math.max(1,PF.n);fpsEl.textContent=`${Math.round(f)} FPS · ${(1000/f).toFixed(1)} ms${ppOn?' · PP':''} · symulacja ${(PF.sim/n).toFixed(1)} ms · rysowanie ${(PF.rnd/n).toFixed(1)} ms · ${gpuName()} · ${cars.length} pojazdów`;PF.sim=PF.rnd=PF.n=0;fpsEl.classList.toggle('bad',f<30);fpsN=0;fpsT=t}}
+const PF={sim:0,rnd:0,n:0,gpu:null,mv:0,ct:0,lod:0,calls:0,objs:0,objT:0};function gpuName(){if(PF.gpu!=null)return PF.gpu;try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');PF.gpu=String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/,? ?(Direct3D|D3D)\S*.*$/i,'').replace(/ \(0x[0-9A-F]+\)/i,'').slice(0,60)}catch(e){PF.gpu='?'}return PF.gpu}
+function fpsTick(){if(fpsEl.hidden)return;fpsN++;const t=performance.now();if(t-fpsT>=500){const f=fpsN*1000/(t-fpsT),n=Math.max(1,PF.n);if(t-PF.objT>3000){PF.objT=t;let k=0;scene.traverse(()=>k++);PF.objs=k}const off=cars.reduce((a,c)=>a+(c.offV?1:0),0);
+    /* 8.4.71: the time split in detail: traffic, residents setting off, vehicle drawing prep, the rest; draw calls and scene objects */
+    fpsEl.textContent=`${Math.round(f)} FPS · ${(1000/f).toFixed(1)} ms${ppOn?' · PP':''} · symulacja ${(PF.sim/n).toFixed(1)} ms (ruch ${(PF.mv/n).toFixed(1)} · mieszkańcy ${(PF.ct/n).toFixed(1)} · pojazdy do rysowania ${(PF.lod/n).toFixed(1)} · reszta ${((PF.sim-PF.mv-PF.ct-PF.lod)/n).toFixed(1)}) · rysowanie ${(PF.rnd/n).toFixed(1)} ms · ${Math.round(PF.calls/n)} wywołań · ${PF.objs} obiektów · ${gpuName()} · ${cars.length} pojazdów (${off} poza ekranem)`;PF.sim=PF.rnd=PF.n=PF.mv=PF.ct=PF.lod=PF.calls=0;fpsEl.classList.toggle('bad',f<30);fpsN=0;fpsT=t}}
 /* 8.4.2: fullscreen is toggled by F11 (and the Options button); Escape stays a game key – the Keyboard Lock API keeps it inside the game
    (the browser still lets you leave by holding Esc for ~2 s – that safety exit cannot be blocked) */
 const kbLock=()=>{try{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape','F11']).catch(()=>{})}catch(e){}},kbUnlock=()=>{try{if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock()}catch(e){}};
@@ -8651,17 +8653,24 @@ function closeWindows(){let did=false;
   if(tool!=='view'){selectTool('view');did=true}
   return did}
 let prev=performance.now(),time=0,saveT=0,statsAcc=0,supT=0,depT=0,wasteAcc=0;
-function frame(now){requestAnimationFrame(frame);const pf0=performance.now();
+/* 8.4.71: an object's matrix is rebuilt only when its position, rotation or scale really changed; the thousands of buildings, trees and poles
+   that stand still no longer get their matrices (and their children's) recomputed every frame */
+{const P=THREE.Object3D.prototype;P.updateMatrix=function(){const p=this.position,q=this.quaternion,s=this.scale;let c=this._mc;
+  if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q.x&&c[4]===q.y&&c[5]===q.z&&c[6]===q.w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return;
+  if(!c)c=this._mc=new Float64Array(10);c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z;this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true}}
+let carFr=0;function frame(now){requestAnimationFrame(frame);const pf0=performance.now();renderer.info.autoReset=false;renderer.info.reset();
   const rdt=Math.max(0,Math.min(0.05,(now-prev)/1000)),dt=paused?0:rdt*gameSpeed;prev=now;
   /* pause freezes the simulation only: building, its animations and everything decorative keep running on real time */
   const vdt=paused||titleOpen?rdt:dt;time+=vdt;const night=isNight();
   if(titleOpen&&!reduce){cam.theta+=rdt*0.05;updateCamera()}else{keyCam(rdt);cineTick(rdt)}lodTick(rdt);msTick(rdt);
   supT+=dt;if(supT>0.5){supT=0;if(fearMods.length&&fearMods.some(m=>gameT>=m.until)){fearMods=fearMods.filter(m=>gameT<m.until);try{computeHappy()}catch(e){}}syncGoods();facTick(0.5);bakeTick(0.5);supplyShops();dispatchGarbage();visitorTick(0.5,night);moveInTick(0.5);pitTick(0.5)}if((depT=(depT||0)+rdt)>0.5){depT=0;depSync()}
   wasteAcc+=dt;if(wasteAcc>=0.25){wasteTick(wasteAcc,night);wasteAcc=0}shopTick(dt);farmTick(dt,night);slTick(rdt);if(!chCar||(chT+=rdt)>=0.5){chT=0;chunkCount()}if(gameT-needSnapT>=30||gameT<needSnapT)updNeedSnap();/* 8.4.34: recounted twice a second; new vehicles are added to the count as they set off */
-  for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
+  const pfA=performance.now();for(let i=0;i<N*N;i++){const c=grid[i];const H=c&&HOUSING[c.t];if(!H||c.off)continue;xpTick(i,c,dt);abandonTick(i,c,dt);if(c.aband||!popOf(c))continue;c.timer-=dt;
     if(c.timer<=0){const iv=60/(TIER[c.happy??3].trips*H.trips*hMul(c));c.timer+=iv;if(c.timer<=0)c.timer=iv;spawnCommuter(i)}}
   if(landDirty)buildLand();terrainTick(dt);if(rbVer!==roadVer){rbVer=roadVer;try{rbSync()}catch(e){console.warn('rb',e)}}
-  buildOcc();for(const c of cars)if(!c.dead){updateCar(c,dt);liftY(c.mesh)}
+  const pfB=performance.now();PF.ct+=pfB-pfA;
+  /* 8.4.71: vehicles and walkers outside the camera view move every third frame with a three times longer step: the same journey, a third of the work */
+  buildOcc();carFr++;for(const c of cars)if(!c.dead){if(c.offV&&dt>0&&((c.id+carFr)%3)){c.offDt=(c.offDt||0)+dt;continue}const d2=dt+(c.offDt||0);c.offDt=0;updateCar(c,d2);liftY(c.mesh)}PF.mv+=performance.now()-pfB;
   if(cars.some(c=>c.dead))cars=cars.filter(c=>!c.dead);
   constructTick(paused&&!titleOpen?rdt:dt);shipTick(dt);policeTick(dt,night);svcTick(dt);fireTick(dt);try{volcTick(dt)}catch(e){console.warn(e)}heliTick(dt);transportTick(dt);transitTick(dt);riverTick(dt);tutTick(Math.max(dt,0.016));ovlTick(Math.max(dt,0.016));
   for(let k=popping.length-1;k>=0;k--){const p=popping[k];p.t+=vdt*5;const s=p.t>=1?1:0.5+0.5*Math.sin(p.t*Math.PI/2)*1.08;p.g.scale.setScalar(Math.min(s,1.05));if(p.t>=1){p.g.scale.setScalar(1);popping.splice(k,1)}}
@@ -8694,13 +8703,13 @@ settleHour();cur.hour=hBefore;hist.push(cur);if(hist.length>48)hist.shift();cur=
   if(ring.visible&&!reduce)ring.material.opacity=0.65+0.35*Math.sin(time*4);
   if(hintTimer>0){hintTimer-=vdt;if(hintTimer<=0)setHint(toolHint())}
   saveRT+=rdt;if((saveReq&&saveRT>2)||(!paused&&saveRT>30))writeSave()
-  carLOD();seasonTick(rdt);sfxTick(rdt);tutPtrT-=rdt;if(tutPtrT<=0){tutPtrT=0.15;tutPtrTick()}hud();
+  {const t0=performance.now();carLOD();PF.lod+=performance.now()-t0}seasonTick(rdt);sfxTick(rdt);tutPtrT-=rdt;if(tutPtrT<=0){tutPtrT=0.15;tutPtrTick()}hud();
   if(!window.__drawn&&app.clientWidth>0&&app.clientHeight>0){
     const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
     if(sz.x!==Math.round(app.clientWidth*renderer.getPixelRatio()))resize();
     renderer.render(scene,camera);window.__drawn=true;document.getElementById('err').hidden=true;return}
   if(volcDirty)try{volcBuild()}catch(e){volcDirty=false;console.warn(e)}if(iceDirty)try{iceBuild()}catch(e){iceDirty=false;console.warn(e)}volcAnim();
-  if(pGhost&&pGhost.visible&&(!hl.visible||!(STREET[tool]||tool==='highway')))pGhost.visible=false;shadowTick();const pf1=performance.now();fpsTick();if(composer&&ppOn){if(bloomP)bloomP.threshold=0.95+1.3*Math.max(0,Math.min(1,dayF));composer.render()}else renderer.render(scene,camera);if(!fpsEl.hidden){PF.sim+=pf1-pf0;PF.rnd+=performance.now()-pf1;PF.n++}}
+  if(pGhost&&pGhost.visible&&(!hl.visible||!(STREET[tool]||tool==='highway')))pGhost.visible=false;shadowTick();const pf1=performance.now();fpsTick();if(composer&&ppOn){if(bloomP)bloomP.threshold=0.95+1.3*Math.max(0,Math.min(1,dayF));composer.render()}else renderer.render(scene,camera);if(!fpsEl.hidden){PF.sim+=pf1-pf0;PF.rnd+=performance.now()-pf1;PF.calls+=renderer.info.render.calls;PF.n++}}
 if(!ED)requestAnimationFrame(frame);
 /* the model editor (a separate page) reads the game's models through this */
 const VEH_LIST=[['car','Samochód mieszkańca','Pojazdy','Samochody'],['taxi','Taksówka','Pojazdy','Samochody'],['visitor','Auto turysty','Pojazdy','Samochody'],['van','Dostawczak (kolor sklepu)','Pojazdy','Dostawy'],['truck','Ciężarówka (kolor linii fabryki)','Pojazdy','Dostawy'],['semi','Ciężarówka przegubowa (galerie i supermarkety)','Pojazdy','Dostawy'],
