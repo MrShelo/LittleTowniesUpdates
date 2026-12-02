@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.67';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.68';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5048,7 +5048,7 @@ function placeCar(c){if(c.walk)return placeWalker(c);const p=c.path;
 /* 8.0.4: a car crossing a tunnel tile along the street above rides on the hilltop, not down in the tunnel */
 function ovMark(m,k,o){const a=ovA(k);m.userData.ovS=a&&o>=0&&(a==='x')===(Math.abs(k-o)===1)?k:-1}
 /* the lane for the next stretch is picked when the car rolls into a tile: the one with fewest cars, staying put on a tie */
-function pickLane(c,x,y){if(y<0)return c.li;const L=Math.min(laneN(x),laneN(y));if(L<2)return c.li;
+function pickLane(c,x,y){if(y<0)return c.li;const L=Math.min(laneN(x),laneN(y));/* 8.4.68: a bus heading for a stop moves to the lane next to the kerb, the one by the stop */if(L>=2&&c.kind==='bus'&&c.stopMap){for(let k=c.seg+1;k<=c.seg+4;k++)if(c.stopMap.has(k))return L-1}if(L<2)return c.li;
   const n=l=>(occ.get(segKey(x,y,l))||[]).length;let best=Math.min(c.li,L-1);for(let l=0;l<L;l++)if(n(l)<n(best))best=l;return best}
 /* a point just inside the building tile that touches the road tile, so cars visibly drive in and out */
 function bldPoint(b,road){const c=grid[b];if(b==null||b<0||!c||DRIVE[c.t]||road==null||road<0)return null;let t=c.t==='part'?c.main:b;const m=grid[t];if(!m)return null;
@@ -5058,9 +5058,17 @@ function exitFrom(c,b){const pt=bldPoint(b,c.path[0]);if(!pt)return;const to=[c.
 /* 7.0: lift a moving thing to the ground under it; the placement code keeps writing its flat height, so the lift is added on top of whatever it wrote */
 function liftY(m){if(!m)return;const p=m.position,u=m.userData;const base=(u.gyF!=null&&p.y===u.gyF)?u.gyB:p.y;let h=gY(p.x,p.z);
   if(u.ovS>=0&&grid[u.ovS]&&grid[u.ovS].ov){const X=Math.floor(p.x+HALF),Z=Math.floor(p.z+HALF);if(Z*N+X===u.ovS)h=lvY(hgt[u.ovS])}u.gyB=base;p.y=u.gyF=base+h}
+/* 8.4.68: a walk in the park: the walker steps into the park, walks to a few spots, stands a while at each, then walks back out to the street and home */
+function parkStart(c){const d=grid[c.dest],ts=(d.tiles&&d.tiles.length?d.tiles:[c.dest]),pts=[],n=2+((Math.random()*3)|0);
+  for(let k=0;k<n;k++){const t=ts[(Math.random()*ts.length)|0];let ox,oz;do{ox=(Math.random()*2-1)*0.38;oz=(Math.random()*2-1)*0.38}while(Math.hypot(ox,oz)<0.2);pts.push([cx(t)+ox,cz(t)+oz])}
+  const o=[c.mesh.position.x,c.mesh.position.z];pts.push(o);c.park={pts,k:0,wait:0,x:o[0],z:o[1]}}
+function parkStep(c,dt){const P=c.park;if(P.wait>0){P.wait-=dt;c.mesh.scale.set(1,1,1);return}const[tx,tz]=P.pts[P.k],dx=tx-P.x,dz=tz-P.z,L=Math.hypot(dx,dz),st=c.speed*0.6*dt;
+  if(L<=st){P.x=tx;P.z=tz;P.k++;if(P.k>=P.pts.length){c.park=null;c.parkDone=true;c.mesh.position.set(tx,0.04,tz);arrive(c);return}P.wait=P.k<P.pts.length-1?1.5+Math.random()*3:0}
+  else{P.x+=dx/L*st;P.z+=dz/L*st;c.mesh.rotation.y=Math.atan2(dx,dz)}c.mesh.position.set(P.x,0.06,P.z);c.mesh.scale.set(1,P.wait>0?1:1+Math.sin(time*14+c.id)*0.04,1)}
 function updateCar(c,dt){
   if(c.hold)return;
   if(c.dwell>0){c.dwell-=dt;return}
+  if(c.park){parkStep(c,dt);return}
   if(c.anim){const a=c.anim;a.u+=dt/a.dur;const u=Math.min(1,a.u),x=a.fx+(a.tx-a.fx)*u,z=a.fz+(a.tz-a.fz)*u;c.mesh.position.set(x,0.04,z);
     if(Math.hypot(a.tx-a.fx,a.tz-a.fz)>1e-4)setRot(c,Math.atan2(a.tx-a.fx,a.tz-a.fz));const sc=a.enter?(u>0.55?Math.max(0.05,1-(u-0.55)/0.45):1):(u<0.45?0.05+u/0.45*0.95:1);c.mesh.scale.setScalar(sc*Math.max(c.grow,0.3));
     if(c.grow<1)c.grow=Math.min(1,c.grow+dt*4);if(u>=1){c.anim=null;if(a.done)a.done()}return}
@@ -5080,7 +5088,7 @@ function updateCar(c,dt){
     if(c.dist>=1-1e-9){c.dist=0;c.seg++;if(!isDrive(p[c.seg])){removeCar(c);return}c.lp=c.li;c.li=c.ln;
       if(c.stopMap&&c.seg<p.length-1){const S=c.stopMap.get(c.seg);if(S!=null&&p[c.seg]===S){busAtStop(c,S);if(c.dead)return;break}}}
     else if(c.dist>=0.5-1e-9&&c.lnSeg!==c.seg){c.lnSeg=c.seg;c.ln=pickLane(c,p[c.seg+1],c.seg+2<p.length?p[c.seg+2]:-1)}}
-  if(c.seg>=p.length-1){if(c.tr)return paxArrive(c);const tgt=c.phase==='go'?c.dest:c.home,pt=bldPoint(tgt,p[p.length-1]);
+  if(c.seg>=p.length-1){if(c.tr)return paxArrive(c);if(c.walk&&c.phase==='go'&&!c.parkDone&&grid[c.dest]&&PARK_T.includes(grid[c.dest].t)){parkStart(c);return}const tgt=c.phase==='go'?c.dest:c.home,pt=bldPoint(tgt,p[p.length-1]);
     if(pt&&!(c.kind==='fire'&&c.phase==='go')){startAnim(c,[c.mesh.position.x,c.mesh.position.z],pt,true,()=>{if(!c.dead)arrive(c)});return}
     arrive(c);return}
   if(!isDrive(p[c.seg+1])){removeCar(c);return}
@@ -6094,7 +6102,7 @@ function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const 
   {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t));if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
     if(ej>=0&&b.dist[ej]>=0){q.sh=gameT+720;cur.trips++;goTrip('commuter',b,{i:q.j,e:ej,d:b.dist[ej]},{home:h,dest:q.j,tier:H.happy??3,wk:EFF[q.ed||0]});return}}}
   /* 8.4.60: now and then residents go for a walk to a park, square or playground nearby */
-  if(Math.random()<0.1){const l=candidates(b,PARK_T).filter(o=>{const g=grid[o.i];return g&&!g.off&&o.d<=WALK_FAR});const t=pickWeighted(l);if(t){cur.trips++;cur.parkV=(cur.parkV||0)+1;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}}
+  if(Math.random()<0.1){const l=candidates(b,PARK_T).filter(o=>{const g=grid[o.i];return g&&!g.off&&o.d<=WALK_FAR});const t=pickWeighted(l);if(t){cur.trips++;cur.parkV=(cur.parkV||0)+1;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot:foot||'adult'});return}}/* 8.4.68: nobody drives to a park */
   if(Math.random()<0.15){const l=candidates(b,SERVICES).filter(o=>entR(grid[o.i])>0);const t=pickWeighted(l);if(t){cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}}
   const low=stored()<matCap()*0.35;let types;const r=Math.random();
   const SH=['shop','shop1','bakery','supermarket','gallery','restaurant'];if((counts.factory+counts.smallfac+counts.factoryB+counts.mine+counts.mineB+FARM_T.reduce((a,t)=>a+(counts[t]||0),0))&&(low||!(counts.shop||counts.gallery||counts.supermarket)))types=r<0.75?WORK_T:SH;else types=r<0.6?SH:WORK_T;
