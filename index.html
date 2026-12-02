@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.65';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.66';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5609,7 +5609,7 @@ function stopModel(ax,s,ppl){if(!stopM.blue){stopM.blue=M('#2f8fd8');stopM.glass
     p.position.set([-0.32,-0.38,0.37,-0.44,0.43][k],0,0.455);p.rotation.y=Math.PI+(k%2?0.4:-0.3);p.visible=false;q.add(p);pp.push(p)}
   if(s<0)q.rotation.y=Math.PI;g.add(q);if(ax===1)g.rotation.y=Math.PI/2;g.userData.ppl=pp;return g}
 function drawStop(i){const c=grid[i];if(!c)return;if(c.busFx){scene.remove(c.busFx);c.busFx=null}if(!c.bus)return;const g=stopModel(stopAxOf(i),c.bus,true);g.position.set(cx(i),0,cz(i));fxOnRoad(g,i);scene.add(g);c.busFx=g;stopVis(i)}
-function stopVis(i){const c=grid[i];if(!c||!c.busFx)return;const n=(paxQ.get(i)||[]).length;c.busFx.userData.ppl.forEach((p,k)=>p.visible=k<Math.min(5,Math.ceil(n/3)))}
+function stopVis(i){const c=grid[i];if(!c||!c.busFx)return;const n=(paxQ.get(i)||[]).length;c.busFx.userData.ppl.forEach((p,k)=>p.visible=k<Math.min(5,Math.ceil(n/8)))}/* 8.4.66: one figure at the stop for every 8 passengers waiting */
 let stopGhost=null,stopGhostK='';
 function showStopGhost(i){const ok=i>=0&&(!stopWhy(i)||!!(grid[i]&&grid[i].bus));if(!ok||tool!=='busStop'){if(stopGhost)stopGhost.visible=false;return ok}const ax=stopAxOf(i),s=sideAt(i,ax),k=ax+':'+s;
   if(!stopGhost||stopGhostK!==k){if(stopGhost)scene.remove(stopGhost);stopGhost=stopModel(ax,s,false);stopGhost.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.55;o.castShadow=false}});scene.add(stopGhost);stopGhostK=k}
