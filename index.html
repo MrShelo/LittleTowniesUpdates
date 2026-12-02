@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.68';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.69';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4614,6 +4614,12 @@ function bfs(s){let c=bfsCache.get(s);if(c)return c;const NN=N*N;
 /* 8.4.62: through a big roundabout every path goes one way round the ring, from the tile it enters to the tile it leaves */
 function rbFix(r){if(!rbCl.size||r.length<2)return r;const o=[];for(let k=0;k<r.length;){const cl=rbCl.get(r[k]);if(!cl){o.push(r[k]);k++;continue}let e=k;while(e+1<r.length&&rbCl.get(r[e+1])===cl)e++;
   const R0=cl.ring,a=cl.pos.get(r[k]),b=cl.pos.get(r[e]);if(a==null||b==null){for(let q=k;q<=e;q++)o.push(r[q])}else{let q=a;o.push(R0[q]);let g2=0;while(q!==b&&g2++<R0.length){q=(q+1)%R0.length;o.push(R0[q])}}k=e+1}return o}
+/* 8.4.69: walkers (only they) go round a big roundabout whichever way is shorter; the walk's indices (where it is, where it crosses) are moved to match */
+function rbWalkFix(c){const r=c.path;c.rbP=r;if(!rbCl.size||!r||r.length<2)return;let hit=false;for(const t of r)if(rbCl.has(t)){hit=true;break}if(!hit)return;
+  const o=[],map=new Array(r.length);for(let k=0;k<r.length;){const cl=rbCl.get(r[k]);if(!cl){map[k]=o.length;o.push(r[k]);k++;continue}let e=k;while(e+1<r.length&&rbCl.get(r[e+1])===cl)e++;
+    const R0=cl.ring,n=R0.length,a=cl.pos.get(r[k]),b=cl.pos.get(r[e]);if(a==null||b==null){for(let q=k;q<=e;q++){map[q]=o.length;o.push(r[q])}}
+    else{const fw=((b-a)%n+n)%n,bw=((a-b)%n+n)%n,st=bw<fw?-1:1;const s0=o.length;let q=a;o.push(R0[q]);let g2=0;while(q!==b&&g2++<n){q=((q+st)%n+n)%n;o.push(R0[q])}for(let x=k;x<=e;x++)map[x]=x===e?o.length-1:s0+Math.min(x-k,o.length-1-s0)}k=e+1}
+  if(o.length===r.length&&o.every((t,i)=>t===r[i]))return;const mp=i=>i<0?i:map[Math.min(i,map.length-1)]+(i>=map.length?i-map.length+1:0);c.seg=mp(c.seg);if(c.flip>=0)c.flip=mp(c.flip);c.path=o;c.rbP=o}
 function pathTo(b,e){const NN=N*N,r=[];let n=e;if(b.d2&&ovA(e)&&b.d2[NN+e]>=0&&(b.d2[e]<0||b.d2[NN+e]<b.d2[e]))n=NN+e;while(n!==-1){r.push(n>=NN?n-NN:n);n=b.prev[n]}return rbFix(r.reverse())}
 function candidates(b,types){const out=[];for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off||!types.includes(c.t))continue;if(isFarm(c.t)&&!(c.cl&&c.cl.hub===i))continue;const e=entryOf(i);if(e<0||b.dist[e]<0)continue;out.push({i,e,d:b.dist[e],m:(c.t==='gallery'?(2+c.stores.length*0.5)*(c.up?1.3:1):c.t==='supermarket'?2.5:c.t==='shop'?0.6:c.t==='bakery'?0.8:c.t==='restaurant'?(c.up?0.5:0.35):c.t==='factoryB'?2:c.t==='mineB'?2:1)*(c.crowd?0.3:1)*((c.crowdLong||0)>20?0.4:1)})}return out}
 function pickWeighted(list){if(!list.length)return null;let tot=0;for(const o of list){o.w=(o.m||1)/(o.d+2);tot+=o.w}let r=Math.random()*tot;for(const o of list){r-=o.w;if(r<=0)return o}return list[list.length-1]}
@@ -4720,7 +4726,7 @@ function rbLook(cl){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1
       const k=new THREE.Mesh(new THREE.CylinderGeometry(cl.rO+0.035,cl.rO+0.035,0.012,sg,1,true,a+Math.PI/2,l),RB_KERB);k.position.y=0.046;g.add(k)}}
   flat(new THREE.RingGeometry(cl.rI+0.04,cl.rI+0.06,64),RB_LINE,0.043);
   {const mid=(cl.rI+cl.rO)/2,nd=Math.max(12,Math.round(Math.PI*2*mid/0.22));for(let k=0;k<nd;k++)flat(new THREE.RingGeometry(mid-0.012,mid+0.012,3,1,k/nd*Math.PI*2,Math.PI/nd),RB_LINE,0.043)}
-  {const isl=new THREE.Mesh(new THREE.CylinderGeometry(cl.rI,cl.rI,0.14,64,1,true),RB_KERB);isl.position.y=0.01;isl.receiveShadow=true;g.add(isl);flat(new THREE.CircleGeometry(cl.rI-0.05,64),RB_GRASS,0.087)}
+  {const isl=new THREE.Mesh(new THREE.CylinderGeometry(cl.rI,cl.rI,0.14,64,1,true),RB_KERB);isl.position.y=0.01;isl.receiveShadow=true;g.add(isl);flat(new THREE.RingGeometry(cl.rI-0.06,cl.rI+0.002,64),RB_KERB,0.0805);/* 8.4.69: the top of the island kerb is closed, so the pavement under it no longer shows through as grey and light patches */flat(new THREE.CircleGeometry(cl.rI-0.05,64),RB_GRASS,0.087)}
   const top=0.087,tree=(x,z,sc)=>{parkTree(g,x,z,sc);g.children[g.children.length-1].position.y=top},w=cl.w;
   if(w===2)tree(0,0,0.36);
   else if(w===3){tree(0,0,0.4);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const f=flat(new THREE.CircleGeometry(0.07,10),RB_FLOW[k%3],top+0.004);f.position.x=Math.cos(a)*0.5;f.position.z=Math.sin(a)*0.5}}
@@ -5069,6 +5075,7 @@ function updateCar(c,dt){
   if(c.hold)return;
   if(c.dwell>0){c.dwell-=dt;return}
   if(c.park){parkStep(c,dt);return}
+  if(c.walk&&c.path!==c.rbP)rbWalkFix(c);
   if(c.anim){const a=c.anim;a.u+=dt/a.dur;const u=Math.min(1,a.u),x=a.fx+(a.tx-a.fx)*u,z=a.fz+(a.tz-a.fz)*u;c.mesh.position.set(x,0.04,z);
     if(Math.hypot(a.tx-a.fx,a.tz-a.fz)>1e-4)setRot(c,Math.atan2(a.tx-a.fx,a.tz-a.fz));const sc=a.enter?(u>0.55?Math.max(0.05,1-(u-0.55)/0.45):1):(u<0.45?0.05+u/0.45*0.95:1);c.mesh.scale.setScalar(sc*Math.max(c.grow,0.3));
     if(c.grow<1)c.grow=Math.min(1,c.grow+dt*4);if(u>=1){c.anim=null;if(a.done)a.done()}return}
