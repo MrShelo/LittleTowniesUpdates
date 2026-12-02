@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.61';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.62';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4611,7 +4611,10 @@ function bfs(s){let c=bfsCache.get(s);if(c)return c;const NN=N*N;
       const nd=d+(stepCost(i)+stepCost(j))/2;if(dist[m]<0||nd<dist[m]-1e-6){dist[m]=nd;prev[m]=n;hpush(H,nd,m)}})}
   const dv=dist.slice(0,NN);for(let i=0;i<NN;i++)if(dist[NN+i]>=0&&(dv[i]<0||dist[NN+i]<dv[i]))dv[i]=dist[NN+i];
   c={dist:dv,prev,d2:dist};bfsCache.set(s,c);return c}
-function pathTo(b,e){const NN=N*N,r=[];let n=e;if(b.d2&&ovA(e)&&b.d2[NN+e]>=0&&(b.d2[e]<0||b.d2[NN+e]<b.d2[e]))n=NN+e;while(n!==-1){r.push(n>=NN?n-NN:n);n=b.prev[n]}return r.reverse()}
+/* 8.4.62: through a big roundabout every path goes one way round the ring, from the tile it enters to the tile it leaves */
+function rbFix(r){if(!rbCl.size||r.length<2)return r;const o=[];for(let k=0;k<r.length;){const cl=rbCl.get(r[k]);if(!cl){o.push(r[k]);k++;continue}let e=k;while(e+1<r.length&&rbCl.get(r[e+1])===cl)e++;
+  const R0=cl.ring,a=cl.pos.get(r[k]),b=cl.pos.get(r[e]);if(a==null||b==null){for(let q=k;q<=e;q++)o.push(r[q])}else{let q=a;o.push(R0[q]);let g2=0;while(q!==b&&g2++<R0.length){q=(q+1)%R0.length;o.push(R0[q])}}k=e+1}return o}
+function pathTo(b,e){const NN=N*N,r=[];let n=e;if(b.d2&&ovA(e)&&b.d2[NN+e]>=0&&(b.d2[e]<0||b.d2[NN+e]<b.d2[e]))n=NN+e;while(n!==-1){r.push(n>=NN?n-NN:n);n=b.prev[n]}return rbFix(r.reverse())}
 function candidates(b,types){const out=[];for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off||!types.includes(c.t))continue;if(isFarm(c.t)&&!(c.cl&&c.cl.hub===i))continue;const e=entryOf(i);if(e<0||b.dist[e]<0)continue;out.push({i,e,d:b.dist[e],m:(c.t==='gallery'?(2+c.stores.length*0.5)*(c.up?1.3:1):c.t==='supermarket'?2.5:c.t==='shop'?0.6:c.t==='bakery'?0.8:c.t==='restaurant'?(c.up?0.5:0.35):c.t==='factoryB'?2:c.t==='mineB'?2:1)*(c.crowd?0.3:1)*((c.crowdLong||0)>20?0.4:1)})}return out}
 function pickWeighted(list){if(!list.length)return null;let tot=0;for(const o of list){o.w=(o.m||1)/(o.d+2);tot+=o.w}let r=Math.random()*tot;for(const o of list){r-=o.w;if(r<=0)return o}return list[list.length-1]}
 
@@ -4708,8 +4711,8 @@ function rbLook(cl){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1
   {const k=new THREE.Mesh(new THREE.CylinderGeometry(cl.rO+0.035,cl.rO+0.035,0.012,72,1,true),RB_KERB);k.position.y=0.046;g.add(k)}
   for(const t of cl.tiles)for(const[dx,dz]of DIRS){const x=t%N+dx,z=((t/N)|0)+dz;if(x<0||z<0||x>=N||z>=N)continue;const j=idx(x,z);if(rbCl.get(j)===cl||cl.holeSet.has(j)||!isDrive(j)||!linkH(t,j))continue;
     const ex=cx(t)-cl.C[0]+dx*0.5,ez=cz(t)-cl.C[1]+dz*0.5,along=-(ex*dx+ez*dz),perp=dx?ez:ex,need=Math.sqrt(Math.max(0,cl.rO*cl.rO-perp*perp)),len=Math.max(0.12,(ex*dx+ez*dz)-need+0.12);
-    const o=flat(new THREE.PlaneGeometry(dx?len:0.66,dx?0.66:len),RB_ROAD,0.0415);o.position.x=ex-dx*len/2;o.position.z=ez-dz*len/2;
-    for(let q=-0.24;q<=0.25;q+=0.12){const st=flat(new THREE.PlaneGeometry(dx?0.09:0.06,dx?0.06:0.09),RB_LINE,0.043);st.position.x=ex-dx*0.09+(dx?0:q);st.position.z=ez-dz*0.09+(dz?0:q)}}
+    const RW=1-2*WALK_W;const o=flat(new THREE.PlaneGeometry(dx?len:RW,dx?RW:len),RB_ROAD,0.0415);o.position.x=ex-dx*len/2;o.position.z=ez-dz*len/2;
+    for(let q=-0.36;q<=0.37;q+=0.12){const st=flat(new THREE.PlaneGeometry(dx?0.09:0.06,dx?0.06:0.09),RB_LINE,0.043);st.position.x=ex-dx*0.09+(dx?0:q);st.position.z=ez-dz*0.09+(dz?0:q)}}
   flat(new THREE.RingGeometry(cl.rO-0.06,cl.rO-0.04,72),RB_LINE,0.043);flat(new THREE.RingGeometry(cl.rI+0.04,cl.rI+0.06,64),RB_LINE,0.043);
   {const mid=(cl.rI+cl.rO)/2,nd=Math.max(12,Math.round(Math.PI*2*mid/0.22));for(let k=0;k<nd;k++)flat(new THREE.RingGeometry(mid-0.012,mid+0.012,3,1,k/nd*Math.PI*2,Math.PI/nd),RB_LINE,0.043)}
   {const isl=new THREE.Mesh(new THREE.CylinderGeometry(cl.rI,cl.rI,0.14,64,1,true),RB_KERB);isl.position.y=0.01;isl.receiveShadow=true;g.add(isl);flat(new THREE.CircleGeometry(cl.rI-0.05,64),RB_GRASS,0.087)}
@@ -4729,8 +4732,10 @@ function rbSync(){const old=rbCl;rbCl=new Map();const seen=new Set();const made=
     if(comp.length<2)continue;let x0=N,z0=N,x1=0,z1=0;for(const t of comp){const x=t%N,z=(t/N)|0;x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x);z1=Math.max(z1,z)}
     const w=x1-x0+1,hh=z1-z0+1,S=RB_SHAPES.find(S=>S.w===w&&S.w===hh&&S.n===comp.length);if(!S)continue;const set=new Set(comp);let ok=true;
     for(let z=0;z<w&&ok;z++)for(let x=0;x<w&&ok;x++){const t=idx(x0+x,z0+z),hole=S.hole.some(([a,b])=>a===x&&b===z);if(hole){if(set.has(t)||(grid[t]&&!DRIVE[grid[t].t]))ok=false}else if(!set.has(t))ok=false}
-    if(!ok)continue;let y=-1e9;for(const t of comp)y=Math.max(y,lvY(rh(t)));
-    const holeSet=new Set(S.hole.map(([a,b])=>idx(x0+a,z0+b)));const cl={holeSet,tiles:comp,name:S.name,rI:S.rI,rO:S.rO||w/2,w,C:[(cx(idx(x0,z0))+cx(idx(x1,z1)))/2,(cz(idx(x0,z0))+cz(idx(x1,z1)))/2],y,key:x0+','+z0+','+w};for(const t of comp)rbCl.set(t,cl);made.push(cl)}
+    if(!ok)continue;{const inC=new Set(comp);if(comp.some(t=>nbrs(t).filter(j=>inC.has(j)).length!==2))continue}let y=-1e9;for(const t of comp)y=Math.max(y,lvY(rh(t)));
+    const holeSet=new Set(S.hole.map(([a,b])=>idx(x0+a,z0+b)));const ring=[comp[0]];{const inC=new Set(comp);let pv=-1,cu=comp[0];for(let g2=0;g2<comp.length;g2++){const nx=nbrs(cu).find(j=>inC.has(j)&&j!==pv&&j!==comp[0]);if(nx==null)break;ring.push(nx);pv=cu;cu=nx}}
+    const cl={ring,holeSet,tiles:comp,name:S.name,rI:S.rI,rO:S.rO||w/2,w,C:[(cx(idx(x0,z0))+cx(idx(x1,z1)))/2,(cz(idx(x0,z0))+cz(idx(x1,z1)))/2],y,key:x0+','+z0+','+w};{const ang=t=>Math.atan2(-(cz(t)-cl.C[1]),cx(t)-cl.C[0]);let d=ang(ring[1])-ang(ring[0]);while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;if(d<0)ring.reverse();cl.pos=new Map(ring.map((t,k)=>[t,k]))}
+    for(const t of comp)rbCl.set(t,cl);made.push(cl)}
   for(const m of rbVis){scene.remove(m);disposeTree(m)}rbVis=[];
   for(const cl of made){const g=rbLook(cl);scene.add(g);rbVis.push(g);if(![...old.values()].some(o=>o.key===cl.key&&o.name===cl.name))float(cl.tiles[0],cl.name+'!','neutral')}
   const redo=new Set();for(const [t] of old)if(!rbCl.has(t))redo.add(t);for(const [t] of rbCl)if(!old.has(t))redo.add(t);for(const t of redo)if(grid[t])rebuildRoad(t)}
@@ -4994,8 +4999,9 @@ function tileXZ(k,prev,next,oi,oo,u){const kx=cx(k),kz=cz(k);
   const E=[kx-din[0]*0.5-din[1]*oi,kz-din[1]*0.5+din[0]*oi],X=[kx+dout[0]*0.5-dout[1]*oo,kz+dout[1]*0.5+dout[0]*oo];
   const cr=din[0]*dout[1]-din[1]*dout[0],dot=din[0]*dout[0]+din[1]*dout[1];
   if(grid[k]&&grid[k].t==='roundabout'&&prev>=0&&next>=0){const cl=rbCl.get(k),ox=cl?cl.C[0]:kx,oz=cl?cl.C[1]:kz;const pin=Math.atan2(-(E[1]-oz),E[0]-ox),pout=Math.atan2(-(X[1]-oz),X[0]-ox);let D=pout-pin;
-    if(cl){while(D>Math.PI)D-=Math.PI*2;while(D<-Math.PI)D+=Math.PI*2}else while(D<=0.05)D+=Math.PI*2;
-    const ri=Math.hypot(E[0]-ox,E[1]-oz),ro=Math.hypot(X[0]-ox,X[1]-oz),RM=cl?(cl.rI+cl.rO)/2:0.35,r=u<0.2?ri+(RM-ri)*(u/0.2):u>0.8?RM+(ro-RM)*((u-0.8)/0.2):RM,ph=pin+D*u;
+    if(cl){while(D<-0.05)D+=Math.PI*2;while(D>Math.PI*2-0.05)D-=Math.PI*2}else while(D<=0.05)D+=Math.PI*2;
+    const RM=cl?(cl.rI+cl.rO)/2:0.35;let r;if(cl){const inP=rbCl.get(prev)===cl,inN=rbCl.get(next)===cl,ri=inP?RM:Math.hypot(E[0]-ox,E[1]-oz),ro=inN?RM:Math.hypot(X[0]-ox,X[1]-oz),sm=t=>t*t*(3-2*t);
+      r=!inP&&!inN?ri+(ro-ri)*u+(RM-(ri+ro)/2)*Math.sin(Math.PI*u):!inP?ri+(RM-ri)*sm(u):!inN?RM+(ro-RM)*sm(u):RM}else{const ri=Math.hypot(E[0]-ox,E[1]-oz),ro=Math.hypot(X[0]-ox,X[1]-oz);r=u<0.2?ri+(RM-ri)*(u/0.2):u>0.8?RM+(ro-RM)*((u-0.8)/0.2):RM}const ph=pin+D*u;
     return[ox+r*Math.cos(ph),oz-r*Math.sin(ph)]}
   if(Math.abs(cr)<1e-6&&dot>0)return[E[0]+(X[0]-E[0])*u,E[1]+(X[1]-E[1])*u];
   let C;if(Math.abs(cr)<1e-6)C=[kx+din[0]*0.32,kz+din[1]*0.32];
@@ -5021,7 +5027,9 @@ function placeWalker(c){const p=c.path,n=p.length,a=p[Math.min(c.seg,n-1)],b=p[M
     if(K>=0&&Math.abs(dO[0]*dN[0]+dO[1]*dN[1])<0.5){const nO=[-dO[1],dO[0]],nN=[-dN[1],dN[0]],tc=(nN[0]*dO[0]+nN[1]*dO[1])*S,tc2=(nO[0]*dN[0]+nO[1]*dN[1])*S,L1=0.5+tc,L2=0.5-tc2,sp=(tau+0.5)*(L1+L2);c.cornK=L1+L2;
       if(sp<L1){X=cx(K)+dO[0]*(sp-0.5)+nO[0]*S;Z=cz(K)+dO[1]*(sp-0.5)+nO[1]*S}else{const t=tc2+(sp-L1);X=cx(K)+dN[0]*t+nN[0]*S;Z=cz(K)+dN[1]*t+nN[1]*S}}}
   const onSide=Math.max(0,Math.min(1,(Math.abs(sd)-0.82)/0.14));
-  c.mesh.position.set(X,0.04+WALK_H*onSide,Z);{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
+  {const ca=rbCl.get(a),cb=rbCl.get(b),cl=ca||cb;if(cl&&mv){const rP=cl.rO+0.16,lim=cl.w/2-0.06,ang=t=>Math.atan2(-(cz(t)-cl.C[1]),cx(t)-cl.C[0]),at=ph=>{let px=Math.cos(ph)*rP,pz=-Math.sin(ph)*rP;const m=Math.max(Math.abs(px),Math.abs(pz))/lim;if(m>1){px/=m;pz/=m}return[cl.C[0]+px,cl.C[1]+pz]};
+    let P;if(ca&&cb===ca){const a0=ang(a);let d=ang(b)-a0;while(d<-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;P=at(a0+d*f)}else{const q=at(ang(ca?a:b)),w=ca?Math.min(1,f/0.6):Math.max(0,(f-0.4)/0.6);P=ca?[q[0]+(X-q[0])*w,q[1]+(Z-q[1])*w]:[X+(q[0]-X)*w,Z+(q[1]-Z)*w]}
+    c.mesh.position.set(P[0],0.04+WALK_H,P[1])}else c.mesh.position.set(X,0.04+WALK_H*onSide,Z)}{const k=f<0.5?a:b;ovMark(c.mesh,k,k===a?b:a)}if(dx||dz)c.mesh.rotation.y=Math.atan2(dx,dz);const bob=paused?1:1+Math.sin(time*14+c.id)*0.04;c.mesh.scale.set(1,bob,1)}
 function placeCar(c){if(c.walk)return placeWalker(c);const p=c.path;
   if(p.length<2){c.mesh.position.set(cx(p[0]),0.04,cz(p[0]));return}
   const T=carTile(c),oi=edgeOff(T.k,T.prev,T.li),oo=edgeOff(T.k,T.next,T.lo);
