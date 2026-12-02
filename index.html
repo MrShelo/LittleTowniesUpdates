@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.60';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.61';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4696,8 +4696,33 @@ function screenLook(g,conns){const has=(dx,dz)=>conns.some(([a,b])=>a===dx&&b===
 /* 8.4.60: roundabouts placed next to each other in a set shape merge into one bigger roundabout:
    2×2 = Rondo, a 3×3 ring = Duże rondo, a 4×4 ring = Ogromne rondo, the 16-tile cross ring = Gargantuiczne rondo. One island in the middle, cars circle the whole ring; roads may join any outer tile. */
 const RB_SHAPES=[{w:2,n:4,name:'Rondo',rI:0.42,hole:[]},{w:3,n:8,name:'Duże rondo',rI:0.8,hole:[[1,1]]},{w:4,n:12,name:'Ogromne rondo',rI:1.42,hole:[[1,1],[2,1],[1,2],[2,2]]},
-  {w:5,n:16,name:'Gargantuiczne rondo',rI:1.62,hole:[[0,0],[4,0],[0,4],[4,4],[2,1],[1,2],[2,2],[3,2],[2,3]]}];
-let rbCl=new Map(),rbVer=-1,rbVis=[];const rbOf=i=>rbCl.get(i)||null;
+  {w:5,n:16,name:'Gargantuiczne rondo',rI:1.62,rO:2.2,hole:[[0,0],[4,0],[0,4],[4,4],[2,1],[1,2],[2,2],[3,2],[2,3]]}];
+let rbCl=new Map(),rbVer=-1,rbVis=[];
+/* 8.4.61: the look of a merged roundabout: pavement on its tiles, a round asphalt ring with entry lanes and zebra crossings where streets join,
+   white edge lines and a dashed lane line, a raised kerbed island and a centrepiece that grows with the size (tree, bushes, fountain, monument) */
+const RB_PO=(m,f)=>{m.polygonOffset=true;m.polygonOffsetFactor=f;m.polygonOffsetUnits=f*2;return m};
+const RB_WATER=M('#5bb7e6').clone(),RB_GRASS=mat.parkG,RB_PAVE=M('#cdc9bf').clone(),RB_KERB=M('#ecebe6'),RB_ROAD=RB_PO(mat.road.clone(),-1),RB_LINE=RB_PO(mat.dash.clone(),-3),RB_FLOW=[M('#e8607a'),M('#f2c14e'),M('#b98be0')];
+function rbLook(cl){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1]);const flat=(geo,m,y)=>{const o=new THREE.Mesh(geo.rotateX(-Math.PI/2),m);o.position.y=y;o.receiveShadow=true;g.add(o);return o};
+  for(const t of cl.tiles){const o=flat(new THREE.PlaneGeometry(1,1),RB_PAVE,0.04);o.position.x=cx(t)-cl.C[0];o.position.z=cz(t)-cl.C[1]}
+  flat(new THREE.RingGeometry(cl.rI,cl.rO,72),RB_ROAD,0.041);
+  {const k=new THREE.Mesh(new THREE.CylinderGeometry(cl.rO+0.035,cl.rO+0.035,0.012,72,1,true),RB_KERB);k.position.y=0.046;g.add(k)}
+  for(const t of cl.tiles)for(const[dx,dz]of DIRS){const x=t%N+dx,z=((t/N)|0)+dz;if(x<0||z<0||x>=N||z>=N)continue;const j=idx(x,z);if(rbCl.get(j)===cl||cl.holeSet.has(j)||!isDrive(j)||!linkH(t,j))continue;
+    const ex=cx(t)-cl.C[0]+dx*0.5,ez=cz(t)-cl.C[1]+dz*0.5,along=-(ex*dx+ez*dz),perp=dx?ez:ex,need=Math.sqrt(Math.max(0,cl.rO*cl.rO-perp*perp)),len=Math.max(0.12,(ex*dx+ez*dz)-need+0.12);
+    const o=flat(new THREE.PlaneGeometry(dx?len:0.66,dx?0.66:len),RB_ROAD,0.0415);o.position.x=ex-dx*len/2;o.position.z=ez-dz*len/2;
+    for(let q=-0.24;q<=0.25;q+=0.12){const st=flat(new THREE.PlaneGeometry(dx?0.09:0.06,dx?0.06:0.09),RB_LINE,0.043);st.position.x=ex-dx*0.09+(dx?0:q);st.position.z=ez-dz*0.09+(dz?0:q)}}
+  flat(new THREE.RingGeometry(cl.rO-0.06,cl.rO-0.04,72),RB_LINE,0.043);flat(new THREE.RingGeometry(cl.rI+0.04,cl.rI+0.06,64),RB_LINE,0.043);
+  {const mid=(cl.rI+cl.rO)/2,nd=Math.max(12,Math.round(Math.PI*2*mid/0.22));for(let k=0;k<nd;k++)flat(new THREE.RingGeometry(mid-0.012,mid+0.012,3,1,k/nd*Math.PI*2,Math.PI/nd),RB_LINE,0.043)}
+  {const isl=new THREE.Mesh(new THREE.CylinderGeometry(cl.rI,cl.rI,0.14,64,1,true),RB_KERB);isl.position.y=0.01;isl.receiveShadow=true;g.add(isl);flat(new THREE.CircleGeometry(cl.rI-0.05,64),RB_GRASS,0.087)}
+  const top=0.087,tree=(x,z,sc)=>{parkTree(g,x,z,sc);g.children[g.children.length-1].position.y=top},w=cl.w;
+  if(w===2)tree(0,0,0.36);
+  else if(w===3){tree(0,0,0.4);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const f=flat(new THREE.CircleGeometry(0.07,10),RB_FLOW[k%3],top+0.004);f.position.x=Math.cos(a)*0.5;f.position.z=Math.sin(a)*0.5}}
+  else if(w===4){const b=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.56,0.08,32,1,true),RB_KERB);flat(new THREE.RingGeometry(0.46,0.52,32),RB_KERB,top+0.08);b.position.y=top+0.04;b.castShadow=true;g.add(b);flat(new THREE.CircleGeometry(0.46,32),RB_WATER,top+0.075);
+    const col=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.3,12),RB_KERB);col.position.y=top+0.2;col.castShadow=true;g.add(col);const bw=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.08,0.05,16),RB_KERB);bw.position.y=top+0.36;g.add(bw);flat(new THREE.CircleGeometry(0.14,16),RB_WATER,top+0.386);
+    for(let k=0;k<8;k++){const a=(k+0.5)/8*Math.PI*2;tree(Math.cos(a)*1.08,Math.sin(a)*1.08,0.26)}}
+  else{const pl=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.14,0.46),RB_KERB);pl.position.y=top+0.07;pl.castShadow=true;g.add(pl);const ob=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.11,1.0,4),M('#d9d4c7'));ob.position.y=top+0.64;ob.rotation.y=Math.PI/4;ob.castShadow=true;g.add(ob);
+    for(let k=0;k<4;k++){const a=k/4*Math.PI*2+Math.PI/4;const f=flat(new THREE.CircleGeometry(0.2,16),RB_FLOW[k%3],top+0.004);f.position.x=Math.cos(a)*0.62;f.position.z=Math.sin(a)*0.62}
+    for(let k=0;k<10;k++){const a=k/10*Math.PI*2;tree(Math.cos(a)*1.25,Math.sin(a)*1.25,0.28)}}
+  try{bakeModel(g)}catch(e){}return g}const rbOf=i=>rbCl.get(i)||null;
 function rbSync(){const old=rbCl;rbCl=new Map();const seen=new Set();const made=[];
   for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.t!=='roundabout'||seen.has(i))continue;const comp=[],q=[i];seen.add(i);
     while(q.length){const t=q.pop();comp.push(t);for(const j of nbrs(t))if(!seen.has(j)&&grid[j]&&grid[j].t==='roundabout'){seen.add(j);q.push(j)}}
@@ -4705,18 +4730,14 @@ function rbSync(){const old=rbCl;rbCl=new Map();const seen=new Set();const made=
     const w=x1-x0+1,hh=z1-z0+1,S=RB_SHAPES.find(S=>S.w===w&&S.w===hh&&S.n===comp.length);if(!S)continue;const set=new Set(comp);let ok=true;
     for(let z=0;z<w&&ok;z++)for(let x=0;x<w&&ok;x++){const t=idx(x0+x,z0+z),hole=S.hole.some(([a,b])=>a===x&&b===z);if(hole){if(set.has(t)||(grid[t]&&!DRIVE[grid[t].t]))ok=false}else if(!set.has(t))ok=false}
     if(!ok)continue;let y=-1e9;for(const t of comp)y=Math.max(y,lvY(rh(t)));
-    const holeSet=new Set(S.hole.map(([a,b])=>idx(x0+a,z0+b)));const cl={holeSet,tiles:comp,name:S.name,rI:S.rI,rO:w/2,C:[(cx(idx(x0,z0))+cx(idx(x1,z1)))/2,(cz(idx(x0,z0))+cz(idx(x1,z1)))/2],y,key:x0+','+z0+','+w};for(const t of comp)rbCl.set(t,cl);made.push(cl)}
+    const holeSet=new Set(S.hole.map(([a,b])=>idx(x0+a,z0+b)));const cl={holeSet,tiles:comp,name:S.name,rI:S.rI,rO:S.rO||w/2,w,C:[(cx(idx(x0,z0))+cx(idx(x1,z1)))/2,(cz(idx(x0,z0))+cz(idx(x1,z1)))/2],y,key:x0+','+z0+','+w};for(const t of comp)rbCl.set(t,cl);made.push(cl)}
   for(const m of rbVis){scene.remove(m);disposeTree(m)}rbVis=[];
-  for(const cl of made){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1]);
-    const is=new THREE.Mesh(new THREE.CircleGeometry(cl.rI,40).rotateX(-Math.PI/2),mat.parkG);is.position.y=0.07;is.receiveShadow=true;g.add(is);
-    const cu=new THREE.Mesh(new THREE.RingGeometry(cl.rI,cl.rI+0.05,48).rotateX(-Math.PI/2),mat.white);cu.position.y=0.072;g.add(cu);
-    const mid=(cl.rI+cl.rO)/2;const ln=new THREE.Mesh(new THREE.RingGeometry(mid-0.012,mid+0.012,64).rotateX(-Math.PI/2),mat.dash);ln.position.y=0.048;g.add(ln);
-    const nt=Math.round(cl.rI*4);for(let k=0;k<nt;k++){const a=k/nt*Math.PI*2,r=nt>1?cl.rI*0.55:0;parkTree(g,Math.cos(a)*r,Math.sin(a)*r,0.3+cl.rI*0.08);g.children[g.children.length-1].position.y=0.075}
-    scene.add(g);rbVis.push(g);if(![...old.values()].some(o=>o.key===cl.key&&o.name===cl.name))float(cl.tiles[0],cl.name+'!','neutral')}
+  for(const cl of made){const g=rbLook(cl);scene.add(g);rbVis.push(g);if(![...old.values()].some(o=>o.key===cl.key&&o.name===cl.name))float(cl.tiles[0],cl.name+'!','neutral')}
   const redo=new Set();for(const [t] of old)if(!rbCl.has(t))redo.add(t);for(const [t] of rbCl)if(!old.has(t))redo.add(t);for(const t of redo)if(grid[t])rebuildRoad(t)}
 function rebuildRoad(i){const c=grid[i];if(c&&!DRIVE[c.t]&&c.t==='rail'&&c.ov){try{drawRailOver(i)}catch(e){}return}if(!c||!DRIVE[c.t])return;const g=c.group;
   /* 8.4.27: repair: a street on top that ran along its own tunnel turns across it */  if(c.t==='tunnel'&&c.ov){const ta=ovTopAxis(i),td=tunDir(i);const want=ta||((td==='x'||td==='z')&&c.ov===td?(td==='x'?'z':'x'):null);if(want&&want!==c.ov){c.ov=want;roadVer++;bfsCache.clear()}}
   while(g.children.length>1){const o=g.children[g.children.length-1];g.remove(o);if(o.userData.baked)o.geometry.dispose()}
+  if(g.children[0])g.children[0].visible=!rbCl.has(i);if(rbCl.has(i))return;/* 8.4.61: a tile of a merged roundabout is drawn by the roundabout itself */
   const et=effType(i),x=i%N,z=(i/N)|0,hw=et==='highway',br=c.t==='bridge',y=hw?0.051:0.046;let n=0,ax=false,az=false;
   let conns=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx>=0&&nz>=0&&nx<N&&nz<N&&isDrive(idx(nx,nz))&&linkH(i,idx(nx,nz)))conns.push([dx,dz])}
   if(c.ov)conns=conns.filter(([dx])=>(dx?'x':'z')!==c.ov);
