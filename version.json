@@ -1,1 +1,1 @@
-{"v": "8.5.0", "notes": "Silnik three.js r164 (było r128), wygląd jak wcześniej; scalanie budynków także z ruchomymi częściami i łączenie jednokolorowych części w jedną siatkę (dużo mniej wywołań rysowania); edytor modeli na r164"}
+{"v": "8.5.1", "notes": "Priorytet pojazdów (służby, towary, mieszkańcy, turyści); start w trybie Podgląd; samouczek: WASD/mysz, nowy krok o trybach budowy, łączenie farm; farmy do +120% (13 pól); zmiana klawiszy w Opcje → Sterowanie"}
