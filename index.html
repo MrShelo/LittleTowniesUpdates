@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.54';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.55';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5464,7 +5464,7 @@ function taxiHome(v,from){v.leg='home';v.dest=-1;const e=entryOf(v.home);if(e<0|
 function taxiArrive(v){const from=v.dest;
   if(v.phase==='back')return removeCar(v);
   if(v.leg==='pick'){const b=bfs(curTile(v));const list=candidates(b,SERVICES).filter(o=>{const g=grid[o.i];return g.t==='hotelS'||g.t==='hotelB'||entR(g)>0||(isShop(g.t)&&shopOpen(o.i)&&!g.crowd)});
-    for(const o of list){const g=grid[o.i];o.m=(o.m||1)*(g.t==='hotelS'||g.t==='hotelB'?2.5*(1+0.5*hotelStars(o.i)):entR(g)>0?1.5:1)}const t=pickWeighted(list);
+    for(const o of list){const g=grid[o.i];o.m=(o.m||1)*(g.t==='hotelS'||g.t==='hotelB'?2.5*(1+0.5*hotelStars(o.i)):entR(g)>0?1.5:isShop(g.t)?TOUR_SHOP:1)}const t=pickWeighted(list);
     const fare=earn(TAXI_FARE);cur.inc+=fare;cur.taxiInc=(cur.taxiInc||0)+fare;cur.tour++;
     if(t&&t.d<=WALK_MAX){const w=createCar('walker',pathTo(b,t.e),{walk:true,home:-1,dest:t.i});w.kind='visitor';w.speed=0.5;cur.walks=(cur.walks||0)+1;return taxiHome(v,from)}
     if(!t)return taxiOut(v,from);v.leg='ride';v.dest=t.i;if(!sendTo(v,t.e,'go'))return removeCar(v);if(from>=0)exitFrom(v,from);return}
@@ -5487,7 +5487,7 @@ function transportTick(dt){if(!dt)return;planeTick(dt);
     if(c.waiting>0)disembark(i,c)}}
 /* 8.1: tourists off a train or a plane take a taxi; without one they walk to whatever is near enough */
 function disembark(i,c){if(requestTaxi({st:i})){c.waiting--;return}if(Math.random()>0.35||cars.length>=PEOPLE_CARS)return;const e=entryOf(i),b=bfs(e);
-  const list=candidates(b,SERVICES).filter(o=>{const g=grid[o.i];return(g.t==='hotelS'||g.t==='hotelB'||entR(g)>0||(isShop(g.t)&&shopOpen(o.i)&&!g.crowd))&&o.d<=WALK_FAR});/* 8.4.54: tourists skip closed or crowded shops */const t=pickWeighted(list);if(!t)return;
+  const list=candidates(b,SERVICES).filter(o=>{const g=grid[o.i];return(g.t==='hotelS'||g.t==='hotelB'||entR(g)>0||(isShop(g.t)&&shopOpen(o.i)&&!g.crowd))&&o.d<=WALK_FAR});/* 8.4.54: tourists skip closed or crowded shops */for(const o of list)if(isShop(grid[o.i].t))o.m=(o.m||1)*TOUR_SHOP;const t=pickWeighted(list);if(!t)return;
   const w=createCar('walker',pathTo(b,t.e),{walk:true,home:-1,dest:t.i});w.kind='visitor';w.speed=0.5;cur.walks=(cur.walks||0)+1;cur.tour++;c.waiting--}
 /* a plane lands on (or takes off from) the airport's runway */
 let planes=[];
@@ -5967,8 +5967,10 @@ function visitorRate(){return visitorRate0()*tourMul()*(LAW('tr_promo')?1.25:1)*
 /* 8.1: a won match at the stadium draws more tourists for a day */
 let tourB={v:0,until:-1};const tourBoost=()=>gameT<tourB.until?tourB.v:0;
 function visitorRate0(){let r=5;for(let i=0;i<N*N;i++){const c=grid[i];if(!c||c.off)continue;if(c.t==='hotelS'||c.t==='hotelB')r+=(c.t==='hotelS'?6:15)*(1+0.25*hotelStars(i));else if(entR(c)>0)r+=1.5}return r*(1+tourBoost())}
+/* 8.4.55: a tourist picks a shop 10× less often than before */
+const TOUR_SHOP=0.1;
 function spawnVisitor(i){const b=bfs(i);const list=candidates(b,SERVICES).filter(o=>{const g=grid[o.i];return g.t==='hotelS'||g.t==='hotelB'||entR(g)>0||(isShop(g.t)&&shopOpen(o.i)&&!g.crowd)});
-  for(const o of list){const g=grid[o.i];o.m=(o.m||1)*(g.t==='hotelS'||g.t==='hotelB'?2.5*(1+0.5*hotelStars(o.i)):entR(g)>0?1.5:1)}
+  for(const o of list){const g=grid[o.i];o.m=(o.m||1)*(g.t==='hotelS'||g.t==='hotelB'?2.5*(1+0.5*hotelStars(o.i)):entR(g)>0?1.5:isShop(g.t)?TOUR_SHOP:1)}
   const t=pickWeighted(list);if(!t||chFull(i,false))return;cur.tour++;createCar('visitor',pathTo(b,t.e),{home:i,dest:t.i})}
 function visitorLeave(c){const s2=entryOf(c.dest);if(s2<0)return removeCar(c);const b=bfs(s2);
   const outs=edgeOuts().filter(o=>b.dist[o]>=0);if(!outs.length)return removeCar(c);const other=outs.filter(o=>o!==c.home);const ex=(other.length?other:outs)[(Math.random()*(other.length||outs.length))|0];
