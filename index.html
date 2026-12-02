@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.72';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.73';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -4886,6 +4886,19 @@ const WALKC=['#c8372d','#2f6fe0','#3c9a5f','#e0a91c','#7d4ab0','#2b2f36','#e98a3
 const VEH_KIND=['walker','truck','garbage','visitor','hearse','police','sweeper','taxi','fire','van','semi','bus'];
 const isDeliv=k=>k==='van'||k==='semi';
 const bldPaint=c=>!c?null:(c.t==='shop'||c.t==='shop1')&&SM[c.spec]?SM[c.spec]:isFactory(c.t)&&GM[c.line]?GM[c.line]:null;
+/* 8.4.73: every look of every vehicle and walker is built once and kept (cars 12 looks, walkers 24, visitors 8, the rest 4, each also per paint);
+   a new vehicle is a copy of one of them: no building and merging of parts at every departure. The kept looks are made in the background after the game starts. */
+const VT=new Map(),VT_K={walker:24,car:12,visitor:8},VT_KINDS=['walker','car','visitor','taxi','van','truck','garbage','semi','bus','police','fire','hearse','sweeper'];let vtWarmI=0;
+function vtKey(kind,o){const pt=o&&MODEL_OVR['veh:'+(VEH_KIND.includes(kind)?kind:'car')]?(bldPaint(grid[o.dest])||bldPaint(grid[o.home])):null;return kind+'|'+(kind==='walker'&&o&&o.kid?'k':'')+'|'+(pt==null?'':typeof pt==='object'?(pt.uuid||pt.id||JSON.stringify(pt)):pt)}
+function vtBuild(kind,o){const g=carSmall(carMesh(kind,o),kind,o);if(g.parent)g.parent.remove(g);const b0=g.children.find(q=>q.isMesh&&q.material&&q.material.color);const lc=b0?'#'+b0.material.color.getHexString():'#cfcfcf';
+  bakeVeh(g);g.traverse(q=>{if(q.isMesh){q.castShadow=false;if(q.geometry)q.geometry.userData.keep=true}});ANIMS.forEach(m=>{for(let x=m;x;x=x.parent)if(x===g){ANIMS.delete(m);break}});for(const m of[...DAYVIS])for(let x=m;x;x=x.parent)if(x===g){DAYVIS.delete(m);break}
+  for(const e of[...LODS])if(e.g===g)LODS.delete(e);g.userData._lodCol=lc;return g}
+function vtClone(src){const ud=[];src.traverse(q=>{ud.push(q.userData);q.userData={}});const dst=src.clone(true);let k=0;src.traverse(q=>{q.userData=ud[k++]});
+  const sn=[],dn=[];src.traverse(q=>sn.push(q));dst.traverse(q=>dn.push(q));const map=new Map();sn.forEach((q,i)=>map.set(q,dn[i]));
+  const rm=v=>v&&v.isObject3D?(map.get(v)||v):Array.isArray(v)?v.map(rm):(v&&typeof v==='object'&&v.constructor===Object)?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,rm(b)])):v;
+  dn.forEach((q,i)=>{q.userData=rm(sn[i].userData);if(q.userData.an)ANIMS.add(q);if(q.userData.vt){DAYVIS.add(q);q.visible=q.userData.vt===1?nightK()<0.5:nightK()>=0.5}if(q.isMesh&&q.userData.lh)LODS.add({m:q,g:dst})});return dst}
+function vehMesh(kind,o){const key=vtKey(kind,o);let L=VT.get(key);if(!L)VT.set(key,L=[]);const K=VT_K[kind]||4;const t=L.length<K?(L[L.length]=vtBuild(kind,o)):L[(Math.random()*L.length)|0];const m=vtClone(t);m.scale.setScalar(0.01);scene.add(m);return m}
+function vtWarm(){if(vtWarmI>=VT_KINDS.length)return;const kind=VT_KINDS[vtWarmI],key=vtKey(kind,null);let L=VT.get(key);if(!L)VT.set(key,L=[]);if(L.length>=(VT_K[kind]||4)){vtWarmI++;return}L.push(vtBuild(kind,null))}
 function carMesh(kind,o){const g=carMesh0(kind),key='veh:'+(VEH_KIND.includes(kind)?kind:'car');if(MODEL_OVR[key])applyOvr(key,g,Math.random(),{paint:o?bldPaint(grid[o.dest])||bldPaint(grid[o.home]):null});return g}
 const STOP_PPL=12;function walkerFig(){const g=carMesh0('walker');scene.remove(g);g.scale.setScalar(1);if(MODEL_OVR['veh:walker'])applyOvr('veh:walker',g,Math.random());carSmall(g,'walker');return g}
 function carMesh0(kind){const g=new THREE.Group();
@@ -4963,7 +4976,7 @@ function chunkCount(){if(!chCar||chN!==Math.ceil(N/CH_S)){chN=Math.ceil(N/CH_S);
 const chFull=(t,walk)=>{if(!chCar||t==null||t<0)return false;const k=chOf(t);return walk?chPed[k]>=CH_PED:chCar[k]>=CH_CAR};
 const chTrip=(a,b,walk)=>chFull(a,walk)||chFull(b,walk);/* both ends of a trip: where it sets off and where it is going */
 function createCar(kind,path,o){const c=Object.assign({kind,path,seg:0,dist:0,phase:'go',speed:kind==='sweeper'?1.0:kind==='hearse'?1.2:kind==='police'?1.8:kind==='fire'?2.2:kind==='taxi'?1.7:kind==='visitor'?1.6:kind==='truck'?1.05:kind==='garbage'?1.1:kind==='van'?1.3:kind==='semi'?1.0:kind==='bus'?1.25:1.5+Math.random()*0.3,
-  mesh:carSmall(carMesh(kind,o),kind,o),rot:null,grow:0,li:(Math.random()*3)|0,id:++carSeq,res:-1,inRes:false,wait:0,ghost:0,vOff:null,lnSeg:-1},o);if(path.length>1){c.li=pickLane(c,path[0],path[1])}c.lp=c.ln=c.li;if(c.mesh){const b0=c.mesh.children.find(o=>o.isMesh&&o.material&&o.material.color);c.lodCol=b0?'#'+b0.material.color.getHexString():'#cfcfcf';bakeVeh(c.mesh);c.mesh.traverse(o=>{if(o.isMesh)o.castShadow=false})}/* 8.4.54: people and vehicles cast no shadow */cars.push(c);if(chCar&&path.length&&path[0]>=0){const k=chOf(path[0]);if(c.walk||kind==='walker')chPed[k]++;else chCar[k]++}placeCar(c);if(o&&o.home!=null)exitFrom(c,o.home);return c}
+  mesh:vehMesh(kind,o),rot:null,grow:0,li:(Math.random()*3)|0,id:++carSeq,res:-1,inRes:false,wait:0,ghost:0,vOff:null,lnSeg:-1},o);if(path.length>1){c.li=pickLane(c,path[0],path[1])}c.lp=c.ln=c.li;if(c.mesh){c.lodCol=c.mesh.userData._lodCol||'#cfcfcf'}/* 8.4.54: people and vehicles cast no shadow */cars.push(c);if(chCar&&path.length&&path[0]>=0){const k=chOf(path[0]);if(c.walk||kind==='walker')chPed[k]++;else chCar[k]++}placeCar(c);if(o&&o.home!=null)exitFrom(c,o.home);return c}
 /* 8.4.59: a vehicle or a walker is drawn as one mesh: every plain part (no glow, no transparency, not referenced or animated by the game)
    is merged into one geometry with the part colours as vertex colours; lights, windows that glow at night and parts the game changes stay separate.
    A city with ~340 vehicles went from thousands of draw calls to a few hundred. */
@@ -5000,7 +5013,7 @@ function viEnd(){for(const r of VI.values()){if(!r.im)continue;r.im.count=r.n;r.
 function viCollect(o,out){for(const ch of o.children){if(!ch.visible)continue;if(ch.isSprite||ch.isLine||ch.isPoints||ch.isInstancedMesh||ch.isSkinnedMesh)return false;if(ch.isMesh&&ch.geometry&&ch.material)out.push(ch);if(ch.children.length&&viCollect(ch,out)===false)return false}return true}
 function removeCar(c){releaseRes(c);if(c.mover){const h=grid[c.dest];if(h&&HLV[h.t])h.mvN=0;c.mover=null}if(c.kind==='hearse'&&c.load){const h=grid[c.dest],d=grid[c.home];if(c.phase==='go'){if(h){h.dead=(h.dead||0)+c.load;h.hearse=false}if(d)d.inbound=Math.max(0,(d.inbound||0)-c.load)}else hearseDeliver(c);c.load=0}if(c.pass&&c.pass.length){const pr=grid[c.dest];if(pr&&pr.inbound)pr.inbound=Math.max(0,pr.inbound-c.pass.length);const st=grid[c.home];if(st&&st.jail)st.jail.push(...c.pass);c.pass=[]}if(c.kind==='garbage')releaseG(c);
   if(isDeliv(c.kind)&&!c.delivered){c.delivered=true;const d=grid[c.shop??c.dest];if(d&&isShop(d.t))d.incoming=Math.max(0,d.incoming-c.load);for(const k in c.items)addGood(k,c.items[k],c.home)}
-  c.dead=true;scene.remove(c.mesh);disposeTree(c.mesh)}
+  c.dead=true;scene.remove(c.mesh);if(c.mesh)c.mesh.traverse(q=>{if(q.userData.an)ANIMS.delete(q);if(q.userData.vt)DAYVIS.delete(q)});disposeTree(c.mesh)}
 function perp(a,b){const dx=cx(b)-cx(a),dz=cz(b)-cz(a);return[-dz,dx]}
 let carSeq=0;const occ=new Map(),resMap=new Map();
 const laneN=i=>grid[i]?LANES[effType(i)]||1:1;
@@ -6128,7 +6141,12 @@ function makeRailEntries(){if(grid.some(c=>c&&c.edge&&c.t==='rail'))return;const
 /* 7.0.1: who goes out: a random resident at home; pupils (7–18) and seniors (65+) never drive, they walk all the way */
 /* 8.4.35: residents pick a shop by rank: gallery without a queue 1, supermarket 2, single-trade shop 3, shop (bakery, restaurant) 4; a lower rank wins only when it is closer by 5 / 6 / 6 road tiles per rank (shop vs gallery: 17); a crowded shop drops a rank (a crowded gallery to the end) */
 const SHOP_OFF={gallery:0,supermarket:5,shop1:11,shop:17,bakery:17,restaurant:17};
-function pickShop(list){let best=null,bv=Infinity;for(const o of list){const g=grid[o.i];if(!g)continue;let off=SHOP_OFF[g.t]??17;if(g.crowd)off+=g.t==='gallery'?23:6;const v=o.d+off-off*1e-4+Math.random()*1e-5;/* exactly the required distance closer is enough */if(v<bv){bv=v;best=o}}return best}
+function shopV(o){const g=grid[o.i];if(!g)return Infinity;let off=SHOP_OFF[g.t]??17;if(g.crowd)off+=g.t==='gallery'?23:6;return o.d+off-off*1e-4+Math.random()*1e-5/* exactly the required distance closer is enough */}
+function pickShop(list){let best=null,bv=Infinity;for(const o of list){const v=shopV(o);if(v<bv){bv=v;best=o}}return best}
+/* 8.4.73: the same choice as before (the best-ranked shop that sells something the household still needs, else the best-ranked one),
+   but shops are ranked first and their shelves checked from the top, so usually only one or two are looked at instead of all in reach */
+function pickShopWant(list,H){if(!list.length)return null;for(const o of list)o.sv=shopV(o);list.sort((a,b)=>a.sv-b.sv);
+  for(const o of list){if(o.sv===Infinity)break;const d=grid[o.i];let ok;try{ok=sellsOf(d).some(k=>wantsGood(H,k))}catch(e){ok=true}if(ok)return o}return list[0].sv<Infinity?list[0]:null}
 function onFoot(h){const c=grid[h];if(!c||!c.pp||!c.pp.length)return false;const q=c.pp[(Math.random()*c.pp.length)|0];const st=stageOf(q.a);return st===1||st===2?'kid':st===4?'old':false}
 function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const foot=onFoot(h);
   {const H=grid[h],ws=(H.pp||[]).filter(q=>q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t));if(ws.length&&Math.random()<(BASIC.some(k=>needs(H)[k]<0.5)?0.4:0.6)){const q=ws[(Math.random()*ws.length)|0],ej=entryOf(q.j);
@@ -6140,7 +6158,7 @@ function spawnCommuter(h){const e=entryOf(h);if(e<0)return;const b=bfs(e);const 
   const SH=['shop','shop1','bakery','supermarket','gallery','restaurant'];if((counts.factory+counts.smallfac+counts.factoryB+counts.mine+counts.mineB+FARM_T.reduce((a,t)=>a+(counts[t]||0),0))&&(low||!(counts.shop||counts.gallery||counts.supermarket)))types=r<0.75?WORK_T:SH;else types=r<0.6?SH:WORK_T;
   if(types===SH&&Math.random()<0.5*(1-buyMul()*0.8))return;
   /* 6.6.2: 7.3.1: residents always go shopping; a shop that sells something they still need is preferred */
-  if(types===SH){const H=needs(grid[h]);if(!shopNeed(H))return;const l0=candidates(b,SH).filter(o=>shopOpen(o.i)),l=l0.filter(o=>{const d=grid[o.i];try{return sellsOf(d).some(k=>wantsGood(H,k))}catch(e){return true}});const t=pickShop(l.length?l:l0);if(!t)return;
+  if(types===SH){const H=needs(grid[h]);if(!shopNeed(H))return;const t=pickShopWant(candidates(b,SH).filter(o=>shopOpen(o.i)),H);if(!t)return;
     if(grid[t.i]&&grid[t.i].t==='shop1'&&Math.random()<1/3)return;cur.trips++;goTrip('commuter',b,t,{home:h,dest:t.i,tier:grid[h].happy??3,foot});return}
   if(types===WORK_T){types=SH;if(!shopNeed(needs(grid[h])))return}const t=pickShop(candidates(b,types).filter(o=>shopOpen(o.i)))||pickShop(candidates(b,['shop','supermarket','gallery']).filter(o=>shopOpen(o.i)));if(!t)return;
   if(grid[t.i]&&grid[t.i].t==='shop1'&&Math.random()<1/3)return;
@@ -8715,7 +8733,7 @@ settleHour();cur.hour=hBefore;hist.push(cur);if(hist.length>48)hist.shift();cur=
   if(ring.visible&&!reduce)ring.material.opacity=0.65+0.35*Math.sin(time*4);
   if(hintTimer>0){hintTimer-=vdt;if(hintTimer<=0)setHint(toolHint())}
   saveRT+=rdt;if((saveReq&&saveRT>2)||(!paused&&saveRT>30))writeSave()
-  {const t0=performance.now();carLOD();PF.lod+=performance.now()-t0}seasonTick(rdt);sfxTick(rdt);tutPtrT-=rdt;if(tutPtrT<=0){tutPtrT=0.15;tutPtrTick()}hud();
+  {const t0=performance.now();carLOD();PF.lod+=performance.now()-t0}if(!titleOpen){vtWarm();vtWarm()}seasonTick(rdt);sfxTick(rdt);tutPtrT-=rdt;if(tutPtrT<=0){tutPtrT=0.15;tutPtrTick()}hud();
   if(!window.__drawn&&app.clientWidth>0&&app.clientHeight>0){
     const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
     if(sz.x!==Math.round(app.clientWidth*renderer.getPixelRatio()))resize();

@@ -1,1 +1,1 @@
-{"v": "8.4.72", "notes": "Wydajność: spis budynków wg rodzaju zamiast przeszukiwania mapy przy wyjazdach, scalone kafelki ukrywane w całości, rzadsze sprawdzanie bloków, licznik FPS z listą najwolniejszych systemów"}
+{"v": "8.4.73", "notes": "Wydajność: szybszy wybór sklepu przez mieszkańców, gotowe warianty pojazdów i pieszych w pamięci (nowy pojazd to kopia)"}
