@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.4.55';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.4.56';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -8198,7 +8198,9 @@ function load(){if(loadKey(KEY))return true;if(oldSave){try{const r=localStorage
 function recountPatients(){for(const c of grid)if(c&&MED[c.t])c.pat=0;for(const c of grid)if(c&&c.pp)for(const q of c.pp)if(q.s===2){const m=grid[q.hi];if(m&&MED[m.t])m.pat++;else{q.s=1;q.hi=-1}}}
 function placeRow(row,anim){let[i,t,p,st,up,tr,gs,sec,x]=row;if(x&&x.th!=null&&(t==='tunnel'||t==='bridge'))deckNext=+x.th;mvNext=x&&typeof x.mv==='number'?x.mv:null;addCell(i,t,!!anim,Array.isArray(sec)?sec:(sec>=0?sec:-1));const c=grid[i];
     if(x&&t==='gallery'){c.stores=x.stores||[];c.shelf=x.shelf||{};paintStores(c);if(x.cinema){c.cinema=true;cinemaVisual(c)}}
-    if(x&&(t==='restaurant'||t==='bakery'))c.shelf=x.shelf||{};if(x&&t==='hotelB'&&x.attr&&ATTR[x.attr]){c.attr=x.attr;c.model.userData.attrSign.material=M(ATTR_COL[x.attr])}if(x&&x.up2&&UPG2[t]){c.up2=true;if(!isWH(t))addUpgrade2Visual(c)}if(x&&x.up3&&UPG3[t])c.up3=true;if(x&&Array.isArray(x.whf))c.whf=x.whf;if(x&&x.st&&typeof x.st==='object'&&isWH(t)){c.st={};for(const k in x.st)if(x.st[k]>0&&(k==='mat'||GOODS[k]))c.st[k]=+x.st[k]}if(x&&x.shipM)c.shipM=x.shipM;if(x&&x.shipN)c.shipN=x.shipN;if(x&&x.filt&&UPGF[t]){c.filt=true;c.filtOff=!!x.filtOff;filterVisual(c)}if(x&&x.off)c.off=true;
+    if(x&&(t==='restaurant'||t==='bakery'))c.shelf=x.shelf||{};
+    /* 8.4.56: a supermarket's shelves were saved but never read back, so they came back empty after loading */
+    if(x&&t==='supermarket'&&x.shelf&&typeof x.shelf==='object'){c.shelf={};for(const k in x.shelf)if(GOODS[k]&&x.shelf[k]>0)c.shelf[k]=x.shelf[k]}if(x&&t==='hotelB'&&x.attr&&ATTR[x.attr]){c.attr=x.attr;c.model.userData.attrSign.material=M(ATTR_COL[x.attr])}if(x&&x.up2&&UPG2[t]){c.up2=true;if(!isWH(t))addUpgrade2Visual(c)}if(x&&x.up3&&UPG3[t])c.up3=true;if(x&&Array.isArray(x.whf))c.whf=x.whf;if(x&&x.st&&typeof x.st==='object'&&isWH(t)){c.st={};for(const k in x.st)if(x.st[k]>0&&(k==='mat'||GOODS[k]))c.st[k]=+x.st[k]}if(x&&x.shipM)c.shipM=x.shipM;if(x&&x.shipN)c.shipN=x.shipN;if(x&&x.filt&&UPGF[t]){c.filt=true;c.filtOff=!!x.filtOff;filterVisual(c)}if(x&&x.off)c.off=true;
     if(x&&isFactory(t)&&LINES[x.line]&&!FREE_LINES[x.line]&&t!=='smallfac')up=1;if(t==='smallfac'){up=0;if(x)x.line='mix'}
     if(x&&t==='shop1'&&SPECS[x.spec]&&x.spec!=='mall'){c.spec=x.spec;c.shelf=x.shelf||{};paintModel(c,SM[c.spec])}if(up&&t==='shop1'){c.up=true;addUpgradeVisual(c);up=0}
     if(x&&t==='shop'&&SPECS[x.spec]){c.spec=x.spec;c.shelf=x.shelf||{};paintModel(c,SM[c.spec])}if(x&&isFactory(t)&&LINES[x.line]){c.line=x.line;paintModel(c,GM[c.line])}if(x&&t==='impDep'&&x.dimp&&typeof x.dimp==='object'){c.dimp={};for(const k in x.dimp)if(FR_GOODS.includes(k)&&x.dimp[k]>0)c.dimp[k]=Math.min(DEP_MAX,+x.dimp[k])}if(x&&isFactory(t)){if(x.prod&&GOODS[x.prod.k])c.prod=x.prod;if(x.out&&typeof x.out==='object'){c.out={};for(const k in x.out)if(GOODS[k]&&x.out[k]>0)c.out[k]=+x.out[k]}if(Array.isArray(x.pre))c.pre=x.pre.filter(k=>GOODS[k]).slice(0,4)}if(x&&(isFarm(t)||PIT_RATE[t]))c.acc=x.acc||0;
