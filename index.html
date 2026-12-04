@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.5.10';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.5.11';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -6991,7 +6991,7 @@ el.addEventListener('pointermove',e=>{
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(mode==='pending'&&Math.hypot(p.x-p.sx,p.y-p.sy)>7){
     if(p.btn===2||p.shift)mode='rotate';else if(p.btn===1)mode='pan';
-    else if(((buildMode==='line'&&MODE_OK(tool))||roadMode())&&moveSrc<0){if(lineConf)cancelLine(true);mode='line';lineA=tileAt(p.sx,p.sy);lineB=lineA;showLine()}
+    else if(lineModeOn()&&moveSrc<0){if(lineConf)cancelLine(true);mode='line';lineA=tileAt(p.sx,p.sy);lineB=lineA;showLine()}
     else if(STREET[tool]||tool==='crosswalk'||tool==='hwScreen'||tool==='rail'||tool==='railTunnel'||tool==='highway'||tool==='bridge'||tool==='tunnel'||TERR[tool]||tool==='hydro'||tool==='fill'||tool==='pole'||tool==='poleDel'||tool==='pipe'||tool==='pipeDel'||tool==='bulldoze'){mode='paint';lastPaint=-1;brushDone.clear();paintAt(p.sx,p.sy)}else mode='pan'}
   if(mode==='rotate'){rotPT-=dx*0.008;rotPP-=dy*0.006;if(tut&&tut.on)tut.turned=(tut.turned||0)+Math.abs(dx)}
   else if(mode==='pan')pan(dx,dy);
@@ -7017,11 +7017,14 @@ el.addEventListener('wheel',e=>{e.preventDefault();cam.radius*=Math.exp(e.deltaY
 let lineConf=false;const lineG=new THREE.Group();scene.add(lineG);const lineTpl=new Map();
 /* poles and pipes have their own switch: normal (drag paints tiles) or along the road; it does not touch the building mode */
 const ALONG={pole:1,pipe:1,road:1,road2:1,road3:1};/* 8.0: road tools too: drag along the existing roads from A to B to upgrade (or downgrade) the whole stretch */let alongOn=false;try{alongOn=localStorage.getItem('lt-along')==='1'}catch(e){}const roadMode=()=>alongOn&&!!ALONG[tool];
+/* 8.5.9: drafts: a straight line, a line with one right-angle turn, a rectangle (also for demolishing) */
+const areaDel=()=>tool==='bulldoze'&&delMode==='area';
+const lineModeOn=()=>(['line','curve','area'].includes(buildMode)&&MODE_OK(tool))||roadMode()||areaDel();
 const LGB=new THREE.BoxGeometry(0.9,0.06,0.9);LGB.userData.keep=true;
 const lgMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.5,depthWrite:false});const LGM={ok:lgMat('#3fbf5a'),bad:lgMat('#e0402b'),pipe:lgMat('#3a8fd8'),pole:lgMat('#a07a52')};
 function lineTplFor(T){let t=lineTpl.get(T);if(t)return t;t=applyOvr(T,BUILD[T]());const mk=x=>{const n=x.clone();n.transparent=true;n.opacity=0.38;n.depthWrite=false;return n};
   t.traverse(o=>{if(o.material){o.castShadow=false;o.receiveShadow=false;o.material=Array.isArray(o.material)?o.material.map(mk):mk(o.material)}});lineTpl.set(T,t);return t}
-function lineTileOK(t){if(roadMode()&&STREET[tool])return!!grid[t]&&!!STREET[grid[t].t]&&grid[t].t!==tool;if(roadMode())return tool==='pipe'?!pipe[t]:poleOK(grid[t])&&!grid[t].pole;
+function lineTileOK(t){if(areaDel()){const c=grid[t];return(!!c&&!c.burn)||deco.has(t)}if(roadMode()&&STREET[tool])return!!grid[t]&&!!STREET[grid[t].t]&&grid[t].t!==tool;if(roadMode())return tool==='pipe'?!pipe[t]:poleOK(grid[t])&&!grid[t].pole;
   if(FP(tool)){const sv=pendA;pendA=t;const ok=fpOK(fpTiles(t),tool);pendA=sv;return ok}
   if(tool==='fill')return fillOK(t);if(tool==='pitS')return!grid[t]&&!water[t]&&!!dep[t];if(tool==='pump'||tool==='outlet')return!grid[t]&&!water[t]&&nbrs(t).some(k=>water[k]);
   return!grid[t]&&!water[t]}
@@ -7030,6 +7033,7 @@ function clearLineG(){for(const o of[...lineG.children])lineG.remove(o)}
 const lgY=t=>{try{return grid[t]&&DRIVE[grid[t].t]?lvY(rh(t)):tYi(t)}catch(e){return 0}};
 function drawLineG(ts){clearLineG();const fp=FP(tool)||[1,1];let n=0;
   for(const t of ts){const ok=lineTileOK(t);if(ok)n++;
+    if(areaDel()){if(!ok)continue;const m=new THREE.Mesh(LGB,LGM.bad);m.position.set(cx(t),Math.max(lgY(t),tYi(t))+0.12,cz(t));lineG.add(m);continue}
     if(roadMode()){const m=new THREE.Mesh(LGB,ok?(tool==='pipe'?LGM.pipe:LGM.pole):LGM.bad);m.position.set(cx(t),lgY(t)+0.09,cz(t));lineG.add(m);continue}
     if(ok&&BUILD[tool]&&!DRIVE[tool]){try{const g=lineTplFor(tool).clone();g.position.set(cx(t)+(fp[0]-1)/2,lgY(t),cz(t)+(fp[1]-1)/2);g.rotation.y=FP0(tool)?rotIdx*Math.PI/2:faceRoad(t);lineG.add(g)}catch(e){}}
     const m=new THREE.Mesh(LGB,ok?LGM.ok:LGM.bad);m.scale.set(fp[0]*1.05,1,fp[1]*1.05);m.position.set(cx(t)+(fp[0]-1)/2,lgY(t)+0.07,cz(t)+(fp[1]-1)/2);lineG.add(m)}
@@ -7041,14 +7045,28 @@ function restoreBar(){pRotEl.hidden=false;pOkEl.textContent='✓ Postaw'}
 function confirmLine(){if(!lineConf)return;lineConf=false;restoreBar();clearLineG();placeEl.hidden=true;placeLine();lineA=lineB=-1;hl.scale.set(1,1,1);hl.visible=false}
 function cancelLine(quiet){if(!lineConf&&lineA<0)return;lineConf=false;restoreBar();clearLineG();lineA=lineB=-1;hl.visible=false;hl.scale.set(1,1,1);placeEl.hidden=true;hintEl.hidden=false;if(!quiet)setHint('Linia anulowana.',false,true)}
 function lineTiles(){if(roadMode())return roadPathAB();if(lineA<0||lineB<0)return[];const ax=lineA%N,az=(lineA/N)|0,bx=lineB%N,bz=(lineB/N)|0,hor=Math.abs(bx-ax)>=Math.abs(bz-az),fp=FP(tool)||[1,1],st=hor?fp[0]:fp[1];
+  const md=areaDel()?'area':buildMode,ok=(x,z)=>x>=0&&z>=0&&x<N&&z<N;
+  if(md==='area'){const o=[],sx=Math.sign(bx-ax)||1,sz=Math.sign(bz-az)||1,nx=Math.floor(Math.abs(bx-ax)/fp[0]),nz=Math.floor(Math.abs(bz-az)/fp[1]);
+    for(let q=0;q<=nz;q++)for(let k=0;k<=nx;k++){const x=ax+sx*k*fp[0],z=az+sz*q*fp[1];if(ok(x,z))o.push(idx(x,z))}return o}
+  if(md==='curve'){const o=[],sx=Math.sign(bx-ax)||1,sz=Math.sign(bz-az)||1;
+    if(hor){const nx=Math.floor(Math.abs(bx-ax)/fp[0]),cxx=ax+sx*nx*fp[0],nz=Math.floor(Math.abs(bz-az)/fp[1]);for(let k=0;k<=nx;k++)if(ok(ax+sx*k*fp[0],az))o.push(idx(ax+sx*k*fp[0],az));for(let k=1;k<=nz;k++)if(ok(cxx,az+sz*k*fp[1]))o.push(idx(cxx,az+sz*k*fp[1]))}
+    else{const nz=Math.floor(Math.abs(bz-az)/fp[1]),czz=az+sz*nz*fp[1],nx=Math.floor(Math.abs(bx-ax)/fp[0]);for(let k=0;k<=nz;k++)if(ok(ax,az+sz*k*fp[1]))o.push(idx(ax,az+sz*k*fp[1]));for(let k=1;k<=nx;k++)if(ok(ax+sx*k*fp[0],czz))o.push(idx(ax+sx*k*fp[0],czz))}
+    return o}
   const o=[];const n=Math.floor(Math.abs(hor?bx-ax:bz-az)/st);const sg=Math.sign(hor?bx-ax:bz-az)||1;for(let k=0;k<=n;k++){const x=hor?ax+sg*k*st:ax,z=hor?az:az+sg*k*st;if(x>=0&&z>=0&&x<N&&z<N)o.push(idx(x,z))}return o}
 function showLine(){const ts=lineTiles();if(!ts.length){clearLineG();hl.visible=false;return}const fp=FP(tool)||[1,1];
   if(roadMode())hl.visible=false;else{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const t of ts){x0=Math.min(x0,cx(t));z0=Math.min(z0,cz(t));x1=Math.max(x1,cx(t)+fp[0]-1);z1=Math.max(z1,cz(t)+fp[1]-1)}
     hl.visible=true;hl.scale.set(x1-x0+1,z1-z0+1,1);hl.position.x=(x0+x1)/2;hl.position.z=(z0+z1)/2;hl.material.color.set('#ffffff')}
-  const n=drawLineG(ts),unit=FP(tool)&&!roadMode()?fpCost():DEF[tool].cost;
-  const txt=`${roadMode()?'Wzdłuż drogi':'Linia'}: <b>${n} × ${DEF[tool].name}</b> · ${fmt(n*unit)} T¢`+(n<ts.length?` · ${ts.length-n} ${ts.length-n===1?'pole zajęte':'pól zajętych'}`:'')+(n*unit>money?' · <b>za mało gotówki na całość</b>':'');
+  const n=drawLineG(ts),unit=areaDel()?0:FP(tool)&&!roadMode()?fpCost():DEF[tool].cost;
+  if(areaDel()){const seen=new Set();let ref=0;for(const t of ts){let c=grid[t];if(!c||c.burn)continue;if(c.t==='part')c=grid[c.main]||c;if(seen.has(c))continue;seen.add(c);const d=DEF[c.t];if(d)ref+=Math.floor((d.cost+(c.pole?DEF.pole.cost:0))/2)}
+    const tx=`Wyburzanie pola: <b>${n} ${n===1?'pole':'pól'}</b> do wyczyszczenia · zwrot około <b>+${fmt(ref)} T¢</b>`;
+    if(lineConf){placeEl.hidden=false;hintEl.hidden=true;document.getElementById('placeT').innerHTML=tx;pRotEl.hidden=true;pOkEl.textContent='✓ Wyburz';pOkEl.disabled=!n}else setHint(tx,false,true);return}
+  const lbl=roadMode()?'Wzdłuż drogi':buildMode==='area'?'Prostokąt':buildMode==='curve'?'Linia z zakrętem':'Linia';
+  const txt=`${lbl}: <b>${n} × ${DEF[tool].name}</b> · ${fmt(n*unit)} T¢`+(n<ts.length?` · ${ts.length-n} ${ts.length-n===1?'pole zajęte':'pól zajętych'}`:'')+(n*unit>money?' · <b>za mało gotówki na całość</b>':'');
   if(lineConf){placeEl.hidden=false;hintEl.hidden=true;document.getElementById('placeT').innerHTML=txt;pRotEl.hidden=true;pOkEl.textContent='✓ Zbuduj';pOkEl.disabled=!n}else setHint(txt,false,true)}
-function placeLine(){const ts=lineTiles();if(!ts.length)return;lineRun=true;let n=0;const m0=money;
+function placeLine(){const ts=lineTiles();if(!ts.length)return;
+  if(areaDel()){lineRun=true;let n=0;const m0=money;try{for(const t of ts){if((grid[t]&&!grid[t].burn)||deco.has(t)){apply(t,true);n++}}}finally{lineRun=false}
+    setHint(n?`Wyburzono pole: ${n} ${n===1?'pole':'pól'} · zwrot ${fmt(Math.max(0,money-m0))} T¢.`:'Na zaznaczonym polu nic nie stało.',!n,true);hintEl.hidden=false;return}
+  lineRun=true;let n=0;const m0=money;
   try{for(const t of ts){if(FP(tool)&&!roadMode()){pendA=t;const T=curT(),tt=fpTiles(t);if(fpOK(tt,T)&&money>=fpCost()){placeFP();n++}else pendA=-1}else{const m1=money;apply(t,true);if(money<m1)n++}}}finally{lineRun=false}
   updateGhost();setHint(n?`Postawiono w linii: ${n} × ${DEF[tool]?DEF[tool].name:''} za ${fmt(m0-money)} T¢.`:'Nic nie postawiono: pola zajęte albo brak gotówki.',!n,true);hintEl.hidden=false}
 let paintPrev=-1;function paintAt(x,y){const i=tileAt(x,y);if(i<0||i===lastPaint)return;paintPrev=lastPaint;lastPaint=i;apply(i,true)}
@@ -7068,7 +7086,7 @@ let pGhost=null;function poleGhost(i){if(i<0){if(pGhost)pGhost.visible=false;ret
     const pool=new THREE.Mesh(CL.pool,new THREE.MeshBasicMaterial({map:mat.pool.map,transparent:true,opacity:0.85,depthWrite:false,blending:THREE.AdditiveBlending}));pool.position.set(P*0.45,0.07,P*0.45);pGhost.add(pool);
     pGhost.renderOrder=6;scene.add(pGhost)}
   pGhost.visible=true;pGhost.position.set(cx(i),surfY(i),cz(i))}
-function hover(x,y){if(lineConf)return;if(tool==='bulldoze'&&delMode!=='all'){const sv=tool;tool=DELT[delMode];try{hover(x,y)}finally{tool=sv}return}const i=tileAt(x,y);if(!areaT)area.visible=reachHide();hoverI=i;showGhost1(i);
+function hover(x,y){if(lineConf)return;if(tool==='bulldoze'&&delMode!=='all'&&delMode!=='area'){const sv=tool;tool=DELT[delMode];try{hover(x,y)}finally{tool=sv}return}const i=tileAt(x,y);if(!areaT)area.visible=reachHide();hoverI=i;showGhost1(i);
   if(tool==='bulldoze'&&delMode==='all'&&i>=0&&!(grid[i]&&grid[i].edge)){const h=demTip(i);if(h){const src='dem:'+i;if(tipSrc!==src||tipEl.hidden)tipEl.innerHTML=h;tipSrc=src;tipEl.hidden=false;placeTip(x,y,false)}else if(String(tipSrc).startsWith('dem:'))hideTip()}else if(String(tipSrc).startsWith('dem:'))hideTip();
   if(i>=0&&grid[i]&&grid[i].edge)showTipAt(x,y,grid[i].t==='rail'?'Tory wjazdowe · połącz z nimi dworzec, a pociągi przywiozą turystów':'Droga wjazdowa · tędy przyjeżdżają turyści i odbywa się wymiana towarów z miejscami poza miastem','edge');else if(tipSrc==='edge')hideTip();if(i<0||tool==='view'){hl.visible=false;return}
   const ar=toolRange(tool);if(ar)showArea(i,ar,false,rangeKind(tool),DEF[tool]&&DEF[tool].area?null:rangeFP(tool),tool);
@@ -7283,14 +7301,14 @@ function setHint(html,warn,temp){hintEl.innerHTML=html;hintEl.classList.toggle('
 function toolHint(){
   if(tool==='view')return'';
   if(tool==='busStop')return`<b>${DEF.busStop.name}</b> · ${fmt(DEF.busStop.cost)} T¢ · ${DEF.busStop.desc} <button class="btn panel stopFlip" data-stopflip>↻ Obróć (R)</button>`;
-  if(tool==='bulldoze')return'<b>Wyburz</b> · zwraca połowę kosztu. Przeciągnij, by usuwać kilka pól.';
+  if(tool==='bulldoze')return delMode==='area'?'<b>Wyburz pole</b> · przeciągnij prostokąt: zaznaczone pola zrobią się czerwone, zatwierdzisz przyciskiem „Wyburz”. Zwraca połowę kosztu.':'<b>Wyburz</b> · zwraca połowę kosztu. Przeciągnij, by usuwać kilka pól.';
   if(roadMode()&&STREET[tool])return`<b>${DEF[tool].name} wzdłuż drogi</b> · przeciągnij od jednej ulicy do drugiej: cały odcinek po drodze zostanie wymieniony na „${DEF[tool].name.toLowerCase()}”. Zobaczysz szkic i zatwierdzisz go przyciskiem „Zbuduj”.`;
   if(roadMode())return`<b>${DEF[tool].name} wzdłuż drogi</b> · przeciągnij od jednej ulicy do drugiej: ${tool==='pipe'?'rura pójdzie':'słupy pójdą'} trasą drogi. Zobaczysz szkic i zatwierdzisz go przyciskiem „Zbuduj”.`;
   const d=DEF[tool];return`<b>${d.name}</b> · ${d.cost?fmt(d.cost)+' T¢ · ':''}${d.desc}`+(isTunT(tool)?' PgDn/PgUp: widok podziemny.':'')+(FP(tool)?` Stuknij miejsce, obróć i zatwierdź (${FP(tool).join('×')}).`:BUILD[tool]&&!DRIVE[tool]?' R obraca budynek.':'')+(DEMAND[tool]?` Pobiera ${mw(DEMAND[tool])} MW.`:'')+(UPKEEP[tool]?` Utrzymanie ${UPKEEP[tool]} T¢/godz.`:'')}
 function apply(i,painting){
   if(tool!=='view')moodSnap(i);
   if(volc&&volcLock[i]&&tool!=='view'&&tool!=='bulldoze'&&moveSrc<0){if(!painting){setHint('<b>Wulkan</b> · na jego stożku, w kraterze ani pod nim nie da się nic zbudować ani zmienić terenu.',true,true);hintEl.hidden=false}return}
-  if(tool==='bulldoze'&&delMode!=='all'){const sv=tool;tool=DELT[delMode];try{apply(i,painting)}finally{tool=sv}return}
+  if(tool==='bulldoze'&&delMode!=='all'&&delMode!=='area'){const sv=tool;tool=DELT[delMode];try{apply(i,painting)}finally{tool=sv}return}
   if(moveSrc>=0){if(painting)return;if(!grid[moveSrc]){moveSrc=-1;return}pendA=i;updateGhost();return}
   if(tool==='busStop'){if(!painting)placeStop(i);return}
   if(isLineT(tool)){if(!painting)lineClick(i);return}
@@ -7813,11 +7831,11 @@ function mkTool(t){const b=document.createElement('button');b.className='tool';b
   b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>selectTool(t));toolBtns[t]=b;return b}
 document.getElementById('modeRow').append(mkTool('view'),mkTool('bulldoze'));
 /* build modes (one / many / line) and demolish modes (all / pipes / power / crossings) */
-let buildMode='one',delMode='all',noJunc=false;try{noJunc=localStorage.getItem('lt-nojunc')==='1'}catch(e){}try{buildMode=localStorage.getItem('lt-bmode')||'one'}catch(e){}if(!['one','many','line'].includes(buildMode))buildMode='one';if(window.__testUnlock)buildMode='many';
+let buildMode='one',delMode='all',noJunc=false;try{noJunc=localStorage.getItem('lt-nojunc')==='1'}catch(e){}try{buildMode=localStorage.getItem('lt-bmode')||'one'}catch(e){}if(!['one','many','line','curve','area'].includes(buildMode))buildMode='one';if(window.__testUnlock)buildMode='many';
 const MODE_OK=t=>!!t&&!!DEF[t]&&!DRIVE[t]&&!['pipe','pole','poleline','rail','pipeDel','poleDel','crosswalk','hwScreen','lpole','busStop','busLine','railLine'].includes(t);
-const DELT={all:'bulldoze',pipe:'pipeDel',power:'poleDel',cross:'crossDel'};
-const BMODES=[['one','Pojedynczo: po postawieniu wraca do podglądu','<rect x="3" y="3" width="9.5" height="9.5" rx="1.6"/><path d="M11 11l6.3 2.3-2.8 1.2-1.2 2.8z" fill="currentColor" stroke-width="1.2"/>'],['many','Wiele: stawiaj, aż wrócisz do podglądu','<rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.2"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.2"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.2"/><path d="M14.25 11.3v6M11.25 14.3h6"/>'],['line','Linia: przeciągnij poziomo albo pionowo, zobaczysz szkic i zatwierdzisz','<rect x="2" y="10" width="4.4" height="4.4" rx=".9"/><rect x="7.8" y="10" width="4.4" height="4.4" rx=".9"/><rect x="13.6" y="10" width="4.4" height="4.4" rx=".9"/><path d="M3 5.5h13.5M14.2 3.2l2.3 2.3-2.3 2.3"/>'],['road','Wzdłuż drogi (słupy, rury, wymiana ulic na lepsze): przeciągnij od ulicy do ulicy','<path d="M2.5 17h15M2.5 12.5h15M5 14.75h2M9 14.75h2M13 14.75h2"/><path d="M5.5 12.5V3.5M3.8 5h3.4M14.5 12.5V3.5M12.8 5h3.4"/><path d="M7.2 5c2.3 1.2 3.3 1.2 5.6 0"/>']];
-const DMODES=[['all','Wyburzaj wszystko',null],['pipe','Usuwaj tylko rury (zwrot 2 T¢)',null],['power','Usuwaj tylko słupy (zwrot 50%)',null],['cross','Usuwaj tylko przejścia dla pieszych i przystanki',null]];
+const DELT={all:'bulldoze',pipe:'pipeDel',power:'poleDel',cross:'crossDel',area:'bulldoze'};
+const BMODES=[['one','Pojedynczo: po postawieniu wraca do podglądu','<rect x="3" y="3" width="9.5" height="9.5" rx="1.6"/><path d="M11 11l6.3 2.3-2.8 1.2-1.2 2.8z" fill="currentColor" stroke-width="1.2"/>'],['many','Wiele: stawiaj, aż wrócisz do podglądu','<rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.2"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.2"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.2"/><path d="M14.25 11.3v6M11.25 14.3h6"/>'],['line','Linia: przeciągnij poziomo albo pionowo, zobaczysz szkic i zatwierdzisz','<rect x="2" y="10" width="4.4" height="4.4" rx=".9"/><rect x="7.8" y="10" width="4.4" height="4.4" rx=".9"/><rect x="13.6" y="10" width="4.4" height="4.4" rx=".9"/><path d="M3 5.5h13.5M14.2 3.2l2.3 2.3-2.3 2.3"/>'],['curve','Linia z zakrętem: przeciągnij – najpierw wzdłuż dłuższego boku, potem skręt pod kątem prostym','<rect x="2" y="13.5" width="4" height="4" rx=".8"/><rect x="7.6" y="13.5" width="4" height="4" rx=".8"/><rect x="13.2" y="13.5" width="4" height="4" rx=".8"/><rect x="13.2" y="7.9" width="4" height="4" rx=".8"/><rect x="13.2" y="2.3" width="4" height="4" rx=".8"/>'],['road','Wzdłuż drogi (słupy, rury, wymiana ulic na lepsze): przeciągnij od ulicy do ulicy','<path d="M2.5 17h15M2.5 12.5h15M5 14.75h2M9 14.75h2M13 14.75h2"/><path d="M5.5 12.5V3.5M3.8 5h3.4M14.5 12.5V3.5M12.8 5h3.4"/><path d="M7.2 5c2.3 1.2 3.3 1.2 5.6 0"/>'],['area','Pole: przeciągnij prostokąt, zobaczysz szkic i zatwierdzisz','<rect x="2.5" y="2.5" width="15" height="15" rx="1.5" stroke-dasharray="2.6 2"/><rect x="6" y="6" width="3.4" height="3.4" rx=".6"/><rect x="10.6" y="6" width="3.4" height="3.4" rx=".6"/><rect x="6" y="10.6" width="3.4" height="3.4" rx=".6"/><rect x="10.6" y="10.6" width="3.4" height="3.4" rx=".6"/>']];
+const DMODES=[['all','Pojedynczo: wyburzaj wszystko, co klikniesz lub przeciągniesz',null],['power','Usuwaj tylko słupy (zwrot 50%)',null],['pipe','Usuwaj tylko rury (zwrot 2 T¢)',null],['cross','Usuwaj tylko przejścia dla pieszych i przystanki',null],['area','Zaznacz pole: przeciągnij prostokąt, zobaczysz, co zniknie, i zatwierdzisz','<rect x="2.5" y="2.5" width="15" height="15" rx="1.5" stroke-dasharray="2.6 2"/><path d="M7 7l6 6M13 7l-6 6"/>']];
 function renderModes(){const box=document.getElementById('msub');{const lb=document.querySelector('#modeP .mlab');if(lb){const t=tool==='bulldoze'?'Tryb wyburzania':TERR[tool]?'Pędzel terenu':'Tryb budowy';if(lb.dataset.k!==t){lb.dataset.k=t;lb.textContent=window.LT_tr?LT_tr(t):t}}}
   if(TERR[tool]){const lb=['1 pole','R1','R2','R3'][brushR];let h=`<button type="button" data-b="-" title="Mniejszy pędzel" aria-label="Mniejszy pędzel" ${brushR?'':'disabled'}>−</button><span class="mlb" title="Pędzel">${lb}</span><button type="button" data-b="+" title="Większy pędzel" aria-label="Większy pędzel" ${brushR<3?'':'disabled'}>+</button>`;
     if(tool==='tLevel')h+=`<span class="mbr"></span><button type="button" data-l="pick" title="Pobierz wysokość z pola" aria-label="Pobierz wysokość z pola" aria-pressed="${levelPick||levelH==null}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3.5l3.5 3.5-2 2-3.5-3.5z"/><path d="M11.5 7L5 13.5 4 17l3.5-1L14 9.5"/></svg></button><button type="button" data-l="-" title="Niżej" aria-label="Niżej">−</button><span class="mlb" title="Wysokość wyrównania">${levelH==null?'—':'poz. '+mw(levelH/2)}</span><button type="button" data-l="+" title="Wyżej" aria-label="Wyżej">+</button>`;
@@ -9848,6 +9866,21 @@ const LT_TR=[
 ["{} w kolejce · do {}/godz. · tłok!", "{} in the queue · up to {}/h · crowded!", "{} in der Schlange · bis {}/Std. · Gedränge!", "{} dans la file · jusqu'à {}/h · bondé !"],
 ["· tłok!", "· crowded!", "· Gedränge!", "· bondé !"],
 ["brak", "none", "keine", "aucune"],
+["Prostokąt", "Rectangle", "Rechteck", "Rectangle"],
+["Linia z zakrętem", "Line with a turn", "Linie mit Kurve", "Ligne avec virage"],
+["Linia z zakrętem: przeciągnij – najpierw wzdłuż dłuższego boku, potem skręt pod kątem prostym", "Line with a turn: drag – first along the longer side, then a right-angle turn", "Linie mit Kurve: ziehen – zuerst entlang der längeren Seite, dann eine rechtwinklige Kurve", "Ligne avec virage : faites glisser – d'abord le long du côté le plus long, puis un virage à angle droit"],
+["Pole: przeciągnij prostokąt, zobaczysz szkic i zatwierdzisz", "Area: drag a rectangle, see a draft and confirm it", "Fläche: ein Rechteck ziehen, Entwurf ansehen und bestätigen", "Zone : faites glisser un rectangle, voyez l'ébauche et confirmez"],
+["Pojedynczo: wyburzaj wszystko, co klikniesz lub przeciągniesz", "Single: demolish everything you click or drag over", "Einzeln: alles abreißen, was du anklickst oder überziehst", "Unique : démolit tout ce que vous cliquez ou survolez"],
+["Zaznacz pole: przeciągnij prostokąt, zobaczysz, co zniknie, i zatwierdzisz", "Select an area: drag a rectangle, see what will go and confirm", "Fläche markieren: ein Rechteck ziehen, sehen, was verschwindet, und bestätigen", "Sélectionner une zone : faites glisser un rectangle, voyez ce qui disparaîtra et confirmez"],
+["Wyburzanie pola:", "Demolishing an area:", "Fläche abreißen:", "Démolition d'une zone :"],
+["do wyczyszczenia", "to clear", "zu räumen", "à dégager"],
+["zwrot około", "refund about", "Erstattung etwa", "remboursement d'environ"],
+["✓ Wyburz", "✓ Demolish", "✓ Abreißen", "✓ Démolir"],
+["{} pole", "{} tile", "{} Feld", "{} case"],
+["Wyburzono pole: {} · zwrot {} T¢.", "Area demolished: {} · refund {} T¢.", "Fläche abgerissen: {} · Erstattung {} T¢.", "Zone démolie : {} · remboursement {} T¢."],
+["Na zaznaczonym polu nic nie stało.", "Nothing stood in the selected area.", "Auf der markierten Fläche stand nichts.", "Rien ne se trouvait dans la zone sélectionnée."],
+["Wyburz pole", "Demolish area", "Fläche abreißen", "Démolir une zone"],
+["przeciągnij prostokąt: zaznaczone pola zrobią się czerwone, zatwierdzisz przyciskiem „Wyburz”. Zwraca połowę kosztu.", "drag a rectangle: the selected tiles turn red, confirm with “Demolish”. Refunds half the cost.", "ein Rechteck ziehen: die markierten Felder werden rot, mit „Abreißen“ bestätigen. Erstattet die Hälfte der Kosten.", "faites glisser un rectangle : les cases sélectionnées deviennent rouges, confirmez avec « Démolir ». Rembourse la moitié du coût."],
 ["Dostawy", "Deliveries", "Lieferungen", "Livraisons"],
 ["import spoza miasta ({}% ceny półkowej)", "import from outside the city ({}% of the shelf price)", "Import von außerhalb ({} % des Regalpreises)", "import hors de la ville ({} % du prix en rayon)"],
 ["magazyny puste · import tylko przez magazyn spedycyjny", "warehouses empty · import only through the import depot", "Lager leer · Import nur über das Speditionslager", "entrepôts vides · import uniquement par le dépôt d'import"],
