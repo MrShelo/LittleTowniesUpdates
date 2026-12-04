@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.5.6';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.5.7';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3062,9 +3062,9 @@ function orientDeco(){for(const m of ORD_M){scene.remove(m);m.dispose()}ORD_M=[]
         if(r()<0.78){const w=0.12+r()*0.4,hh=0.05+r()*0.22,dp=0.03+r()*0.06,u=(r()-0.5)*(0.98-w);put(RS,fx+dx*(dp/2-0.004)+px*u,y,fz+dz*(dp/2-0.004)+pz*u,w,hh,dp,(r()-0.5)*0.25,ry+(r()-0.5)*0.2,(r()-0.5)*0.35,RC[(r()*RC.length)|0])}
         else{const u=(r()-0.5)*0.8,s=0.05+r()*0.08,o=0.02+r()*0.03;put(R,fx+dx*o+px*u,y,fz+dz*o+pz*u,s*(1+r()*0.6),s*(0.6+r()*0.5),s*(0.8+r()*0.4),r()*3,r()*3,r()*3,RC[(r()*RC.length)|0])}}
       /* bands of shrubs along a ledge, and a few lone ones */
-      const nb=!OR?(r()<0.25&&mapType!=='carib'?1:0):hgtW>1.2?1+((r()*3)|0):(r()<0.5?1:0);for(let k=0;k<nb;k++){const y=y0+0.15+r()*(hgtW-0.3),len=0.3+r()*0.7,c0=(r()-0.5)*(0.86-len),cnt=3+((len*7)|0);
+      const nb=!OR?0:hgtW>1.2?1+((r()*3)|0):(r()<0.5?1:0);for(let k=0;k<nb;k++){const y=y0+0.15+r()*(hgtW-0.3),len=0.3+r()*0.7,c0=(r()-0.5)*(0.86-len),cnt=3+((len*7)|0);
         for(let m=0;m<cnt;m++){const u=c0+(m/(cnt-1)-0.5)*len+(r()-0.5)*0.05,s=0.07+r()*0.07,o=0.03+r()*0.04;put(B,fx+dx*o+px*u,y+(r()-0.5)*0.06,fz+dz*o+pz*u,s*1.3,s*0.8,s*1.3,0,r()*3,0,BC[(r()*BC.length)|0])}}
-      const ns=OR?(r()*3)|0:(r()<0.3&&mapType!=='carib'?1:0);for(let k=0;k<ns;k++){const u=(r()-0.5)*0.8,y=y0+0.1+r()*(hgtW-0.2),s=0.06+r()*0.06;put(B,fx+dx*0.04+px*u,y,fz+dz*0.04+pz*u,s,s*0.8,s,0,r()*3,0,BC[(r()*BC.length)|0])}}
+      const ns=OR?(r()*3)|0:0;for(let k=0;k<ns;k++){const u=(r()-0.5)*0.8,y=y0+0.1+r()*(hgtW-0.2),s=0.06+r()*0.06;put(B,fx+dx*0.04+px*u,y,fz+dz*0.04+pz*u,s,s*0.8,s,0,r()*3,0,BC[(r()*BC.length)|0])}}
     if(!OR)continue;
     /* the top: 2–5 pines and a fringe of shrubs */
     const nt=2+((r()*4)|0);for(let k=0;k<nt;k++){const a=r()*6.283,d=r()*0.3,s=0.55+r()*0.5;T.push([X+Math.cos(a)*d,top,Z+Math.sin(a)*d,s])}
