@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.5.7';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.5.8';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -6245,11 +6245,15 @@ function makeEntries(){if(grid.some(c=>c&&c.edge&&DRIVE[c.t]))return makeRailEnt
   if(mapType==='carib'){for(const side of[0,1])seaEntry(side,vert,'road');bridgeDirty=true;return makeRailEntries()}
   for(const side of[0,1])for(let tries=0;tries<80;tries++){const p=Math.round(N/2+(Math.random()*2-1)*Math.min(26,4+tries/2));if(p<2||p>N-3)continue;
     const tiles=[];for(let d=0;d<ENTRY_LEN;d++){const a=side?N-1-d:d;tiles.push(vert?idx(p,a):idx(a,p))}
-    if(tiles.some(t=>grid[t]||water[t]))continue;
-    /* 7.0: flat ground preferred; later tries go through the hills: high ground becomes a tunnel, low bumps are levelled */
-    if(tries<45&&tiles.some(t=>hgt[t]!==H_LAND))continue;
-    for(const t of tiles)if(hgt[t]!==H_LAND&&hgt[t]<H_LAND+3){hgt[t]=H_LAND;landDirty=true}
-    tiles.forEach((t,k)=>{const tun=hgt[t]>=H_LAND+3;if(tun)deckNext=H_LAND;addCell(t,tun?'tunnel':'road',false);grid[t].edge=true;if(k===0)grid[t].edgeOut=true;rebuildRoad(t)});break}makeRailEntries()}
+    if(tiles.some(t=>grid[t]||water[t]||hgt[t]<H_LAND))continue;
+    /* 8.5.8: the road runs on the ground at the height of the land it leads into (the inner end), also on a raised plateau;
+       flat ground is preferred; only a real mountain in the way (3+ levels above that) is crossed in a tunnel, with an ordinary road on the flat part behind it; small bumps are levelled */
+    const base=hgt[tiles[tiles.length-1]];
+    if(tries<25&&tiles.some(t=>hgt[t]!==H_LAND))continue;
+    if(tries<45&&tiles.some(t=>hgt[t]!==base))continue;
+    if(tries<60&&tiles.some(t=>hgt[t]!==base&&hgt[t]<base+3&&Math.abs(hgt[t]-base)>1))continue;
+    for(const t of tiles)if(hgt[t]!==base&&hgt[t]<base+3){hgt[t]=base;landDirty=true}
+    tiles.forEach((t,k)=>{const tun=hgt[t]>=base+3;if(tun)deckNext=base;addCell(t,tun?'tunnel':'road',false);grid[t].edge=true;if(k===0)grid[t].edgeOut=true;rebuildRoad(t)});break}makeRailEntries()}
 /* entry tracks at two other map edges: a station connected to them gets trains with tourists */
 function makeRailEntries(){if(grid.some(c=>c&&c.edge&&c.t==='rail'))return;const roadSides=new Set();for(let i=0;i<N*N;i++){const c=grid[i];if(!c||!c.edge||!DRIVE[c.t])continue;const x=i%N,z=(i/N)|0;roadSides.add(z===0?0:z===N-1?1:x===0?2:x===N-1?3:-1)}
   let sides=[0,1,2,3].filter(k=>!roadSides.has(k));if(sides.length<2)sides=[0,1,2,3];sides=sides.sort(()=>Math.random()-0.5).slice(0,2);if(mapType==='oasis')sides=[1];if(mapType==='orient')sides=[0];
