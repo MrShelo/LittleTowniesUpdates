@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.5.4';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.5.5';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2946,7 +2946,7 @@ function paintGround(pol){let SK=0;try{SK=snowOn()?3:seasonIdx()===2?2:seasonIdx
   if(SK===3){g2.fillStyle='rgba(240,245,249,.8)';g2.fillRect(0,0,N*32,N*32)}
   /* 7.0: higher ground turns darker and rocky, the highest peaks keep snow all year */
   for(let i=0;i<N*N;i++){const h=hgt[i];if(water[i]||h<=H_LAND+4)continue;const x=(i%N)*32,z=((i/N)|0)*32;
-    if(mapType==='orient'&&h>H_LAND+14){/* the column tops: moss and pines, never snow */g2.fillStyle='rgba(38,92,40,.6)';g2.fillRect(x,z,32,32);g2.fillStyle='rgba(90,84,76,.3)';g2.fillRect(x+((i*7)%22),z+((i*13)%24),5,4);continue}
+    if(mapType==='orient'&&h>H_LAND+8){/* the column tops: moss and pines, never snow */g2.fillStyle='rgba(38,92,40,.6)';g2.fillRect(x,z,32,32);g2.fillStyle='rgba(90,84,76,.3)';g2.fillRect(x+((i*7)%22),z+((i*13)%24),5,4);continue}
     if(SK!==1&&h>=H_MAX-3+(mapType==='tundra'?20:0)&&mapType!=='carib'&&mapType!=='orient'){g2.fillStyle='rgba(244,247,250,.92)';g2.fillRect(x,z,32,32);continue}
     const r=Math.min(1,(h-H_LAND-4)/8);g2.fillStyle=mapType==='carib'&&h>=H_MAX-5?`rgba(70,58,52,${0.55+0.35*r})`:`rgba(108,100,88,${0.18+0.62*r})`;g2.fillRect(x,z,32,32);
     if(r>0.35){g2.fillStyle='rgba(90,84,76,.35)';g2.fillRect(x+((i*7)%22),z+((i*13)%24),6,4);g2.fillRect(x+((i*11)%20),z+((i*5)%22),4,3)}}
@@ -2969,7 +2969,8 @@ paintGround(null);
 gtex=new THREE.CanvasTexture(gc);gtex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());gtex.magFilter=THREE.NearestFilter;
 /* land surface: one quad per dry tile (water tiles are cut out), mapped onto the painted ground canvas */
 const ground=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({map:gtex}));ground.receiveShadow=true;ground.frustumCulled=false;scene.add(ground);
-const banks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide}));const WALL_C={e:new THREE.Color('#8f7350'),r:new THREE.Color('#7d7870'),rl:new THREE.Color('#6a655e')};banks.receiveShadow=true;banks.frustumCulled=false;scene.add(banks);
+const banks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide}));/* 8.5.5: the stone columns of the Oriental coasts are warm sandstone, darker at the foot */const ORW_LO=new THREE.Color('#5e4a38'),ORW_LO2=new THREE.Color('#6b5040'),ORW_HI=new THREE.Color('#b8905f'),ORW_HI2=new THREE.Color('#a88a6a');
+const WALL_C={e:new THREE.Color('#8f7350'),r:new THREE.Color('#7d7870'),rl:new THREE.Color('#6a655e')};banks.receiveShadow=true;banks.frustumCulled=false;scene.add(banks);
 const WATER_Y=-0.25,BED_Y=-0.42,LOW_DROP=0.15*-BED_Y;
 /* ---------- 7.0: terrain heights ----------
    Every tile has one height in half-steps (half a level): the river is level 0, ordinary land level 2, mountains up to level 10.
@@ -3021,7 +3022,7 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
   /* high cliffs are grey rock, low banks brown earth */
   let wallI=-1;const VWALL_LO=new THREE.Color('#1c1a18'),VWALL_HI=new THREE.Color('#2b2724');
   const wall=(ax,az,bx,bz,a0,a1,b0,b1)=>{if(a1-a0<1e-4&&b1-b0<1e-4)return;const b=BP.length/3;BP.push(ax,a0,az, bx,b0,bz, bx,b1,bz, ax,a1,az);BI.push(b,b+1,b+2,b,b+2,b+3);
-    const rk=Math.max(a1,b1)>lvY(H_LAND+7),vw=volc&&volcLock[wallI],lo=vw?VWALL_LO:rk?WALL_C.rl:WALL_C.e,hi=vw?VWALL_HI:rk?WALL_C.r:WALL_C.e;BC.push(lo.r,lo.g,lo.b, lo.r,lo.g,lo.b, hi.r,hi.g,hi.b, hi.r,hi.g,hi.b)};
+    const rk=Math.max(a1,b1)>lvY(H_LAND+7),vw=volc&&volcLock[wallI],os=rk&&mapType==='orient',ov=os?(((wallI*2654435761)>>>0)%1000)/1000:0,lo=vw?VWALL_LO:os?ORW_LO.clone().lerp(ORW_LO2,ov):rk?WALL_C.rl:WALL_C.e,hi=vw?VWALL_HI:os?ORW_HI.clone().lerp(ORW_HI2,ov):rk?WALL_C.r:WALL_C.e;BC.push(lo.r,lo.g,lo.b, lo.r,lo.g,lo.b, hi.r,hi.g,hi.b, hi.r,hi.g,hi.b)};
   for(let i=0;i<N*N;i++){const x=i%N,z=(i/N)|0,x0=x-HALF,z0=z-HALF,k=i*4;
     if(!water[i]){const b=P.length/3;P.push(x0,cornH[k]+0.001,z0, x0,cornH[k+1]+0.001,z0+1, x0+1,cornH[k+2]+0.001,z0+1, x0+1,cornH[k+3]+0.001,z0);
       U.push(x/N,1-z/N, x/N,1-(z+1)/N, (x+1)/N,1-(z+1)/N, (x+1)/N,1-z/N);I.push(b,b+1,b+2,b,b+2,b+3);
@@ -3042,7 +3043,38 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
   ground.geometry.dispose();ground.geometry=g;
   const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));w.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));w.setIndex(BI);w.computeVertexNormals();
-  banks.geometry.dispose();banks.geometry=w}
+  banks.geometry.dispose();banks.geometry=w;try{orientDeco()}catch(e){console.warn('orientDeco',e)}}
+
+/* 8.5.5 Oriental coasts: the stone columns get rock outcrops and ledges of greenery on their walls (shrubs in bands, the odd single bush)
+   and 2–5 pines on every top; all drawn as a few instanced meshes, rebuilt with the land */
+let ORD_M=[];
+function orientDeco(){for(const m of ORD_M){scene.remove(m);m.dispose()}ORD_M=[];if(mapType!=='orient')return;
+  const R=[],RS=[],B=[],T=[],TH=H_LAND+12,tmpQ=new THREE.Quaternion(),E=new THREE.Euler(),mx=new THREE.Matrix4(),V=new THREE.Vector3(),S=new THREE.Vector3();
+  const RC=['#9c7650','#b38a5e','#8a6847','#c39a6a','#7a5d42'].map(c=>new THREE.Color(c)),BC=['#2f6e2c','#3b7d33','#28602a','#4a8a3a','#356f30'].map(c=>new THREE.Color(c));
+  const put=(L,x,y,z,sx,sy,sz,rx,ry,rz,col)=>L.push([x,y,z,sx,sy,sz,rx,ry,rz,col]);
+  for(let i=0;i<N*N;i++){const h=hgt[i];if(water[i]||h<TH||grid[i])continue;const x=i%N,z=(i/N)|0,top=lvY(h),X=cx(i),Z=cz(i),r=seeded(i*7+3);
+    /* the walls */
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const j=idx(nx,nz),hn=water[j]?0:hgt[j];if(h-hn<6)continue;
+      const y0=lvY(Math.max(hn,0)),hgtW=top-y0,fx=X+dx*0.5,fz=Z+dz*0.5,px=-dz,pz=dx;
+      /* rock slabs and ledges lying flat on the wall (most), and a few loose boulders */
+      const ry=Math.atan2(dx,dz),nr=Math.round(hgtW*1.5+r()*2);for(let k=0;k<nr;k++){const y=y0+0.06+r()*(hgtW-0.12);
+        if(r()<0.78){const w=0.12+r()*0.4,hh=0.05+r()*0.22,dp=0.03+r()*0.06,u=(r()-0.5)*(0.98-w);put(RS,fx+dx*(dp/2-0.004)+px*u,y,fz+dz*(dp/2-0.004)+pz*u,w,hh,dp,(r()-0.5)*0.25,ry+(r()-0.5)*0.2,(r()-0.5)*0.35,RC[(r()*RC.length)|0])}
+        else{const u=(r()-0.5)*0.8,s=0.05+r()*0.08,o=0.02+r()*0.03;put(R,fx+dx*o+px*u,y,fz+dz*o+pz*u,s*(1+r()*0.6),s*(0.6+r()*0.5),s*(0.8+r()*0.4),r()*3,r()*3,r()*3,RC[(r()*RC.length)|0])}}
+      /* bands of shrubs along a ledge, and a few lone ones */
+      const nb=hgtW>1.2?1+((r()*3)|0):(r()<0.5?1:0);for(let k=0;k<nb;k++){const y=y0+0.15+r()*(hgtW-0.3),len=0.3+r()*0.7,c0=(r()-0.5)*(0.86-len),cnt=3+((len*7)|0);
+        for(let m=0;m<cnt;m++){const u=c0+(m/(cnt-1)-0.5)*len+(r()-0.5)*0.05,s=0.07+r()*0.07,o=0.03+r()*0.04;put(B,fx+dx*o+px*u,y+(r()-0.5)*0.06,fz+dz*o+pz*u,s*1.3,s*0.8,s*1.3,0,r()*3,0,BC[(r()*BC.length)|0])}}
+      const ns=(r()*3)|0;for(let k=0;k<ns;k++){const u=(r()-0.5)*0.8,y=y0+0.1+r()*(hgtW-0.2),s=0.06+r()*0.06;put(B,fx+dx*0.04+px*u,y,fz+dz*0.04+pz*u,s,s*0.8,s,0,r()*3,0,BC[(r()*BC.length)|0])}}
+    /* the top: 2–5 pines and a fringe of shrubs */
+    const nt=2+((r()*4)|0);for(let k=0;k<nt;k++){const a=r()*6.283,d=r()*0.3,s=0.55+r()*0.5;T.push([X+Math.cos(a)*d,top,Z+Math.sin(a)*d,s])}
+    const nf=3+((r()*4)|0);for(let k=0;k<nf;k++){const a=r()*6.283,s=0.06+r()*0.06;put(B,X+Math.cos(a)*0.4,top+0.02,Z+Math.sin(a)*0.4,s*1.3,s*0.9,s*1.3,0,r()*3,0,BC[(r()*BC.length)|0])}}
+  const inst=(geo,matl,L,shadow)=>{if(!L.length)return;const m=new THREE.InstancedMesh(geo,matl,L.length);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(L.length*3),3);
+    L.forEach((q,k)=>{E.set(q[6],q[7],q[8]);tmpQ.setFromEuler(E);mx.compose(V.set(q[0],q[1],q[2]),tmpQ,S.set(q[3],q[4],q[5]));m.setMatrixAt(k,mx);m.setColorAt(k,q[9])});
+    m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.castShadow=!!shadow;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);ORD_M.push(m)};
+  inst(ORD_G.rock,ORD_MAT.rock,R,false);inst(ORD_G.slab,ORD_MAT.rock,RS,false);inst(ORD_G.bush,ORD_MAT.bush,B,false);
+  if(T.length){const W=new THREE.Color('#ffffff'),tr=[],cr=[],cr2=[];for(const[x,y,z,s]of T){tr.push([x,y+0.06*s,z,s,s,s,0,0,0,W]);cr.push([x,y+0.2*s,z,s,s,s,0,0,0,W]);cr2.push([x,y+0.34*s,z,s*0.72,s,s*0.72,0,0,0,W])}
+    inst(ORD_G.trunk,trunkM,tr,false);inst(ORD_G.cone,pineM,cr,true);inst(ORD_G.cone,pineM,cr2,true)}}
+const ORD_G={slab:new THREE.BoxGeometry(1,1,1),rock:new THREE.DodecahedronGeometry(1,0),bush:new THREE.IcosahedronGeometry(1,0),trunk:new THREE.CylinderGeometry(0.018,0.024,0.12,5),cone:new THREE.ConeGeometry(0.11,0.24,6)};
+const ORD_MAT={rock:new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true}),bush:new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true})};
 
 /* rolling meadow around the town */
 function th(x,z){const d=Math.max(Math.abs(x),Math.abs(z));if(d<=HALF+0.01)return -0.7;const k=Math.min(1,Math.max(0,(d-(HALF+2.5))/18));
@@ -4492,7 +4524,7 @@ function genHeights(type=mapType){try{volcInit(-1)}catch(e){}hgt.fill(H_LAND);fl
   if(type==='orient'){const d=new Int16Array(N*N).fill(-1),q=[];for(let i=0;i<N*N;i++)if(water[i]){d[i]=0;q.push(i)}for(let h=0;h<q.length;h++)for(const j of nbrs(q[h]))if(d[j]<0){d[j]=d[q[h]]+1;q.push(j)}
     const nA=noise2(9),nB=noise2(23),nC=noise2(5);
     /* columns: many narrow stone towers, the tallest deepest in the north */
-    const cols=[];for(let a=0;a<1500&&cols.length<120;a++){const x=rnd(2,N-3),z=rnd(1,N*0.44),r=Math.random()<0.75?rnd(0.45,0.95):rnd(1,1.6);const i0=idx(Math.round(x),Math.round(z));if(d[i0]<3)continue;if(cols.some(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]+r+rnd(1.3,2.8)))continue;cols.push([x,z,r])}
+    const cols=[];for(let a=0;a<3000&&cols.length<230;a++){const x=rnd(1.5,N-2.5),z=rnd(0.5,N*0.46),r=Math.random()<0.55?rnd(0.5,1):rnd(1,1.9);const i0=idx(Math.round(x),Math.round(z));if(d[i0]<2)continue;if(cols.some(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]+r+rnd(0.45,1.3)))continue;cols.push([x,z,r])}
     for(const[cx0,cz0,r]of cols){const top=H_LAND+Math.round((22+52*Math.pow(Math.max(0,1-cz0/(N*0.44)),0.7))*rnd(0.55,1.05)),R=Math.ceil(r)+1;
       for(let z=Math.floor(cz0-R);z<=cz0+R;z++)for(let x=Math.floor(cx0-R);x<=cx0+R;x++){if(x<0||z<0||x>=N||z>=N)continue;const i=idx(x,z);if(water[i]||d[i]<2)continue;const rr=Math.hypot(x+0.5-cx0-0.5,z+0.5-cz0-0.5);
         if(rr<=r+0.25*(nB(x,z)-0.5))hgt[i]=Math.max(hgt[i],Math.min(H_TOP-4,top-Math.round(2*nB(x,z))));else if(rr<=r+0.9&&top>H_LAND+24)hgt[i]=Math.max(hgt[i],H_LAND+2+Math.round(3*nA(x,z)))}}
