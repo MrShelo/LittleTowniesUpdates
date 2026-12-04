@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.7.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.2';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -391,8 +391,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.inspOn .tut.mono{left:16px;transform:none;width:min(560px,calc(100% - 520px))}
 @media (max-width:1000px){body.inspOn .tut.mono{left:50%;transform:translateX(-50%);width:calc(100% - 24px);bottom:auto;top:calc(var(--hudB,0px) + 104px)}}
 .tut.mono.min{width:min(360px,calc(100% - 24px))}.tut.mono.min .tutAv{width:64px;height:64px;top:-52px}.tut.mono.min .tutHd{padding-right:70px}
-.tutHL{position:relative;z-index:2;outline:3px solid #f2c14e!important;outline-offset:2px;border-radius:12px;box-shadow:0 0 0 6px rgba(242,193,78,.28),0 0 18px rgba(242,193,78,.7)!important;animation:tutGlow 1s ease-in-out infinite}
-@keyframes tutGlow{50%{box-shadow:0 0 0 2px rgba(242,193,78,.15),0 0 6px rgba(242,193,78,.3)}}
+/* 8.7.2: the glow is drawn inside the button, so a scrolling bar never cuts it off */
+.tutHL{outline:3px solid #f2c14e!important;outline-offset:-3px;box-shadow:inset 0 0 0 6px rgba(242,193,78,.3),inset 0 0 16px rgba(242,193,78,.75)!important;animation:tutGlow 1s ease-in-out infinite}
+@keyframes tutGlow{50%{outline-color:rgba(242,193,78,.35);box-shadow:inset 0 0 0 2px rgba(242,193,78,.12),inset 0 0 6px rgba(242,193,78,.3)}}
 .tutTools #msub,.tutTools #tools{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px;animation:tutPulse 1.2s ease-in-out infinite}
 .tut .th b{font-family:var(--font-d);font-size:15px;flex:1}.tut ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:52vh;overflow:auto}
 .tut li{display:grid;grid-template-columns:18px 1fr;gap:6px;line-height:1.35;color:var(--muted)}.tut li i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;margin-top:1px;font-style:normal;font-size:11px;display:grid;place-items:center}
@@ -6842,13 +6843,17 @@ function drawTaps(){const L=0.75;for(const[i,t,j]of taps){const c=grid[i],m=PM[c
     const a=new THREE.Mesh(dx?TAPG.x:TAPG.z,m);a.scale.set(dx?L:1,1,dz?L:1);a.position.set(cx(j)+dx*L/2,pipeY(j)-0.01,cz(j)+dz*L/2);a.renderOrder=5;pipeG.add(a);
     const e=new THREE.Mesh(TAPG.end,m);e.position.set(cx(j)+dx*L,pipeY(j),cz(j)+dz*L);e.renderOrder=5;pipeG.add(e)}}
 var underOn=false,underTmp=false,underAuto=(()=>{try{return localStorage.getItem('lt-autou')!=='0'}catch(e){return true}})();let xray=false;const isTunT=t=>t==='tunnel'||t==='railTunnel';function undView(){return underOn||underTmp}const pipeG=new THREE.Group();pipeG.visible=false;scene.add(pipeG);
-const PG={node:new THREE.BoxGeometry(0.2,0.08,0.2),ax:new THREE.BoxGeometry(1,0.06,0.09),az:new THREE.BoxGeometry(0.09,0.06,1)};for(const k in PG)PG[k].userData.keep=true;
+const PG={node:new THREE.BoxGeometry(0.2,0.08,0.2),ax:new THREE.BoxGeometry(1,0.06,0.09),az:new THREE.BoxGeometry(0.09,0.06,1),hx:new THREE.BoxGeometry(0.5,0.06,0.09),hz:new THREE.BoxGeometry(0.09,0.06,0.5),v:new THREE.BoxGeometry(0.09,1,0.09),el:new THREE.BoxGeometry(0.11,0.08,0.11)};for(const k in PG)PG[k].userData.keep=true;
 const PM={ok:new THREE.MeshBasicMaterial({color:'#3aa0f0'}),dirty:new THREE.MeshBasicMaterial({color:'#8a7a4a'}),none:new THREE.MeshBasicMaterial({color:'#9aa3a8'})};
 const pipeY=i=>{const c=grid[i];return(c&&(c.t==='tunnel'||c.t==='bridge')?lvY(rh(i)):water[i]?0:Math.min(...[0,1,2,3].map(k=>cornH[i*4+k])))+0.06};
 function buildPipes(comp,S){pipeG.clear();const st=k=>k<0?'none':S[k].clean>0.01?'ok':S[k].dirty>0.01?'dirty':'none';
   for(let i=0;i<N*N;i++){if(!pipe[i])continue;const m=PM[st(comp[i])],x=i%N,z=(i/N)|0;const n=new THREE.Mesh(PG.node,m),py=pipeY(i);n.position.set(cx(i),py,cz(i));n.renderOrder=5;pipeG.add(n);
-    if(x<N-1&&pipe[i+1]){const a=new THREE.Mesh(PG.ax,m);a.position.set(cx(i)+0.5,(py+pipeY(i+1))/2,cz(i));a.renderOrder=5;pipeG.add(a)}
-    if(z<N-1&&pipe[i+N]){const a=new THREE.Mesh(PG.az,m);a.position.set(cx(i),(py+pipeY(i+N))/2,cz(i)+0.5);a.renderOrder=5;pipeG.add(a)}}drawTaps()}
+    for(const[dx,dz]of[[1,0],[0,1]]){if((dx&&x>=N-1)||(dz&&z>=N-1))continue;const j=i+dx+dz*N;if(!pipe[j])continue;pipeSeg(i,j,dx,dz,py,pipeY(j),m)}}drawTaps()}
+/* 8.7.2: a pipe between tiles at different heights: each half stays level on its own tile and a vertical riser joins them at the edge (no more slanted, floating pieces) */
+function pipeSeg(i,j,dx,dz,y1,y2,m){const add=(g,x,y,z,sy)=>{const a=new THREE.Mesh(g,m);a.position.set(x,y,z);if(sy)a.scale.y=sy;a.renderOrder=5;pipeG.add(a)};
+  if(Math.abs(y1-y2)<0.012){add(dx?PG.ax:PG.az,cx(i)+dx*0.5,(y1+y2)/2,cz(i)+dz*0.5);return}
+  const H=dx?PG.hx:PG.hz;add(H,cx(i)+dx*0.25,y1,cz(i)+dz*0.25);add(H,cx(i)+dx*0.75,y2,cz(i)+dz*0.75);
+  const ex=cx(i)+dx*0.5,ez=cz(i)+dz*0.5;add(PG.v,ex,(y1+y2)/2,ez,Math.abs(y1-y2)+0.06);add(PG.el,ex,y1,ez);add(PG.el,ex,y2,ez)}
 function xrayMats(root,on,set){root.traverse(o=>{if(!o.material||o.isLine)return;for(const m of Array.isArray(o.material)?o.material:[o.material])set.add(m)})}
 function setXray(on){if(on===xray)return;xray=on;const set=new Set();for(let i=0;i<N*N;i++){const c=grid[i];if(c&&c.group)xrayMats(c.group,on,set)}
   xrayMats(bridgeDeco,on,set);for(const m of[dTr,dPi,dBl,dRT,dRC,gBl,gSt,gSm,gFh])set.add(m.material);
