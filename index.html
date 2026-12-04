@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.6.3';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.6.4';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3001,12 +3001,13 @@ const lvY=h=>(h-H_LAND)*HS,wSurfY=i=>WATER_Y+wlv[i]*HS,bedY=i=>WATER_Y+hgt[i]*HS
 /* a water slab from the bed (base level) up to the current surface, lowered by drop */
 function wSlab(i,drop){const sy=(0.18+(wlv[i]-hgt[i])*HS)/0.18,top=WATER_Y+wlv[i]*HS-drop;dObj.rotation.set(0,0,0);dObj.scale.set(1,sy,1);dObj.position.set(cx(i),top-WATER_Y*sy,cz(i));dObj.updateMatrix()}
 /* road / track surface height in half-steps: a bridge keeps the height of its banks, a tunnel its own */
-const rh=i=>{const c=grid[i];if(c&&UT.has(i))return UT.get(i).th;return c&&(c.t==='bridge'||c.t==='tunnel'||(c.t==='rail'&&c.th!=null))?(c.th??H_LAND):hgt[i]};
+const utH=i=>UT.has(i)?UT.get(i).th:rh(i);
+const rh=i=>{const c=grid[i];if(c&&UT.has(i)&&c.t!=='rail')return UT.get(i).th;return c&&(c.t==='bridge'||c.t==='tunnel'||(c.t==='rail'&&c.th!=null))?(c.th??H_LAND):hgt[i]};
 /* 8.0.4: a street may run over a tunnel, across it; the tile then has two levels: the tunnel along one axis, the street on the hilltop along the other */
 const ovA=i=>{const c=grid[i];return c&&(c.t==='tunnel'||(c.t==='rail'&&c.tun))&&c.ov||null};
 /* 8.1.17: a street over a RAIL tunnel: the tile stays a track below; for cars it is only the street on top, along its own axis */
 const railOv=i=>{const c=grid[i];return!!c&&c.t==='rail'&&!!c.tun&&!!c.ov};
-const rhD=(i,j)=>{const a=ovA(i);if(a&&(a==='x')===(Math.abs(i-j)===1))return hgt[i];return rh(i)};
+const rhD=(i,j)=>{if(isUT(i)&&grid[i].t==='rail'&&grid[j]&&!grid[j].rail&&(DRIVE[grid[j].t]||isUT(j)))return UT.get(i).th;const a=ovA(i);if(a&&(a==='x')===(Math.abs(i-j)===1))return hgt[i];return rh(i)};
 const netK=i=>{const c=grid[i];if(!c)return 0;if(DRIVE[c.t])return 1;if(c.t==='rail')return 2;return 0};
 /* two neighbouring road (or track) tiles are joined only when they are at most half a step apart */
 /* 8.0: a straight road or track climbs up to 1.5 levels (3 half-steps) per tile; junctions and bends at most half a level */
@@ -3017,7 +3018,7 @@ const nbBit=(i,j)=>j-i===1?1:i-j===1?2:j-i===N?4:8;
 let njCur=-1,njPrev=-1;
 function nbBlock(i,j){const a=grid[i],b=grid[j];if(a&&a.nb&&(a.nb&nbBit(i,j)))return true;if(b&&b.nb&&(b.nb&nbBit(j,i)))return true;if(njCur>=0&&((i===njCur&&j!==njPrev)||(j===njCur&&i!==njPrev)))return true;return false}
 const rampable=i=>{const c=grid[i];return!!c&&!c.tiles&&c.t!=='bridge'&&c.t!=='tunnel'&&c.t!=='roundabout'&&!(c.t==='rail'&&c.th!=null)&&!ovA(i)&&straight0(i)},straight0=i=>{const n=netK(i);if(!n)return false;const x=i%N,z=(i/N)|0;let ax=0,az=0;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const k=nz*N+nx;if(netK(k)===n&&!nbBlock(i,k)){if(dx)ax++;else az++}}return!(ax&&az)};
-const linkH=(i,j)=>{if(nbBlock(i,j))return false;{const ui=isUT(i),uj=isUT(j);if(ui||uj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isUT(a)&&(UT.get(a).ax==='x')!==X)return false;const o=ui?j:i,g=grid[o];if(!g||!(g.t==='tunnel'||isUT(o)||(DRIVE[g.t]&&g.t!=='bridge')))return false;return Math.abs(rh(i)-rh(j))<=(isUT(o)||g.t==='tunnel'?1:SLOPE_MAX)}}{const X=Math.abs(i-j)===1;for(const[a,b]of[[i,j],[j,i]])if(railOv(a)&&(grid[a].ov==='x')!==X&&grid[b]&&(DRIVE[grid[b].t]||railOv(b)))return false}const d=Math.abs(rhD(i,j)-rhD(j,i));if(d<=1)return true;if(d>SLOPE_MAX)return false;const ci=grid[i],cj=grid[j];if(!ci||!cj||ci.tiles||cj.tiles||ci.t==='roundabout'||cj.t==='roundabout')return false;return netK(i)===netK(j)&&((straight0(i)&&straight0(j))||rampable(i)||rampable(j))};
+const linkH=(i,j)=>{if(nbBlock(i,j))return false;{const ui=isUT(i),uj=isUT(j);if(ui||uj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isUT(a)&&(UT.get(a).ax==='x')!==X)return false;const o=ui?j:i,g=grid[o];if(!g||!(g.t==='tunnel'||isUT(o)||(DRIVE[g.t]&&g.t!=='bridge')))return false;return Math.abs(utH(i)-utH(j))<=(isUT(o)||g.t==='tunnel'?1:SLOPE_MAX)}}{const X=Math.abs(i-j)===1;for(const[a,b]of[[i,j],[j,i]])if(railOv(a)&&(grid[a].ov==='x')!==X&&grid[b]&&(DRIVE[grid[b].t]||railOv(b)))return false}const d=Math.abs(rhD(i,j)-rhD(j,i));if(d<=1)return true;if(d>SLOPE_MAX)return false;const ci=grid[i],cj=grid[j];if(!ci||!cj||ci.tiles||cj.tiles||ci.t==='roundabout'||cj.t==='roundabout')return false;return netK(i)===netK(j)&&((straight0(i)&&straight0(j))||rampable(i)||rampable(j))};
 const cornH=new Float32Array(N*N*4);let landDirty=true;
 function rampOf(i){const c=grid[i],n=netK(i);if(!n||c.t==='bridge'||c.t==='tunnel'||c.t==='roundabout'||c.tiles||(c.t==='rail'&&c.th!=null))return null;const x=i%N,z=(i/N)|0,h=rh(i);let ax=0,az=0,dh=false;const e={};
   for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const j=idx(nx,nz);if(netK(j)!==n&&!(n===2&&grid[j]&&(grid[j].rail||isStationT(grid[j].t)))&&!(n===1&&grid[j]&&grid[j].t==='rail'&&grid[i].rail)&&!(n===1&&isUT(j)))continue;if(!linkH(i,j))continue;
@@ -3029,7 +3030,7 @@ function calcCorners(){for(let i=0;i<N*N;i++){const k=i*4;if(water[i]){const y=b
     if(r.alongX){cornH[k]=a;cornH[k+1]=a;cornH[k+2]=b;cornH[k+3]=b}else{cornH[k]=a;cornH[k+1]=b;cornH[k+2]=b;cornH[k+3]=a}}}
 /* height of the ground (or road) under a world point */
 function gY(x,z){const fx=x+HALF,fz=z+HALF,X=Math.max(0,Math.min(N-1,Math.floor(fx))),Z=Math.max(0,Math.min(N-1,Math.floor(fz))),i=Z*N+X,c=grid[i];
-  if(c&&(c.t==='bridge'||c.t==='tunnel'||(c.t==='rail'&&c.th!=null)||UT.has(i)))return lvY(rh(i));if(water[i])return fld[i]?lvY(fld[i]-1):0;
+  if(c&&(c.t==='bridge'||c.t==='tunnel'||(c.t==='rail'&&c.th!=null)||(UT.has(i)&&c.t!=='rail')))return lvY(rh(i));if(water[i])return fld[i]?lvY(fld[i]-1):0;
   const u=Math.max(0,Math.min(1,fx-X)),v=Math.max(0,Math.min(1,fz-Z)),k=i*4;return (cornH[k]*(1-u)+cornH[k+3]*u)*(1-v)+(cornH[k+1]*(1-u)+cornH[k+2]*u)*v}
 const tYi=i=>water[i]?0:lvY(hgt[i]);
 /* the top of a tile as seen from above (for picking) */
@@ -4728,7 +4729,7 @@ function railDeckRun(i){if(!isWR(i))return;const run=[],seen=new Set([i]),q=[i];
   if(ch){for(const t of line)railRefreshNear(t);landDirty=true;bridgeDirty=true}}
 function railDecksNear(i){const done=new Set();for(const j of[i,...nbrs(i)])if(isWR(j)&&!done.has(j)){railDeckRun(j);done.add(j)}}
 function railDecksAll(){const done=new Set();for(let j=0;j<N*N;j++)if(isWR(j)&&!done.has(j)){railDeckRun(j);done.add(j)}}
-function placeRailTunnel(i,painting){const c=grid[i];if(c){if(!painting)setHint('To pole jest już zajęte.',true,true);return}if(water[i]){if(!painting)setHint('Pod wodą tunelu nie zbudujesz: tory same postawią most.',true,true);return}
+function placeRailTunnel(i,painting){const c=grid[i];if(c&&(STREET[c.t]||c.t==='highway')){railUnderStreet(i,painting);return}if(c){if(!painting)setHint('To pole jest już zajęte.',true,true);return}if(water[i]){if(!painting)setHint('Pod wodą tunelu nie zbudujesz: tory same postawią most.',true,true);return}
   let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];if(g&&g.t==='rail'&&g.tun){th=g.th;break}}if(th==null)for(const j of nbrs(i)){const g=grid[j];if(g&&isRailT(j)){th=rh(j);from=j;break}}
   if(th==null){if(!painting)setHint('Tunel kolejowy zaczyna się przy końcu torów, u stóp wzniesienia.',true,true);return}
   /* 8.5.9: underground on flat ground: the track it starts from ramps 1.5 levels down into it */
@@ -4736,6 +4737,19 @@ function placeRailTunnel(i,painting){const c=grid[i];if(c){if(!painting)setHint(
   if(hgt[i]<th+3){if(!painting)setHint('Tu jest za nisko na tunel: nad nim musi być co najmniej półtora poziomu terenu. Połóż zwykłe tory.',true,true);return}
   if(money<DEF.railTunnel.cost){setHint(`Brakuje ${fmt(DEF.railTunnel.cost-money)} T¢ na tunel.`,true,true);return}
   spend(DEF.railTunnel.cost);railTunNext=th;addCell(i,'rail',false);clearDeco(i);railVer++;railRefreshNear(i);if(deep){landDirty=true;if(!painting){setHint('Tunel kolejowy schodzi pod ziemię: tory obok zjeżdżają półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłe tory – same wyjadą na powierzchnię.',false,true);hintEl.hidden=false}}save()}
+/* 8.6.4: a rail tunnel under a street that already crosses its way: the street stays on top (as over any rail tunnel) */
+function railUnderStreet(i,painting){const c=grid[i],no=m=>{if(!painting)setHint(m,true,true)};
+  if(c.edge||c.bus||c.cross||c.rail||c.ov||c.tiles||c.t==='roundabout'||c.t==='bridge'||c.t==='tunnel'||c.pole)return no('Pod tym fragmentem ulicy tunelu kolejowego nie poprowadzisz (wjazd, przystanek, przejście, przejazd, słup albo rondo).');
+  let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];if(g&&g.t==='rail'&&g.tun){th=g.th;from=j;break}}if(th==null)for(const j of nbrs(i)){const g=grid[j];if(g&&isRailT(j)){th=rh(j);from=j;break}}
+  if(th==null)return no('Tunel kolejowy pod ulicą przedłuża tunel albo tory, które dochodzą do ulicy.');
+  const railX=Math.abs(from-i)===1;let sx=0,sz=0;for(const j of nbrs(i))if(isDrive(j)&&!isRailT(j)){if(Math.abs(j-i)===1)sx++;else sz++}
+  if((railX&&sx)||(!railX&&sz)||(sx&&sz))return no('Tunel kolejowy przejdzie tylko w poprzek prostej ulicy, nie wzdłuż niej ani pod skrzyżowaniem.');
+  if(hgt[i]<th+3&&grid[from].t==='rail'&&!grid[from].tun&&rampable(from)&&th-3>=1&&hgt[i]>=th)th-=3;
+  if(hgt[i]<th+3)return no('Nad tunelem kolejowym pod ulicą musi być co najmniej półtora poziomu terenu.');
+  if(money<DEF.railTunnel.cost){setHint(`Brakuje ${fmt(DEF.railTunnel.cost-money)} T¢ na tunel.`,true,true);return}
+  spend(DEF.railTunnel.cost);const T0=c.t;removeCell(i);railTunNext=th;addCell(i,'rail',false);const r=grid[i];r.ov=railX?'z':'x';r.ovT=T0;clearDeco(i);drawRailOver(i);
+  roadVer++;bfsCache.clear();railVer++;railRefreshNear(i);landDirty=true;for(const j of nbrs(i))if(grid[j]&&DRIVE[grid[j].t])rebuildRoad(j);
+  if(!painting){setHint('Tunel kolejowy przechodzi pod ulicą – ulica zostaje na górze.',false,true);hintEl.hidden=false}save()}
 let deckNext=null;function deckH(i,t){if(deckNext!=null){const v=deckNext;deckNext=null;return v}let best=-1;for(const j of nbrs(i)){const c=grid[j];if(c&&(c.t===t||(t==='bridge'&&c.t==='tunnel')||(t==='tunnel'&&c.t==='bridge')))return c.th??H_LAND;if(c&&DRIVE[c.t]&&(best<0||(t==='tunnel'&&rh(j)<best)))best=rh(j)}
   if(best>=0)return best;if(t==='bridge'){let m=-1;for(const j of nbrs(i))if(!water[j])m=Math.max(m,hgt[j]);return m>=0?m:H_LAND}return hgt[i]}
 const TUNM={wall:M('#8d8a83'),dark:M('#24262a'),cable:M('#2b2b2b')};
@@ -5268,7 +5282,7 @@ function bldPoint(b,road){const c=grid[b];if(b==null||b<0||!c||DRIVE[c.t]||road=
 function startAnim(c,from,to,enter,done){c.anim={fx:from[0],fz:from[1],tx:to[0],tz:to[1],u:0,dur:Math.min(0.6,Math.max(0.25,Math.hypot(to[0]-from[0],to[1]-from[1])/Math.max(0.6,c.speed*0.7))),enter,done};c.mesh.position.set(from[0],0.04,from[1])}
 function exitFrom(c,b){const pt=bldPoint(b,c.path[0]);if(!pt)return;const to=[c.mesh.position.x,c.mesh.position.z];startAnim(c,pt,to,false,null);c.rot=null}
 /* 7.0: lift a moving thing to the ground under it; the placement code keeps writing its flat height, so the lift is added on top of whatever it wrote */
-function liftY(m){if(!m)return;const p=m.position,u=m.userData;const base=(u.gyF!=null&&p.y===u.gyF)?u.gyB:p.y;let h=gY(p.x,p.z);
+function liftY(m){if(!m)return;const p=m.position,u=m.userData;const base=(u.gyF!=null&&p.y===u.gyF)?u.gyB:p.y;let h=gY(p.x,p.z);if(UT.size){const X=Math.floor(p.x+HALF),Z=Math.floor(p.z+HALF),k=Z*N+X;if(X>=0&&Z>=0&&X<N&&Z<N&&UT.has(k)&&grid[k]&&grid[k].t==='rail')h=lvY(UT.get(k).th)}
   if(u.ovS>=0&&grid[u.ovS]&&grid[u.ovS].ov){const X=Math.floor(p.x+HALF),Z=Math.floor(p.z+HALF);if(Z*N+X===u.ovS)h=lvY(hgt[u.ovS])}u.gyB=base;p.y=u.gyF=base+h}
 /* 8.4.68: a walk in the park: the walker steps into the park, walks to a few spots, stands a while at each, then walks back out to the street and home */
 function parkStart(c){const d=grid[c.dest],ts=(d.tiles&&d.tiles.length?d.tiles:[c.dest]),pts=[],n=2+((Math.random()*3)|0);
@@ -7197,7 +7211,7 @@ function redecoY(i){if(deco.has(i)){clearDeco(i);setDeco(i)}}
 /* tunnels: from the end of a road at the foot of a hill, straight on at the road's height, under enough ground */
 function placeTunnel(i,painting){const c=grid[i];if(c&&!(STREET[c.t]||c.t==='highway')){if(!DRIVE[c.t]&&!UT_NO[c.t]&&!(c.t==='part'&&grid[c.main]&&UT_NO[grid[c.main].t])){placeUnder(i,painting);return}if(!painting)setHint('To pole jest już zajęte.',true,true);return}if(water[i]){if(!painting)setHint('Pod wodą tunelu nie zbudujesz: postaw most.',true,true);return}
   /* 8.1.11: the tunnel takes its height from the lowest road it joins (a tunnel tile, or a road at the foot of the hill), never from a street on the hilltop */
-  let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];if(g&&g.t==='tunnel'&&(th==null||g.th<th)){th=g.th;from=j}}if(th==null)for(const j of nbrs(i)){const g=grid[j];if(g&&DRIVE[g.t]&&g.t!=='bridge'&&(th==null||rh(j)<th)){th=rh(j);from=j}}
+  let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];const t2=g&&(g.t==='tunnel'?g.th:isUT(j)?UT.get(j).th:null);if(t2!=null&&(th==null||t2<th)){th=t2;from=j}}if(th==null)for(const j of nbrs(i)){const g=grid[j];if(g&&DRIVE[g.t]&&g.t!=='bridge'&&(th==null||rh(j)<th)){th=rh(j);from=j}}
   /* 8.5.9: underground: on flat ground (or under a street on it) the tunnel starts 1.5 levels down; the straight road it starts from ramps down into it */
   let deep=false;if(th!=null&&from>=0&&hgt[i]<th+3&&grid[from].t!=='tunnel'&&rampable(from)&&th-3>=1&&hgt[i]>=th){th-=3;deep=true}
   if(c){/* under a street or highway that already runs across the hill: the tile becomes a tunnel with that street on top */
@@ -7212,8 +7226,8 @@ function placeTunnel(i,painting){const c=grid[i];if(c&&!(STREET[c.t]||c.t==='hig
   if(money<DEF.tunnel.cost){setHint(`Brakuje ${fmt(DEF.tunnel.cost-money)} T¢ na tunel.`,true,true);return}
   spend(DEF.tunnel.cost);deckNext=th;addCell(i,'tunnel',false);clearDeco(i);if(deep){landDirty=true;roadVer++;bfsCache.clear();for(const j of[i,...nbrs(i)])if(grid[j]&&DRIVE[grid[j].t])rebuildRoad(j);if(!painting){setHint('Tunel schodzi pod ziemię: droga obok zjeżdża półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłą drogę – sama wyjedzie na powierzchnię.',false,true);hintEl.hidden=false}}save()}
 /* 8.5.9: a road tunnel under a building: it continues a tunnel (or starts from a road, going 1.5 levels down on flat ground), straight on, under enough ground */
-const UT_NO={rail:1,trainSt:1,freightSt:1,hydro:1,pump:1,outlet:1,pumpB:1,outletB:1,pitS:1,pitB:1,lpole:1,hvpole:1};
-function placeUnder(i,painting){if(UT.has(i)){if(!painting)setHint('Pod tym budynkiem już biegnie tunel.',true,true);return}const c=grid[i];if(c.burn){if(!painting)setHint('Budynek się pali – poczekaj, aż ugaszą pożar.',true,true);return}
+const UT_NO={trainSt:1,freightSt:1,hydro:1,pump:1,outlet:1,pumpB:1,outletB:1,pitS:1,pitB:1,lpole:1,hvpole:1};
+function placeUnder(i,painting){if(UT.has(i)){if(!painting)setHint('Pod tym budynkiem już biegnie tunel.',true,true);return}const c=grid[i];if(c.t==='rail'&&(c.th!=null||c.tun)){if(!painting)setHint('Pod tunelem ani mostem kolejowym nie poprowadzisz tunelu drogowego.',true,true);return}if(c.burn){if(!painting)setHint('Budynek się pali – poczekaj, aż ugaszą pożar.',true,true);return}
   let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];const t2=g&&(g.t==='tunnel'?g.th:isUT(j)?UT.get(j).th:null);if(t2!=null&&(th==null||t2<th)){th=t2;from=j}}
   /* from a road: the one the drag came from, else a road that runs straight towards this tile */
   if(th==null){let bs=-1;for(const j of nbrs(i)){const g=grid[j];if(!g||!DRIVE[g.t]||g.t==='bridge'||g.tiles)continue;const bk=2*j-i,al=bk>=0&&bk<N*N&&Math.abs((bk%N)-(j%N))<=1&&isDrive(bk);const sc=(painting&&j===paintPrev?4:0)+(al?2:0)+(straight0(j)?1:0);if(sc>bs){bs=sc;th=rh(j);from=j}}}
@@ -9906,6 +9920,12 @@ const LT_TR=[
 ["{} w kolejce · do {}/godz. · tłok!", "{} in the queue · up to {}/h · crowded!", "{} in der Schlange · bis {}/Std. · Gedränge!", "{} dans la file · jusqu'à {}/h · bondé !"],
 ["· tłok!", "· crowded!", "· Gedränge!", "· bondé !"],
 ["brak", "none", "keine", "aucune"],
+["Pod tunelem ani mostem kolejowym nie poprowadzisz tunelu drogowego.", "A road tunnel cannot run under a rail tunnel or rail bridge.", "Unter einem Bahntunnel oder einer Bahnbrücke kann kein Straßentunnel verlaufen.", "Un tunnel routier ne peut pas passer sous un tunnel ou un pont ferroviaire."],
+["Pod tym fragmentem ulicy tunelu kolejowego nie poprowadzisz (wjazd, przystanek, przejście, przejazd, słup albo rondo).", "A rail tunnel cannot run under this bit of street (entry road, stop, crossing, level crossing, pole or roundabout).", "Unter diesem Straßenstück kann kein Bahntunnel verlaufen (Zufahrt, Haltestelle, Übergang, Bahnübergang, Mast oder Kreisverkehr).", "Un tunnel ferroviaire ne peut pas passer sous ce bout de rue (entrée, arrêt, passage, passage à niveau, poteau ou rond-point)."],
+["Tunel kolejowy pod ulicą przedłuża tunel albo tory, które dochodzą do ulicy.", "A rail tunnel under a street continues a tunnel or a track that reaches the street.", "Ein Bahntunnel unter einer Straße setzt einen Tunnel oder Gleise fort, die bis an die Straße reichen.", "Un tunnel ferroviaire sous une rue prolonge un tunnel ou une voie qui arrive à la rue."],
+["Tunel kolejowy przejdzie tylko w poprzek prostej ulicy, nie wzdłuż niej ani pod skrzyżowaniem.", "A rail tunnel only goes across a straight street, not along it or under a junction.", "Ein Bahntunnel geht nur quer unter einer geraden Straße durch, nicht längs und nicht unter einer Kreuzung.", "Un tunnel ferroviaire ne passe qu'en travers d'une rue droite, pas dans sa longueur ni sous un carrefour."],
+["Nad tunelem kolejowym pod ulicą musi być co najmniej półtora poziomu terenu.", "There must be at least one and a half levels of ground above a rail tunnel under a street.", "Über einem Bahntunnel unter einer Straße müssen mindestens anderthalb Stufen Gelände liegen.", "Il doit y avoir au moins un niveau et demi de terrain au-dessus d'un tunnel ferroviaire sous une rue."],
+["Tunel kolejowy przechodzi pod ulicą – ulica zostaje na górze.", "The rail tunnel passes under the street – the street stays on top.", "Der Bahntunnel führt unter der Straße durch – die Straße bleibt oben.", "Le tunnel ferroviaire passe sous la rue – la rue reste au-dessus."],
 ["Tunel schodzi pod ziemię: droga obok zjeżdża półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłą drogę – sama wyjedzie na powierzchnię.", "The tunnel goes underground: the road next to it dips one and a half levels. Keep dragging, and at the end lay an ordinary road – it climbs back to the surface by itself.", "Der Tunnel geht unter die Erde: die Straße daneben senkt sich anderthalb Stufen. Zieh weiter und lege am Ende eine normale Straße – sie kommt von selbst an die Oberfläche.", "Le tunnel passe sous terre : la route à côté descend d'un niveau et demi. Continue à glisser et pose à la fin une route ordinaire – elle remonte d'elle-même en surface."],
 ["Tunel kolejowy schodzi pod ziemię: tory obok zjeżdżają półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłe tory – same wyjadą na powierzchnię.", "The rail tunnel goes underground: the track next to it dips one and a half levels. Keep dragging, and at the end lay ordinary track – it climbs back to the surface by itself.", "Der Bahntunnel geht unter die Erde: die Gleise daneben senken sich anderthalb Stufen. Zieh weiter und lege am Ende normale Gleise – sie kommen von selbst an die Oberfläche.", "Le tunnel ferroviaire passe sous terre : la voie à côté descend d'un niveau et demi. Continue et pose à la fin une voie ordinaire – elle remonte d'elle-même en surface."],
 ["Pod tym budynkiem już biegnie tunel.", "A tunnel already runs under this building.", "Unter diesem Gebäude verläuft schon ein Tunnel.", "Un tunnel passe déjà sous ce bâtiment."],
