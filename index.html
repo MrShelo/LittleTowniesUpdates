@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.6.4';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.0';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -380,7 +380,19 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tut{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);width:min(290px,calc(100% - 90px));padding:10px 12px;display:grid;gap:6px;font-size:13px}
 /* the tutorial sits between the top bar and the bottom dock, never over their buttons */
 .tut{top:calc(var(--hudB,0px) + 8px);bottom:calc(var(--dockT,0px) + 8px);transform:none;height:fit-content;max-height:calc(100% - var(--hudB,0px) - var(--dockT,0px) - 16px);margin:auto 0;overflow:auto}
-.tut .th{display:flex;align-items:center;gap:6px}.tut .th b{font-family:var(--font-d);font-size:15px;flex:1}.tut ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:52vh;overflow:auto}
+.tut .th{display:flex;align-items:center;gap:6px}
+.tut.mono{left:50%;right:auto;top:auto;bottom:calc(var(--barT,var(--dockT,0px)) + 16px);transform:translateX(-50%);width:min(600px,calc(100% - 24px));max-height:none;height:auto;margin:0;overflow:visible;display:block;padding:12px 16px 10px;background:rgba(62,66,74,.94);color:#f3f3f1;border:2px solid #22252b;border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14px;z-index:30}
+.tut.mono .tutAv{position:absolute;right:18px;top:-96px;width:110px;height:110px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.tut.mono .tutHd{display:flex;align-items:center;gap:8px;padding-right:118px;margin-bottom:6px}.tut.mono .tutHd b{font:700 12px var(--font-b);text-transform:uppercase;letter-spacing:.06em;color:#f2c14e}.tut.mono .tutHd span{font-size:11.5px;opacity:.65}
+.tut.mono .tutHd .btn{margin-left:auto;background:rgba(255,255,255,.12);color:#fff;width:26px;height:26px;min-height:0}
+.tut.mono .tutTx{line-height:1.5;font-size:14.5px}.tut.mono .tutTx b{color:#ffd78a}.tut.mono .tutTx i{color:#cfe7ff}
+.tut.mono .tutTask{margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.1);font-size:13px}.tut.mono .tutTask span{opacity:.7}.tut.mono .tutTask b{color:#9fe39a;margin-left:4px}
+.tut.mono .tutF{display:flex;align-items:center;gap:8px;margin-top:8px}.tut.mono .tutSkip{background:none;border:0;color:#fff;opacity:.6;font-size:12px;padding:4px 2px;text-decoration:underline;min-height:0}.tut.mono .tutNext{margin-left:auto;padding:6px 18px;font-weight:700}
+body.inspOn .tut.mono{left:16px;transform:none;width:min(560px,calc(100% - 520px))}
+@media (max-width:1000px){body.inspOn .tut.mono{left:50%;transform:translateX(-50%);width:calc(100% - 24px);bottom:auto;top:calc(var(--hudB,0px) + 104px)}}
+.tut.mono.min{width:min(360px,calc(100% - 24px))}.tut.mono.min .tutAv{width:64px;height:64px;top:-52px}.tut.mono.min .tutHd{padding-right:70px}
+.tutTools #msub,.tutTools #tools{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px;animation:tutPulse 1.2s ease-in-out infinite}
+.tut .th b{font-family:var(--font-d);font-size:15px;flex:1}.tut ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:52vh;overflow:auto}
 .tut li{display:grid;grid-template-columns:18px 1fr;gap:6px;line-height:1.35;color:var(--muted)}.tut li i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;margin-top:1px;font-style:normal;font-size:11px;display:grid;place-items:center}
 .tut li.ok{color:var(--fg);text-decoration:line-through;opacity:.6}.tut li.ok i{background:var(--money);border-color:var(--money);color:#fff}.tut li.now{color:var(--fg);font-weight:600}.tut li.now i{border-color:var(--accent)}
 .tut li small{display:block;font-weight:400;color:var(--muted);text-decoration:none}.tut.min ol,.tut.min .tf{display:none}.tut .tf{display:flex;gap:6px}
@@ -8039,7 +8051,7 @@ function renderStats(){for(const b of document.querySelectorAll('[data-st]'))b.s
       u+=`<button class="ucath" data-uc="${k}" aria-expanded="${open}">${k} <span class="n">${n} ${n===1?'pozycja':n<5?'pozycje':'pozycji'}</span><span class="v">${fmt1(tot)} T¢/godz.</span></button>`;
       if(open)u+=`<div class="ucatb">${l.map(q=>`<span>${q.name}${q.n>1||q.unit?`: ${q.n} × ${q.unit} T¢${q.per>1?' / '+q.per+' godz.':''}`:''}</span><span>${fmt1(q.sum)} T¢/godz.</span>`).join('')}</div>`}
     document.getElementById('stUpk').innerHTML=(u||'<small class="tnote">Brak budynków z utrzymaniem.</small>')+`<div class="upkTot"><span><b>Razem w dzień</b></span><span><b>${fmt(upkeepRate(false))} T¢/godz.</b></span><span>W nocy (parki ×0,5)</span><span>${fmt(upkeepRate(true))} T¢/godz.</span><span>Co 6 min gry (10% stawki)</span><span>${fmt(upkeepRate(isNight())/10)} T¢</span><span>Następne pobranie za</span><span>${6-Math.floor(gameT%6)} min</span></div>`}
-  if(stTab==='prod'&&tut&&tut.on&&tutNow()==='needs'&&!tut.needsSeen){tut.needsSeen=true;setTimeout(()=>tutInfo('Potrzeby mieszkańców','Każdy dom ma potrzeby: żywność, napoje, odzież i kosmetyki, meble i narzędzia, elektronikę i zabawki. Mają być spełniane w <b>jak największym procencie – im więcej, tym lepiej</b>: wyższe zadowolenie, szybszy rozwój domów i więcej przychodów. Najważniejsze są żywność i napoje; poniżej 35% zadowolenie spada. Mieszkańcy kupują w sklepach to, czego im brakuje, więc dbaj, by sklepy i magazyny miały te towary.','tutNeeds'),300)}
+  if(stTab==='prod'&&tut&&tut.on&&tutNow()==='needs'&&!tut.needsSeen){tut.needsSeen=true;if(0)setTimeout(()=>tutInfo('Potrzeby mieszkańców','Każdy dom ma potrzeby: żywność, napoje, odzież i kosmetyki, meble i narzędzia, elektronikę i zabawki. Mają być spełniane w <b>jak największym procencie – im więcej, tym lepiej</b>: wyższe zadowolenie, szybszy rozwój domów i więcej przychodów. Najważniejsze są żywność i napoje; poniżej 35% zadowolenie spada. Mieszkańcy kupują w sklepach to, czego im brakuje, więc dbaj, by sklepy i magazyny miały te towary.','tutNeeds'),300)}
   if(stTab==='prod'){renderNeeds();const gl=Object.keys(GOODS);
     document.getElementById('stGoods').innerHTML='<tr><th>Produkt</th><th>Cena</th><th>Magazyn</th><th>Półki</th><th>Produkcja</th><th>Zapotrzebowanie</th><th>Zużycie i sprzedaż</th></tr>'+gl.map(k=>{let sh=0;
         for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isShop(c.t))sh+=c.shelf[k]||0}
@@ -8155,7 +8167,7 @@ function openMenu(opts){if(!opts&&(gameOver||titleOpen||!document.getElementById
 function closeMenu(){menuEl.hidden=true;if(titleOpen||gameOver||!mapsEl.hidden){paused=true;return}paused=false;prev=performance.now()}
 document.getElementById('optBtn').addEventListener('click',()=>menuEl.hidden?openMenu():closeMenu());
 {const g=document.getElementById('game'),h=document.querySelector('header.hud'),d=document.querySelector('footer.dock');
-  const upd=()=>{if(!g||!h||!d)return;const G=g.getBoundingClientRect();g.style.setProperty('--hudB',Math.max(0,Math.round(h.getBoundingClientRect().bottom-G.top))+'px');g.style.setProperty('--dockT',Math.max(0,Math.round(G.bottom-d.getBoundingClientRect().top))+'px')};
+  const upd=()=>{if(!g||!h||!d)return;const G=g.getBoundingClientRect();g.style.setProperty('--hudB',Math.max(0,Math.round(h.getBoundingClientRect().bottom-G.top))+'px');g.style.setProperty('--dockT',Math.max(0,Math.round(G.bottom-d.getBoundingClientRect().top))+'px');{const r=d.querySelector('.dockRow');if(r)g.style.setProperty('--barT',Math.max(0,Math.round(G.bottom-r.getBoundingClientRect().top))+'px')}};
   try{const ro=new ResizeObserver(upd);ro.observe(h);ro.observe(d);ro.observe(g)}catch(e){}addEventListener('resize',upd);setTimeout(upd,0)}
 document.getElementById('mResume').addEventListener('click',closeMenu);
 document.getElementById('mBack').addEventListener('click',()=>{if(menuFrom==='pause'&&!titleOpen){openMenu();document.getElementById('mOpt').focus();return}menuEl.hidden=true;document.getElementById('tOpt').focus()});
@@ -8476,36 +8488,117 @@ document.getElementById('taxBtn').addEventListener('click',()=>{mspEl.hidden=tru
 document.getElementById('taxBtn').addEventListener('click',()=>{const o=document.getElementById('taxp');o.hidden=!o.hidden;document.getElementById('taxBtn').setAttribute('aria-expanded',String(!o.hidden));if(!o.hidden){document.getElementById('ovl').hidden=true;document.getElementById('ovlBtn').setAttribute('aria-expanded','false');taxUI()}});
 document.getElementById('ovlBtn').addEventListener('click',()=>{const o=document.getElementById('ovl');o.hidden=!o.hidden;if(!o.hidden){document.getElementById('taxp').hidden=true;document.getElementById('taxBtn').setAttribute('aria-expanded','false')}document.getElementById('ovlBtn').setAttribute('aria-expanded',String(!o.hidden))});
 function ovlTick(dt){if(ovlMode==='none')return;ovlSrcPulse();ovlT-=dt;if(ovlT<=0){ovlT=0.5;drawOvl()}}
-/* tutorial: a checklist for a new city that leads to the first steady income; can be skipped */
+/* 8.7.0: the tutorial is a monologue: the mayor of a nearby town talks you through the first steps, one at a time.
+   Info steps wait for "Next"; task steps move on by themselves when the task is done (the task line shows progress). Its own texts in 4 languages. */
 let tut=null;
+const TUT_L={
+pl:{who:'Burmistrz sąsiedniego miasta',next:'Dalej',end:'Zakończ',skip:'Pomiń samouczek',task:'Zadanie',min:'Zwiń',max:'Rozwiń',
+ t:['Witaj, Burmistrzu nowego miasta <b>{c}</b>! Słyszałem, że przyda ci się trochę pomocy. Tak się składa, że prowadzę miasto niedaleko stąd. Wyjaśnię ci, co i jak…',
+  'Na początku naucz się poruszać po swoim mieście: <b>W, A, S, D</b>, a do obrotu <b>Q, E</b>. Chociaż wiem, że najłatwiej i tak jest myszką: <b>LPM</b> przesuwa, <b>PPM</b> obraca (na telefonie: jeden palec przesuwa, dwa obracają).',
+  'Przyszła pora na zaznajomienie się z <b>narzędziami budowania</b>. Na dole masz działy i budynki, a obok <b>tryby budowy</b>: pojedynczo, wiele naraz, linia, linia z zakrętem, wzdłuż drogi i prostokąt. Wybrałem ci już <b>drogę</b> – przyjrzyj się podświetlonym miejscom.',
+  'Teraz spróbuj zbudować drogę od <b>wjazdu do miasta</b>, tak aby utworzyć pierwsze drogi na mapie.',
+  'Skoro mamy drogi, musimy zbudować miejsce, gdzie wprowadzą się nowi mieszkańcy. Zbuduj <b>5 domów</b> przy drodze.',
+  'Ależ zaraz! Drogi Burmistrzu, wypadałoby dostarczyć prąd do gospodarstw domowych. W tym celu potrzebujemy postawić <b>Wiatrak</b>, a obok niego <b>Transformator</b>, który połączy wiatrak ze słupami elektrycznymi.',
+  'Pamiętaj, że każdy <b>Wiatrak</b> ma swoją moc zależną od <i>wysokości terenu</i> i od tego, czy inny wiatrak nie stoi za blisko. W podglądzie widzisz, ile daje ten tutaj.',
+  'Teraz pora na wodę. Kanalizacja jest dość skomplikowana… Masz te całe <b>Pompy wody</b>, które nie mogą pompować brudnej wody, a do tego <b>Wyloty ścieków</b>. Pamiętaj o podłączeniu wszystkiego <b>rurami</b> i o zasileniu pompy prądem – słupy poprowadzisz od transformatora.',
+  'Sprawdź teraz swoich mieszkańców, czy czegoś nie potrzebują. Podświetlony pasek to <b>doświadczenie</b> domu: rośnie tym szybciej, im wyższe zadowolenie mieszkańców. Gdy się zapełni, rozbudujesz dom na wyższy poziom – więcej mieszkańców, podatków i zakupów.',
+  'Jak pewnie zauważyłeś, każdy z mieszkańców czegoś potrzebuje. Przydałoby się zapewnić im odpowiednie produkty. Zbudujmy <b>Mały magazyn</b>, aby gdzieś przechowywać te dobroci, które potem sprzedamy mieszkańcom.',
+  'Okej, magazyn postawiony, ale musimy zacząć produkować żywność. Zbuduj <b>3 farmy warzyw i owoców</b>. Pola farmy stykające się bokami łączą się w jeden większy blok.',
+  'Skoro mamy już jedzenie, przydałyby się jakieś napoje i inne dobroci. Na początku nie stać cię jednak na wielki przemysł. Zbuduj <b>Magazyn spedycyjny</b> – na start posłuży do importu dóbr do miasta. W jego podglądzie kliknij <b>„Ustaw propozycję”</b>, a zamówienie zrobi się samo.',
+  'Skoro mamy co sprzedawać, sprzedajmy coś w sklepie… Oczywiście najpierw trzeba go postawić. Wybuduj <b>Sklep</b>.',
+  'Niestety, mieszkańcy, kupując, pracując i siedząc w domu, wytwarzają odpady. Zbuduj <b>Wysypisko śmieci</b>.',
+  'Pora sprawdzić, jak stoimy z potrzebami mieszkańców. Kliknij panel, który ci wskazuję, a potem zakładkę <b>„Produkcja i potrzeby”</b>.',
+  'Każdy dom ma potrzeby: żywność, napoje, odzież i kosmetyki, meble i narzędzia, elektronikę i zabawki. Im większy procent jest spełniony, tym lepiej: wyższe zadowolenie, szybszy rozwój domów i więcej przychodów. Najważniejsze są <b>żywność i napoje</b> – poniżej 35% zadowolenie spada. Mieszkańcy kupują w sklepach to, czego im brakuje, więc dbaj, by sklepy i magazyny miały te towary.',
+  'Drogi Burmistrzu, tutaj nasze drogi się rozchodzą. Życzę ci wszystkiego, co najlepsze, i mam nadzieję, że poradzisz sobie z tym miastem beze mnie. Niech <b>{c}</b> rozwija się jak najlepiej!'],
+ k:{1:'Przesuń i obróć widok',2:'Najedź na podświetlone narzędzia',3:'Drogi połączone z wjazdem',4:'Domy przy drodze',5:'Wiatrak z transformatorem obok',7:'Dom z wodą',9:'Mały magazyn',10:'Farmy warzyw',11:'Magazyn spedycyjny i zamówienie importu',12:'Sklep',13:'Wysypisko śmieci',14:'Otwórz „Produkcja i potrzeby”'}},
+en:{who:'Mayor of the neighbouring town',next:'Next',end:'Finish',skip:'Skip tutorial',task:'Task',min:'Collapse',max:'Expand',
+ t:['Welcome, Mayor of the new town of <b>{c}</b>! I heard you could use a little help. As it happens, I run a town not far from here. Let me show you the ropes…',
+  'First, learn to move around your town: <b>W, A, S, D</b>, and <b>Q, E</b> to turn. Though I know the mouse is easiest anyway: the <b>left button</b> pans, the <b>right button</b> turns (on a phone: one finger pans, two turn).',
+  'Time to get to know the <b>build tools</b>. At the bottom you have the sections and buildings, and next to them the <b>build modes</b>: single, many at once, line, line with a turn, along a road and rectangle. I have already picked the <b>road</b> for you – take a look at the highlighted places.',
+  'Now try building a road from the <b>town entrance</b>, to lay the first roads on the map.',
+  'Now that we have roads, we need somewhere for new residents to move in. Build <b>5 houses</b> by the road.',
+  'But wait! Dear Mayor, the homes ought to have power. For that we need a <b>Wind turbine</b>, and next to it a <b>Transformer</b> that connects the turbine to the power poles.',
+  'Remember that every <b>Wind turbine</b> has its own output, depending on the <i>height of the terrain</i> and on whether another turbine stands too close. The inspector shows how much this one gives.',
+  'Now for water. The plumbing is rather tricky… You have these <b>Water pumps</b>, which cannot pump dirty water, and also <b>Sewage outlets</b>. Remember to connect everything with <b>pipes</b> and to give the pump power – run poles from the transformer.',
+  'Now check on your residents – do they need anything? The highlighted bar is the house\'s <b>experience</b>: it grows faster the happier the residents are. When it fills up, you can upgrade the house to a higher level – more residents, taxes and shopping.',
+  'As you have probably noticed, every resident needs something. It would be good to provide the right products. Let\'s build a <b>Small warehouse</b> to keep the goodies we will later sell to the residents.',
+  'Okay, the warehouse is up, but we need to start producing food. Build <b>3 vegetable and fruit farms</b>. Farm fields touching side by side merge into one bigger block.',
+  'Now that we have food, some drinks and other goodies would be nice. But at first you cannot afford big industry. Build a <b>Freight depot</b> – to begin with it will import goods into your town. In its inspector click <b>“Set suggestion”</b> and the order is made for you.',
+  'Now that we have something to sell, let\'s sell it in a shop… Of course we have to build one first. Build a <b>Shop</b>.',
+  'Unfortunately, by shopping, working and sitting at home, residents produce waste. Build a <b>Landfill</b>.',
+  'Time to see how we are doing with the residents\' needs. Click the panel I am pointing at, then the <b>“Production and needs”</b> tab.',
+  'Every house has needs: food, drinks, clothing and cosmetics, furniture and tools, electronics and toys. The higher the share that is met, the better: more happiness, faster growth of houses and more income. <b>Food and drinks</b> matter most – below 35% happiness drops. Residents buy what they lack in shops, so make sure shops and warehouses have those goods.',
+  'Dear Mayor, this is where our roads part. I wish you all the best, and I hope you will manage this town without me. May <b>{c}</b> thrive!'],
+ k:{1:'Pan and turn the view',2:'Hover over the highlighted tools',3:'Roads connected to the entrance',4:'Houses by the road',5:'Wind turbine with a transformer next to it',7:'A house with water',9:'Small warehouse',10:'Vegetable farms',11:'Freight depot and an import order',12:'Shop',13:'Landfill',14:'Open “Production and needs”'}},
+de:{who:'Bürgermeister der Nachbarstadt',next:'Weiter',end:'Beenden',skip:'Tutorial überspringen',task:'Aufgabe',min:'Einklappen',max:'Ausklappen',
+ t:['Willkommen, Bürgermeister der neuen Stadt <b>{c}</b>! Ich habe gehört, du könntest etwas Hilfe gebrauchen. Zufällig leite ich eine Stadt ganz in der Nähe. Ich erkläre dir, wie alles läuft…',
+  'Lerne zuerst, dich in deiner Stadt zu bewegen: <b>W, A, S, D</b>, und zum Drehen <b>Q, E</b>. Obwohl es mit der Maus ohnehin am einfachsten ist: die <b>linke Taste</b> verschiebt, die <b>rechte Taste</b> dreht (am Telefon: ein Finger verschiebt, zwei drehen).',
+  'Zeit, die <b>Bauwerkzeuge</b> kennenzulernen. Unten hast du die Bereiche und Gebäude, daneben die <b>Baumodi</b>: einzeln, mehrere, Linie, Linie mit Kurve, entlang der Straße und Rechteck. Ich habe dir schon die <b>Straße</b> ausgewählt – sieh dir die hervorgehobenen Stellen an.',
+  'Versuche jetzt, eine Straße von der <b>Stadteinfahrt</b> aus zu bauen, damit die ersten Straßen auf der Karte entstehen.',
+  'Jetzt, wo wir Straßen haben, brauchen wir einen Ort, an dem neue Einwohner einziehen. Baue <b>5 Häuser</b> an der Straße.',
+  'Aber halt! Lieber Bürgermeister, die Haushalte sollten Strom bekommen. Dafür brauchen wir ein <b>Windrad</b> und daneben einen <b>Transformator</b>, der das Windrad mit den Strommasten verbindet.',
+  'Denk daran, dass jedes <b>Windrad</b> seine eigene Leistung hat, je nach <i>Höhe des Geländes</i> und danach, ob ein anderes Windrad zu nah steht. In der Ansicht siehst du, wie viel dieses hier liefert.',
+  'Jetzt ist das Wasser dran. Die Kanalisation ist ziemlich kompliziert… Du hast diese <b>Wasserpumpen</b>, die kein schmutziges Wasser pumpen können, und dazu <b>Abwasserausläufe</b>. Denk daran, alles mit <b>Rohren</b> zu verbinden und die Pumpe mit Strom zu versorgen – Masten ziehst du vom Transformator.',
+  'Schau jetzt nach deinen Einwohnern – brauchen sie etwas? Der hervorgehobene Balken ist die <b>Erfahrung</b> des Hauses: Sie wächst umso schneller, je zufriedener die Einwohner sind. Ist er voll, kannst du das Haus auf eine höhere Stufe ausbauen – mehr Einwohner, Steuern und Einkäufe.',
+  'Wie du sicher bemerkt hast, braucht jeder Einwohner etwas. Wir sollten ihnen die passenden Produkte bieten. Bauen wir ein <b>Kleines Lager</b>, um die Waren aufzubewahren, die wir dann an die Einwohner verkaufen.',
+  'Okay, das Lager steht, aber wir müssen anfangen, Lebensmittel zu produzieren. Baue <b>3 Gemüse- und Obstfarmen</b>. Felder einer Farm, die sich seitlich berühren, verbinden sich zu einem größeren Block.',
+  'Jetzt, wo wir Essen haben, wären Getränke und andere Waren schön. Am Anfang kannst du dir aber keine große Industrie leisten. Baue ein <b>Speditionslager</b> – zuerst dient es dem Import von Waren in deine Stadt. Klicke in seiner Ansicht auf <b>„Vorschlag setzen“</b>, dann ist die Bestellung erledigt.',
+  'Jetzt, wo wir etwas zu verkaufen haben, verkaufen wir es in einem Laden… Natürlich müssen wir ihn erst bauen. Baue einen <b>Laden</b>.',
+  'Leider erzeugen die Einwohner beim Einkaufen, Arbeiten und Zuhausesitzen Abfall. Baue eine <b>Mülldeponie</b>.',
+  'Zeit zu prüfen, wie es um die Bedürfnisse der Einwohner steht. Klicke auf das Feld, auf das ich zeige, und dann auf den Reiter <b>„Produktion und Bedarf“</b>.',
+  'Jedes Haus hat Bedürfnisse: Lebensmittel, Getränke, Kleidung und Kosmetik, Möbel und Werkzeuge, Elektronik und Spielzeug. Je höher der erfüllte Anteil, desto besser: mehr Zufriedenheit, schnellere Entwicklung der Häuser und mehr Einnahmen. Am wichtigsten sind <b>Lebensmittel und Getränke</b> – unter 35% sinkt die Zufriedenheit. Die Einwohner kaufen in Läden, was ihnen fehlt, also sorge dafür, dass Läden und Lager diese Waren haben.',
+  'Lieber Bürgermeister, hier trennen sich unsere Wege. Ich wünsche dir alles Gute und hoffe, du kommst mit dieser Stadt auch ohne mich zurecht. Möge <b>{c}</b> prächtig gedeihen!'],
+ k:{1:'Ansicht verschieben und drehen',2:'Mit der Maus über die hervorgehobenen Werkzeuge fahren',3:'Straßen mit der Einfahrt verbunden',4:'Häuser an der Straße',5:'Windrad mit Transformator daneben',7:'Ein Haus mit Wasser',9:'Kleines Lager',10:'Gemüsefarmen',11:'Speditionslager und Importbestellung',12:'Laden',13:'Mülldeponie',14:'„Produktion und Bedarf“ öffnen'}},
+fr:{who:'Maire de la ville voisine',next:'Suivant',end:'Terminer',skip:'Passer le tutoriel',task:'Tâche',min:'Réduire',max:'Agrandir',
+ t:['Bienvenue, Maire de la nouvelle ville de <b>{c}</b> ! J\'ai entendu dire qu\'un peu d\'aide te serait utile. Il se trouve que je dirige une ville pas loin d\'ici. Je vais t\'expliquer comment tout marche…',
+  'D\'abord, apprends à te déplacer dans ta ville : <b>W, A, S, D</b>, et <b>Q, E</b> pour tourner. Même si je sais que la souris reste le plus simple : le <b>clic gauche</b> déplace, le <b>clic droit</b> fait tourner (sur téléphone : un doigt déplace, deux font tourner).',
+  'Place aux <b>outils de construction</b>. En bas, tu as les sections et les bâtiments, et à côté les <b>modes de construction</b> : à l\'unité, plusieurs à la fois, ligne, ligne avec virage, le long de la route et rectangle. Je t\'ai déjà choisi la <b>route</b> – regarde les endroits en surbrillance.',
+  'Essaie maintenant de construire une route depuis l\'<b>entrée de la ville</b>, pour tracer les premières routes sur la carte.',
+  'Maintenant que nous avons des routes, il faut un endroit où les nouveaux habitants emménageront. Construis <b>5 maisons</b> le long de la route.',
+  'Mais attends ! Cher Maire, il faudrait amener l\'électricité aux foyers. Pour cela, nous devons poser une <b>Éolienne</b> et, à côté, un <b>Transformateur</b> qui reliera l\'éolienne aux poteaux électriques.',
+  'Souviens-toi que chaque <b>Éolienne</b> a sa propre puissance, selon la <i>hauteur du terrain</i> et selon qu\'une autre éolienne est trop proche ou non. L\'inspecteur montre combien celle-ci produit.',
+  'Passons à l\'eau. Les canalisations sont assez compliquées… Tu as ces <b>Pompes à eau</b>, qui ne peuvent pas pomper d\'eau sale, et aussi les <b>Rejets d\'eaux usées</b>. N\'oublie pas de tout relier par des <b>tuyaux</b> et d\'alimenter la pompe en électricité – tire des poteaux depuis le transformateur.',
+  'Va voir maintenant tes habitants : ont-ils besoin de quelque chose ? La barre en surbrillance est l\'<b>expérience</b> de la maison : elle monte d\'autant plus vite que les habitants sont contents. Quand elle est pleine, tu peux agrandir la maison au niveau supérieur – plus d\'habitants, d\'impôts et d\'achats.',
+  'Comme tu l\'as sans doute remarqué, chaque habitant a besoin de quelque chose. Il faudrait leur fournir les bons produits. Construisons un <b>Petit entrepôt</b> pour garder les bonnes choses que nous vendrons ensuite aux habitants.',
+  'D\'accord, l\'entrepôt est là, mais il faut commencer à produire de la nourriture. Construis <b>3 fermes de légumes et de fruits</b>. Les champs d\'une ferme qui se touchent par un côté se réunissent en un plus grand bloc.',
+  'Maintenant que nous avons de la nourriture, des boissons et d\'autres bonnes choses seraient bienvenues. Mais au début, tu n\'as pas les moyens d\'une grande industrie. Construis un <b>Dépôt de fret</b> – pour commencer, il servira à importer des marchandises en ville. Dans son inspecteur, clique sur <b>« Appliquer la suggestion »</b> et la commande se fait toute seule.',
+  'Maintenant que nous avons quelque chose à vendre, vendons-le dans un magasin… Bien sûr, il faut d\'abord en construire un. Construis un <b>Magasin</b>.',
+  'Malheureusement, en faisant leurs courses, en travaillant et en restant chez eux, les habitants produisent des déchets. Construis une <b>Décharge</b>.',
+  'Voyons où nous en sommes avec les besoins des habitants. Clique sur le panneau que je t\'indique, puis sur l\'onglet <b>« Production et besoins »</b>.',
+  'Chaque maison a des besoins : nourriture, boissons, vêtements et cosmétiques, meubles et outils, électronique et jouets. Plus la part satisfaite est grande, mieux c\'est : plus de bonheur, des maisons qui se développent plus vite et plus de revenus. Le plus important : <b>la nourriture et les boissons</b> – en dessous de 35 %, le bonheur baisse. Les habitants achètent dans les magasins ce qui leur manque, alors veille à ce que magasins et entrepôts aient ces marchandises.',
+  'Cher Maire, c\'est ici que nos chemins se séparent. Je te souhaite le meilleur et j\'espère que tu t\'en sortiras avec cette ville sans moi. Que <b>{c}</b> prospère !'],
+ k:{1:'Déplacer et tourner la vue',2:'Survoler les outils en surbrillance',3:'Routes reliées à l\'entrée',4:'Maisons le long de la route',5:'Éolienne avec un transformateur à côté',7:'Une maison avec de l\'eau',9:'Petit entrepôt',10:'Fermes de légumes',11:'Dépôt de fret et commande d\'import',12:'Magasin',13:'Décharge',14:'Ouvrir « Production et besoins »'}}};
+const tutLang=()=>TUT_L[(window.LT_lang&&LT_lang())||'pl']||TUT_L.pl;
+/* how many street tiles the town entrance already reaches */
+function tutRoadsN(){let e=-1;for(let i=0;i<N*N;i++)if(grid[i]&&grid[i].edge&&isDrive(i)){e=i;break}if(e<0)return 0;const B=bfs(e);let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&STREET[c.t]&&!c.edge&&B.dist[i]>=0)n++}return n}
+function tutHousesN(){let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&HLV[c.t]&&entryOf(i)>=0)n++}return n}
+/* opens the inspector of the first building that matches and turns the camera to it */
+function tutLook(pred){let i=-1;for(let k=0;k<N*N;k++)if(grid[k]&&grid[k].t!=='part'&&pred(k)){i=k;break}if(i<0)return false;try{selectTool('view')}catch(e){}
+  const gp=grid[i].group?grid[i].group.position:{x:cx(i),z:cz(i)};cam.target.set(gp.x,0,gp.z);cam.radius=Math.min(cam.radius,11);updateCamera();try{openHouse(i)}catch(e){}return true}
 const TUT=[
-  ['Przesuń mapę','Klawisze W A S D albo przeciągnij mapę, przytrzymując lewy przycisk myszy (na telefonie jednym palcem).',()=>!!(tut&&tut.moved>150)],
-  ['Obróć widok','Klawisze Q i E albo przeciągnij, przytrzymując prawy przycisk myszy (na telefonie dwa palce obracają się wokół siebie).',()=>!!(tut&&tut.turned>120)],
-  ['Poznaj tryby budowy','Pod przyciskami Podgląd i Wyburzanie jest Tryb budowy (wskaże go strzałka). Pojedynczo: po postawieniu wracasz do podglądu. Wiele: stawiasz, aż sam wrócisz do podglądu. Linia: przeciągasz w poziomie albo w pionie, widzisz szkic i go zatwierdzasz. Wzdłuż drogi: słupy, rury i wymiana ulic na lepsze od ulicy do ulicy. Kliknij jeden z trybów.',()=>!!(tut&&tut.bmSeen),'bmode'],
-  ['Połącz ulicę z drogą wjazdową','Drogi → Jednopasmowa. Poprowadź ją od drogi wjazdowej przy krawędzi mapy.',()=>{let n=0;for(const c of grid)if(c&&STREET[c.t]&&!c.edge)n++;return n>=3}],
-  ['Postaw 4 domy przy ulicy','Domy → Dom jednorodzinny. 15 mieszkańców to pierwszy kamień milowy: odblokujesz nowe budynki.',()=>{let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&HLV[c.t]&&entryOf(i)>=0)n++}return n>=4}],
-  ['Postaw wiatrak i transformator obok niego','Energia → Wiatrak, potem Transformator na sąsiednim polu.',()=>grid.some(c=>c&&c.t==='wind'&&c.net>=0)],
-  ['Sprawdź wiatrak w podglądzie','Wybierz narzędzie Podgląd (oko) i stuknij wiatrak: zobaczysz, ile prądu daje.',()=>!!(tut&&tut.windSeen)],
-  ['Doprowadź prąd słupami','Energia → Słup albo Linia słupów na ulicy od transformatora do domów.',()=>grid.some(c=>c&&HLV[c.t]&&c.powered)],
-  ['Daj domom wodę','Woda → Pompa przy rzece, potem Rury od pompy do domów.',()=>grid.some(c=>c&&HLV[c.t]&&c.water==='ok')],
-  ['Sprawdź dom w podglądzie','Wybierz Podgląd (oko) i stuknij dowolny dom: zobaczysz jego mieszkańców, potrzeby i doświadczenie.',()=>!!(tut&&tut.houseSeen),'house'],
-  ['Postaw magazyn','Przemysł → Magazyn. Tu trafiają towary z farm, fabryk i importu.',()=>grid.some(c=>c&&isWH(c.t)&&!c.off)],
-  ['Postaw 3 farmy warzyw','Farmy → Farma warzyw, trzy pola obok siebie. Pola tej samej farmy stykające się bokami łączą się w jeden multiblok: każde kolejne pole daje +10%, aż do +120% przy 13 polach. Warzywa i owoce są tylko z farm.',()=>(counts.farmveg||0)>=3],
-  ['Postaw sklep','Usługi → Sklep. Mieszkańcy kupują w nim towary z magazynu.',()=>grid.some(c=>c&&(c.t==='shop'||c.t==='supermarket')&&c.powered)],
-  ['Ulepsz sklep','Stuknij sklep w Podglądzie i w „Opcjach i ulepszeniach” kup ulepszenie (np. Kasy SCO): obsłuży więcej klientów.',()=>grid.some(c=>c&&isShop(c.t)&&(c.up||c.up2))],
-  ['Postaw magazyn spedycyjny','Przemysł → Magazyn spedycyjny. W nim ustawiasz, co i ile sprowadzać spoza miasta do magazynów (np. napoje czy odzież), czego miasto jeszcze samo nie produkuje.',()=>(counts.impDep||0)>0],
-  ['Wybierz towary do importu','Stuknij magazyn spedycyjny w Podglądzie i ustaw, co sprowadzać. Na start wystarczy po 5 kg/godz.: Nabiał, Pieczywo, Napoje, Odzież i Kosmetyki (warzywa dadzą farmy). Przycisk „Ustaw propozycję” zrobi to za ciebie.',()=>grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0)),'dep'],
-  ['Postaw wysypisko','Odpady → Wysypisko. Bez niego kosze się zapełnią i budynki staną.',()=>(counts.landfill||0)+(counts.incinerator||0)+(counts.recycler||0)>0],
-  ['Zobacz panel potrzeb','Stuknij Gospodarkę (przycisk po lewej, wskaże go strzałka), a potem zakładkę „Produkcja i potrzeby”.',()=>!!(tut&&tut.needsSeen),'needs'],
-  ['Pierwsza sprzedaż w sklepie','Poczekaj, aż dostawczak przywiezie towar, a mieszkańcy zrobią zakupy.',()=>!!(tut&&tut.sold)]];
-/* tutorial explanations: the game pauses and a card explains what is highlighted */
-const tutNow=()=>{if(!tut||!tut.on)return null;const k=TUT.findIndex((s,j)=>!tut.done[j]);return k<0?null:TUT[k][3]||null};
+  {info:1},
+  {chk:()=>(tut.moved||0)>150&&(tut.turned||0)>60},
+  {hov:1,hook:'tools',enter:()=>{try{selectTool('road')}catch(e){}},chk:()=>(tut.hov||0)>=3000,prog:()=>[Math.min(3,Math.floor((tut.hov||0)/1000)),3]},
+  {chk:()=>tutRoadsN()>=5,prog:()=>[Math.min(5,tutRoadsN()),5]},
+  {chk:()=>tutHousesN()>=5,prog:()=>[Math.min(5,tutHousesN()),5]},
+  {chk:()=>grid.some(c=>c&&c.t==='wind'&&c.net>=0)},
+  {info:1,enter:()=>tutLook(i=>grid[i].t==='wind')},
+  {chk:()=>grid.some(c=>c&&HLV[c.t]&&c.water==='ok')},
+  {info:1,enter:()=>{if(tutLook(i=>!!HLV[grid[i].t]))document.body.classList.add('tutXP');setTimeout(()=>{const x=document.querySelector('.insp .xp');if(x)x.scrollIntoView({block:'center'})},200)},leave:()=>document.body.classList.remove('tutXP')},
+  {chk:()=>grid.some(c=>c&&isWH(c.t)&&!c.off)},
+  {chk:()=>(counts.farmveg||0)>=3,prog:()=>[Math.min(3,counts.farmveg||0),3]},
+  {hook:'dep',chk:()=>grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0)),tick:()=>{if(!tut.depOpen&&(counts.impDep||0)>0){tut.depOpen=1;tutLook(i=>grid[i].t==='impDep')}},prog:()=>[((counts.impDep||0)>0?1:0)+(grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0))?1:0),2]},
+  {chk:()=>grid.some(c=>c&&isShop(c.t))},
+  {chk:()=>(counts.landfill||0)+(counts.incinerator||0)+(counts.recycler||0)>0},
+  {hook:'needs',chk:()=>!!tut.needsSeen},
+  {info:1},
+  {info:1,end:1}];
+const tutNow=()=>{if(!tut||!tut.on)return null;const s=TUT[tut.k];return s&&s.hook||null};
 let tutInfoSp=null;const TUT_DEP=['dairy','bread','drinks','clothes','cosmetics'];
 /* the tutorial arrow: points at the button to tap next (Economy → the Production and needs tab, the suggestion in the import depot) */
 function tutPtrTarget(){const w=tutNow(),info=document.getElementById('tutInfo');if(info&&!info.hidden)return null;
   if(w==='needs'){const sb=document.getElementById('statsBtn');if(sb&&sb.getAttribute('aria-expanded')!=='true')return sb;const t=document.querySelector('#stats [data-st="prod"]');return t&&t.getAttribute('aria-pressed')!=='true'?t:null}
-  if(w==='dep'){const b=document.getElementById('depSug');return b&&b.offsetParent?b:null}
-  if(w==='bmode'){const b=document.getElementById('msub');return b&&b.offsetParent?b:null}return null}
+  if(w==='dep'){const b=document.getElementById('depSug');return b&&b.offsetParent?b:null}return null}
 function tutPtrTick(){let el=document.getElementById('tutPtr');const t=tut&&tut.on?tutPtrTarget():null;if(!t){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='tutPtr';el.className='tutPtr';el.setAttribute('aria-hidden','true');el.innerHTML='<span><svg viewBox="0 0 36 36" width="36" height="36"><path d="M3 13h17V5l14 13-14 13v-8H3z" fill="var(--accent)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span>';document.body.appendChild(el)}
   const r=t.getBoundingClientRect();if(!r.width){el.hidden=true;return}el.hidden=false;
@@ -8515,17 +8608,28 @@ let tutPtrT=0;
 function tutInfo(title,html,cls){const el=document.getElementById('tutInfo');if(!el)return;if(tutInfoSp==null)tutInfoSp=gameSpeed||1;setSpeed(0);if(cls)document.body.classList.add(cls);if(cls==='tutXP'){const x=document.querySelector('.insp .xp');if(x)x.scrollIntoView({block:'center'})}
   el.innerHTML=`<b>${title}</b><div>${html}</div><button class="btn panel" id="tutInfoOk">Rozumiem</button>`;el.hidden=false;
   document.getElementById('tutInfoOk').onclick=()=>{el.hidden=true;if(cls)document.body.classList.remove(cls);setSpeed(tutInfoSp||1);tutInfoSp=null}}
-/* 8.5.1: step 3 (build modes) was added: progress saved before moves one step on */
-function tutMig(){if(tut&&!tut.v){const d={};for(const k in tut.done||{}){const n=+k;d[n>=2?n+1:n]=tut.done[k]}if(tut.done&&tut.done[0]&&tut.done[1]&&Object.keys(tut.done).some(k=>+k>=2))d[2]=1;tut.done=d;tut.v=2}}
-function tutRender(){tutMig();const el=document.getElementById('tut');if(!tut||!tut.on){el.hidden=true;return}el.hidden=false;const done=TUT.map((s,k)=>!!tut.done[k]),n=done.filter(Boolean).length,cur0=done.indexOf(false);
-  if(cur0<0){el.innerHTML=`<div class="th"><b>Samouczek ukończony</b></div><div>Miasto zarabia. Dalej możesz rozbudowywać domy, stawiać policję, parki i hotele.</div><div class="tf"><button class="btn panel" id="tutX">Zamknij</button></div>`;el.classList.remove('min');document.getElementById('tutX').onclick=()=>{tut.on=false;tutRender();save()};return}
-  el.innerHTML=`<div class="th"><b>Samouczek ${n}/${TUT.length}</b><button class="btn icon" id="tutMin" aria-label="Zwiń">${el.classList.contains('min')?'+':'–'}</button></div>`+
-    (el.classList.contains('min')?`<div style="font-weight:600">${TUT[cur0][0]}</div>`:'')+
-    `<ol>${TUT.map((s,k)=>`<li class="${done[k]?'ok':k===cur0?'now':''}"><i>${done[k]?'✓':k+1}</i><span>${s[0]}${k===cur0?`<small>${s[1]}</small>`:''}</span></li>`).join('')}</ol>
-    <div class="tf"><button class="btn panel" id="tutSkip">Pomiń samouczek</button></div>`;
-  document.getElementById('tutMin').onclick=()=>{el.classList.toggle('min');tutRender()};document.getElementById('tutSkip').onclick=()=>{tut.on=false;tutRender();save()}}
-let tutT=0;function tutTick(dt){if(!tut||!tut.on)return;tutMig();tutT-=dt||0.016;if(tutT>0)return;tutT=1;let ch=false;TUT.forEach((s,k)=>{if(!tut.done[k]){let ok=false;try{ok=s[2]()}catch(e){}if(ok){tut.done[k]=1;ch=true;float(-1,'','neutral')}}});if(ch){tutRender();save()}}
-function tutStart(){tut={on:true,done:{},sold:false,v:2};const el=document.getElementById('tut');if(innerWidth<700)el.classList.add('min');tutRender()}
+/* the speaker: the mayor of the neighbouring town (an original low-poly portrait) */
+const TUT_AV='<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><path d="M8 100C10 79 27 70 50 70s40 9 42 30z" fill="#2c3653"/><path d="M41 70h18l-9 17z" fill="#f4f4f2"/><path d="M48 72h4l2 16-4 6-4-6z" fill="#1c2236"/><rect x="44" y="58" width="12" height="14" fill="#e3b08a"/><ellipse cx="33.5" cy="46" rx="3.5" ry="5" fill="#e8b892"/><ellipse cx="66.5" cy="46" rx="3.5" ry="5" fill="#e8b892"/><path d="M34 40c0-13 7-20 16-20s16 7 16 20l-1 12c-2 8-8 13-15 13s-13-5-15-13z" fill="#efc19c"/><path d="M33 43c-2-16 6-24 17-24 12 0 19 8 17 24-2-7-6-11-9-12-6 2-13 2-19 0-3 1-5 5-6 12z" fill="#8f949a"/><path d="M36 30c4-6 10-8 15-7-6 1-10 4-13 8z" fill="#b5b9be"/><g fill="#cfe4f2" fill-opacity=".55" stroke="#2a2a2a" stroke-width="1.6"><rect x="37" y="40" width="11" height="8" rx="2"/><rect x="52" y="40" width="11" height="8" rx="2"/></g><path d="M48 43h4M37 43l-3-1M63 43l3-1" stroke="#2a2a2a" stroke-width="1.6"/><circle cx="42.5" cy="44" r="1.3" fill="#2a2a2a"/><circle cx="57.5" cy="44" r="1.3" fill="#2a2a2a"/><path d="M40 55c4-4 7-3 10-1 3-2 6-3 10 1-3 3-7 3-10 1-3 2-7 2-10-1z" fill="#6c6661"/><path d="M28 73c6 13 14 20 22 20s16-7 22-20" fill="none" stroke="#e2b33c" stroke-width="3.2" stroke-dasharray="4 1.6"/><circle cx="50" cy="92" r="6.5" fill="#e2b33c" stroke="#b8891f" stroke-width="1.2"/><path d="M46 95v-4l4-3 4 3v4z" fill="#9a6f12"/></svg>';
+function tutMig(){if(!tut)return;if(tut.v===3)return;const k0=tut.done||{};tut.v=3;tut.k=0;
+  /* a tutorial saved by an older version: carry on from the first task that is not done yet */
+  for(let k=0;k<TUT.length;k++){const s=TUT[k];if(s.info||s.hov)continue;let ok=false;try{ok=s.chk()}catch(e){}if(!ok){tut.k=k;break}tut.k=k+1}if(tut.k>=TUT.length)tut.k=TUT.length-1;void k0}
+function tutGo(k){const s0=TUT[tut.k];if(s0&&s0.leave)try{s0.leave()}catch(e){}tut.k=k;tut.hov=0;const s=TUT[k];document.body.classList.toggle('tutTools',!!(s&&s.hook==='tools'));if(s&&s.enter)try{s.enter()}catch(e){}tutRender();save()}
+function tutRender(){const el=document.getElementById('tut');if(!tut||!tut.on){el.hidden=true;document.body.classList.remove('tutTools','tutXP');return}tutMig();el.hidden=false;el.classList.add('mono');el.setAttribute('data-notr','');
+  const L=tutLang(),s=TUT[tut.k]||TUT[0],k=tut.k,min=el.classList.contains('min'),txt=(L.t[k]||'').replace(/\{c\}/g,esc(cityName||''));
+  let task='';if(!s.info){const p=s.prog?s.prog():null;task=`<div class="tutTask"><span>${L.task}:</span> ${L.k[k]||''}${p?` <b>${p[0]}/${p[1]}</b>`:''}</div>`}
+  document.body.classList.toggle('tutTools',s.hook==='tools');
+  el.innerHTML=`<div class="tutAv">${TUT_AV}</div><div class="tutHd"><b>${L.who}</b><span>${k+1}/${TUT.length}</span><button class="btn icon" id="tutMin" aria-label="${min?L.max:L.min}">${min?'+':'–'}</button></div>`+
+    (min?task:`<div class="tutTx">${txt}</div>${task}<div class="tutF"><button class="btn tutSkip" id="tutSkip">${L.skip}</button>${s.info?`<button class="btn panel tutNext" id="tutNext">${s.end?L.end:L.next}</button>`:''}</div>`);
+  document.getElementById('tutMin').onclick=()=>{el.classList.toggle('min');tutRender()};
+  const sk=document.getElementById('tutSkip');if(sk)sk.onclick=()=>{const s0=TUT[tut.k];if(s0&&s0.leave)try{s0.leave()}catch(e){}tut.on=false;tutRender();save()};
+  const nx=document.getElementById('tutNext');if(nx)nx.onclick=()=>{if(s.end){const s0=TUT[tut.k];if(s0.leave)s0.leave();tut.on=false;tutRender();save()}else tutGo(tut.k+1)}}
+let tutT=0,tutHovAt=0;
+/* hovering the highlighted build tools counts towards step 3 (a tap counts on touch screens) */
+document.addEventListener('pointermove',e=>{if(!tut||!tut.on||!TUT[tut.k]||TUT[tut.k].hook!=='tools')return;const now=performance.now(),inside=e.target&&e.target.closest&&e.target.closest('#msub,#tools,#cats,#grps');if(inside&&tutHovAt)tut.hov=(tut.hov||0)+Math.min(120,now-tutHovAt);tutHovAt=inside?now:0},{passive:true});
+document.addEventListener('pointerdown',e=>{if(!tut||!tut.on||!TUT[tut.k]||TUT[tut.k].hook!=='tools')return;if(e.pointerType!=='mouse'&&e.target&&e.target.closest&&e.target.closest('#msub,#tools,#cats,#grps'))tut.hov=(tut.hov||0)+1500},{passive:true});
+function tutTick(dt){if(!tut||!tut.on)return;tutMig();tutT-=dt||0.016;if(tutT>0)return;tutT=TUT[tut.k]&&TUT[tut.k].hov?0.25:1;const s=TUT[tut.k];if(!s||s.info)return;if(s.tick)try{s.tick()}catch(e){}
+  let ok=false;try{ok=s.chk()}catch(e){}if(ok){float(-1,'','neutral');tutGo(tut.k+1)}else if(s.prog){const p=s.prog().join('/');if(p!==tut.lp){tut.lp=p;tutRender()}}}
+function tutStart(){tut={on:true,v:3,k:0,sold:false};const el=document.getElementById('tut');el.classList.remove('min');tutRender()}
 const saveNow=()=>{try{writeSave()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 window.addEventListener('pagehide',saveNow);window.addEventListener('beforeunload',saveNow);window.addEventListener('blur',saveNow);
