@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.7.0';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -391,6 +391,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.inspOn .tut.mono{left:16px;transform:none;width:min(560px,calc(100% - 520px))}
 @media (max-width:1000px){body.inspOn .tut.mono{left:50%;transform:translateX(-50%);width:calc(100% - 24px);bottom:auto;top:calc(var(--hudB,0px) + 104px)}}
 .tut.mono.min{width:min(360px,calc(100% - 24px))}.tut.mono.min .tutAv{width:64px;height:64px;top:-52px}.tut.mono.min .tutHd{padding-right:70px}
+.tutHL{position:relative;z-index:2;outline:3px solid #f2c14e!important;outline-offset:2px;border-radius:12px;box-shadow:0 0 0 6px rgba(242,193,78,.28),0 0 18px rgba(242,193,78,.7)!important;animation:tutGlow 1s ease-in-out infinite}
+@keyframes tutGlow{50%{box-shadow:0 0 0 2px rgba(242,193,78,.15),0 0 6px rgba(242,193,78,.3)}}
 .tutTools #msub,.tutTools #tools{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px;animation:tutPulse 1.2s ease-in-out infinite}
 .tut .th b{font-family:var(--font-d);font-size:15px;flex:1}.tut ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:52vh;overflow:auto}
 .tut li{display:grid;grid-template-columns:18px 1fr;gap:6px;line-height:1.35;color:var(--muted)}.tut li i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;margin-top:1px;font-style:normal;font-size:11px;display:grid;place-items:center}
@@ -8579,17 +8581,17 @@ const TUT=[
   {info:1},
   {chk:()=>(tut.moved||0)>150&&(tut.turned||0)>60},
   {hov:1,hook:'tools',enter:()=>{try{selectTool('road')}catch(e){}},chk:()=>(tut.hov||0)>=3000,prog:()=>[Math.min(3,Math.floor((tut.hov||0)/1000)),3]},
-  {chk:()=>tutRoadsN()>=5,prog:()=>[Math.min(5,tutRoadsN()),5]},
-  {chk:()=>tutHousesN()>=5,prog:()=>[Math.min(5,tutHousesN()),5]},
-  {chk:()=>grid.some(c=>c&&c.t==='wind'&&c.net>=0)},
+  {need:()=>'road',chk:()=>tutRoadsN()>=5,prog:()=>[Math.min(5,tutRoadsN()),5]},
+  {need:()=>'house',chk:()=>tutHousesN()>=5,prog:()=>[Math.min(5,tutHousesN()),5]},
+  {need:()=>(counts.wind||0)?'transformer':'wind',chk:()=>grid.some(c=>c&&c.t==='wind'&&c.net>=0)},
   {info:1,enter:()=>tutLook(i=>grid[i].t==='wind')},
-  {chk:()=>grid.some(c=>c&&HLV[c.t]&&c.water==='ok')},
+  {need:()=>!((counts.pump||0)+(counts.pumpB||0))?'pump':!((counts.outlet||0)+(counts.outletB||0))?'outlet':grid.some(c=>c&&(c.t==='pump'||c.t==='pumpB')&&!c.powered)?'pole':'pipe',chk:()=>grid.some(c=>c&&HLV[c.t]&&c.water==='ok')},
   {info:1,enter:()=>{if(tutLook(i=>!!HLV[grid[i].t]))document.body.classList.add('tutXP');setTimeout(()=>{const x=document.querySelector('.insp .xp');if(x)x.scrollIntoView({block:'center'})},200)},leave:()=>document.body.classList.remove('tutXP')},
-  {chk:()=>grid.some(c=>c&&isWH(c.t)&&!c.off)},
-  {chk:()=>(counts.farmveg||0)>=3,prog:()=>[Math.min(3,counts.farmveg||0),3]},
-  {hook:'dep',chk:()=>grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0)),tick:()=>{if(!tut.depOpen&&(counts.impDep||0)>0){tut.depOpen=1;tutLook(i=>grid[i].t==='impDep')}},prog:()=>[((counts.impDep||0)>0?1:0)+(grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0))?1:0),2]},
-  {chk:()=>grid.some(c=>c&&isShop(c.t))},
-  {chk:()=>(counts.landfill||0)+(counts.incinerator||0)+(counts.recycler||0)>0},
+  {need:()=>'smallwh',chk:()=>grid.some(c=>c&&isWH(c.t)&&!c.off)},
+  {need:()=>'farmveg',chk:()=>(counts.farmveg||0)>=3,prog:()=>[Math.min(3,counts.farmveg||0),3]},
+  {hook:'dep',need:()=>(counts.impDep||0)?null:'impDep',chk:()=>grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0)),tick:()=>{if(!tut.depOpen&&(counts.impDep||0)>0){tut.depOpen=1;tutLook(i=>grid[i].t==='impDep')}},prog:()=>[((counts.impDep||0)>0?1:0)+(grid.some(c=>c&&c.t==='impDep'&&c.dimp&&FR_GOODS.some(k=>(c.dimp[k]||0)>0))?1:0),2]},
+  {need:()=>'shop',chk:()=>grid.some(c=>c&&isShop(c.t))},
+  {need:()=>'landfill',chk:()=>(counts.landfill||0)+(counts.incinerator||0)+(counts.recycler||0)>0},
   {hook:'needs',chk:()=>!!tut.needsSeen},
   {info:1},
   {info:1,end:1}];
@@ -8599,12 +8601,17 @@ let tutInfoSp=null;const TUT_DEP=['dairy','bread','drinks','clothes','cosmetics'
 function tutPtrTarget(){const w=tutNow(),info=document.getElementById('tutInfo');if(info&&!info.hidden)return null;
   if(w==='needs'){const sb=document.getElementById('statsBtn');if(sb&&sb.getAttribute('aria-expanded')!=='true')return sb;const t=document.querySelector('#stats [data-st="prod"]');return t&&t.getAttribute('aria-pressed')!=='true'?t:null}
   if(w==='dep'){const b=document.getElementById('depSug');return b&&b.offsetParent?b:null}return null}
-function tutPtrTick(){let el=document.getElementById('tutPtr');const t=tut&&tut.on?tutPtrTarget():null;if(!t){if(el)el.hidden=true;return}
+function tutPtrTick(){tutHLTick();let el=document.getElementById('tutPtr');const t=tut&&tut.on?tutPtrTarget():null;if(!t){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='tutPtr';el.className='tutPtr';el.setAttribute('aria-hidden','true');el.innerHTML='<span><svg viewBox="0 0 36 36" width="36" height="36"><path d="M3 13h17V5l14 13-14 13v-8H3z" fill="var(--accent)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></span>';document.body.appendChild(el)}
   const r=t.getBoundingClientRect();if(!r.width){el.hidden=true;return}el.hidden=false;
   if(r.left<innerWidth/3){el.dataset.d='l';el.style.left=(r.right+6)+'px';el.style.top=(r.top+r.height/2-18)+'px'}
   else{el.dataset.d='u';el.style.left=(r.left+r.width/2-18)+'px';el.style.top=(r.bottom+4)+'px'}}
-let tutPtrT=0;
+let tutPtrT=0,tutHL=null;
+/* 8.7.1: during a build step the way to the right tool lights up one click at a time: first the section (e.g. Buildings), then the tab (Homes), then the building itself */
+function tutHLTarget(){if(!tut||!tut.on||titleOpen)return null;const s=TUT[tut.k];if(!s||!s.need)return null;let t=null;try{t=s.need()}catch(e){}if(!t||!toolBtns[t]||tool===t)return null;
+  const k=CATS.findIndex(c=>c.tools.includes(t));if(k<0)return null;const gi=grpOf(k);
+  if(gi>=0&&grpBtns[gi]&&grpBtns[gi].getAttribute('aria-selected')!=='true')return grpBtns[gi];if(curCat!==k&&catBtns[k])return catBtns[k];return toolBtns[t]&&!toolBtns[t].hidden?toolBtns[t]:null}
+function tutHLTick(){const e=tutHLTarget();if(e===tutHL)return;if(tutHL)tutHL.classList.remove('tutHL');tutHL=e;if(e){e.classList.add('tutHL');try{e.scrollIntoView({block:'nearest',inline:'nearest'})}catch(x){}}}
 function tutInfo(title,html,cls){const el=document.getElementById('tutInfo');if(!el)return;if(tutInfoSp==null)tutInfoSp=gameSpeed||1;setSpeed(0);if(cls)document.body.classList.add(cls);if(cls==='tutXP'){const x=document.querySelector('.insp .xp');if(x)x.scrollIntoView({block:'center'})}
   el.innerHTML=`<b>${title}</b><div>${html}</div><button class="btn panel" id="tutInfoOk">Rozumiem</button>`;el.hidden=false;
   document.getElementById('tutInfoOk').onclick=()=>{el.hidden=true;if(cls)document.body.classList.remove(cls);setSpeed(tutInfoSp||1);tutInfoSp=null}}
