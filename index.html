@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.6.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.6.2';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -8336,7 +8336,7 @@ inspEl.addEventListener('pointerover',e=>{const b=e.target.closest('[data-line],
 inspEl.addEventListener('pointerout',e=>{const b=e.target.closest('[data-line],[data-line2],[data-sk]');if(b&&tipSrc===b&&!b.contains(e.relatedTarget))hideTip()});
 {const ms=document.getElementById('msub');if(ms){ms.addEventListener('pointerover',e=>{const b=e.target.closest('button[title],button[data-tip],span[title]');if(!b||!ms.contains(b))return;if(b.title){b.dataset.tip=b.title;b.removeAttribute('title')}if(b.dataset.tip)showTip(b)});
   ms.addEventListener('pointerout',e=>{const b=e.target.closest('button,span');if(b&&tipSrc===b&&!b.contains(e.relatedTarget))hideTip()});ms.addEventListener('click',()=>hideTip())}}
-for(const r of document.querySelectorAll('.res')){const mv=()=>{if(r.hasAttribute('title')){r.dataset.tip=r.getAttribute('title');r.removeAttribute('title');if(tipSrc===r)tipEl.innerHTML=tipHTML(r.dataset.tip)}};mv();
+for(const r of document.querySelectorAll('.res')){if(r.id==='r-money')continue;/* 8.6.2: the money box has its own tooltip (balance, expenses, income) */const mv=()=>{if(r.hasAttribute('title')){r.dataset.tip=r.getAttribute('title');r.removeAttribute('title');if(tipSrc===r)tipEl.innerHTML=tipHTML(r.dataset.tip)}};mv();
   try{new MutationObserver(mv).observe(r,{attributes:true,attributeFilter:['title']})}catch(e){}
   r.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(r)});r.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&tipSrc===r)hideTip()});
   r.addEventListener('click',()=>{if(tipSrc===r&&!tipEl.hidden)return hideTip();showTip(r);clearTimeout(tipT);tipT=setTimeout(()=>{if(tipSrc===r)hideTip()},5000)})}
