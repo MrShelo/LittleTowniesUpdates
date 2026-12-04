@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.6.2';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.6.3';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2986,7 +2986,10 @@ const wallTex=(()=>{const R=256,cv=document.createElement('canvas');cv.width=cv.
   for(let k=0;k<200;k++){const s=2+r()*5;blob(r()<0.5?'rgba(0,0,0,.15)':'rgba(255,255,255,.26)',r()*R,r()*R,s,s*(0.7+r()*0.5))}
   g.strokeStyle='rgba(0,0,0,.14)';g.lineWidth=1.2;for(let k=0;k<18;k++){let x=r()*R,y=r()*R;g.beginPath();g.moveTo(x,y);for(let m=0;m<4;m++){x+=(r()-0.5)*16;y+=4+r()*8;g.lineTo(x,y)}g.stroke()}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})();
-const banks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,map:wallTex}));/* 8.5.5: the stone columns of the Oriental coasts are warm sandstone, darker at the foot */const ORW_LO=new THREE.Color('#5e4a38'),ORW_LO2=new THREE.Color('#6b5040'),ORW_HI=new THREE.Color('#b8905f'),ORW_HI2=new THREE.Color('#a88a6a');
+/* 8.6.3: two materials: stone texture for real rock faces, plain for river banks and low steps (half a level or one level) */
+const banks=new THREE.Mesh(new THREE.BufferGeometry(),[new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,map:wallTex}),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide})]);
+/* the Oriental stone columns: bands of sandstone, cream and almost white rock */
+const ORW_BANDS=['#b8905f','#a88a6a','#e6d8b8','#efe6d2','#d9c49a','#f4f0e6','#c9a77a','#e9dcc0'].map(c=>new THREE.Color(c));/* 8.5.5: the stone columns of the Oriental coasts are warm sandstone, darker at the foot */const ORW_LO=new THREE.Color('#5e4a38'),ORW_LO2=new THREE.Color('#6b5040'),ORW_HI=new THREE.Color('#b8905f'),ORW_HI2=new THREE.Color('#a88a6a');
 const WALL_C={e:new THREE.Color('#8f7350'),r:new THREE.Color('#7d7870'),rl:new THREE.Color('#6a655e')};banks.receiveShadow=true;banks.frustumCulled=false;scene.add(banks);
 const WATER_Y=-0.25,BED_Y=-0.42,LOW_DROP=0.15*-BED_Y;
 /* ---------- 7.0: terrain heights ----------
@@ -3033,19 +3036,28 @@ const tYi=i=>water[i]?0:lvY(hgt[i]);
 const surfY=i=>{const c=grid[i];if(c&&c.t==='bridge')return lvY(rh(i))+0.05;if(water[i])return wSurfY(i);const k=i*4;return Math.max(cornH[k],cornH[k+1],cornH[k+2],cornH[k+3],fld[i]?lvY(fld[i]-1):-9)};
 /* the two ends of a tile edge, seen from tile i: [corner A, corner B] indices */
 const EDGE_C={'1,0':[3,2],'-1,0':[0,1],'0,1':[1,2],'0,-1':[0,3]};
-function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI=[],BC=[],BU=[];
+function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI=[],BI2=[],BC=[],BU=[];let wallW=false;const LOWW=lvY(2)-lvY(0)+0.005;
   /* 8.2.1: the edge mist follows the terrain: raised tiles and their walls near the border get the same mist as the ground */
   const MP=[],MU=[],MI=[],inB=(x,z)=>Math.min(x,z,N-1-x,N-1-z)<=6,mv=(x,y,z)=>{MP.push(x,y,z);MU.push((x+150)/300,(150-z)/300)};
   /* high cliffs are grey rock, low banks brown earth */
-  let wallI=-1;const VWALL_LO=new THREE.Color('#1c1a18'),VWALL_HI=new THREE.Color('#2b2724');
-  const wall=(ax,az,bx,bz,a0,a1,b0,b1)=>{if(a1-a0<1e-4&&b1-b0<1e-4)return;const b=BP.length/3;BP.push(ax,a0,az, bx,b0,bz, bx,b1,bz, ax,a1,az);BI.push(b,b+1,b+2,b,b+2,b+3);{const ua=(ax+az)*0.55,ub=(bx+bz)*0.55,V=1.4;BU.push(ua,a0*V, ub,b0*V, ub,b1*V, ua,a1*V)}
-    const rk=Math.max(a1,b1)>lvY(H_LAND+7),vw=volc&&volcLock[wallI],os=rk&&mapType==='orient',ov=os?(((wallI*2654435761)>>>0)%1000)/1000:0,lo=vw?VWALL_LO:os?ORW_LO.clone().lerp(ORW_LO2,ov):rk?WALL_C.rl:WALL_C.e,hi=vw?VWALL_HI:os?ORW_HI.clone().lerp(ORW_HI2,ov):rk?WALL_C.r:WALL_C.e;BC.push(lo.r,lo.g,lo.b, lo.r,lo.g,lo.b, hi.r,hi.g,hi.b, hi.r,hi.g,hi.b)};
+  let wallI=-1,wallB=false,wallBC=null;const VWALL_LO=new THREE.Color('#1c1a18'),VWALL_HI=new THREE.Color('#2b2724');
+  const wall=(ax,az,bx,bz,a0,a1,b0,b1)=>{if(a1-a0<1e-4&&b1-b0<1e-4)return;
+    const tall=Math.max(a1-a0,b1-b0);if(mapType==='orient'&&Math.max(a1,b1)>lvY(H_LAND+7)&&tall>0.5&&!(volc&&volcLock[wallI])&&!wallB){
+      /* orient columns: split into horizontal bands, each its own shade (sandstone, cream, white) */
+      /* the bands sit at fixed heights, so the layers run on across neighbouring tiles like real rock strata; each tile only shifts the shade a little */
+      const BH=0.27,lo=Math.min(a0,b0),hi=Math.max(a1,b1),jt=0.96+0.08*((((wallI*2654435761)>>>0)%1000)/1000);wallB=true;
+      for(let m=Math.floor(lo/BH);m*BH<hi;m++){const y0=Math.max(lo,m*BH),y1=Math.min(hi,(m+1)*BH);if(y1-y0<1e-4)continue;const t0=(y0-lo)/(hi-lo),t1=(y1-lo)/(hi-lo);
+        const r=((((m+97)*2246822519)^0x5bd1e995)>>>0)%1000/1000,C=ORW_BANDS[(r*ORW_BANDS.length)|0],dk=(0.84+0.16*Math.min(1,(y0-lo)/0.6))*jt;
+        wallBC=[C.clone().multiplyScalar(Math.min(1,dk*0.95)),C.clone().multiplyScalar(Math.min(1,dk))];wall(ax,az,bx,bz,a0+(a1-a0)*t0,a0+(a1-a0)*t1,b0+(b1-b0)*t0,b0+(b1-b0)*t1)}
+      wallB=false;wallBC=null;return}
+    const b=BP.length/3;BP.push(ax,a0,az, bx,b0,bz, bx,b1,bz, ax,a1,az);(wallW||(!wallB&&tall<=LOWW)?BI2:BI).push(b,b+1,b+2,b,b+2,b+3);{const ua=(ax+az)*0.55,ub=(bx+bz)*0.55,V=1.4;BU.push(ua,a0*V, ub,b0*V, ub,b1*V, ua,a1*V)}
+    const rk=Math.max(a1,b1)>lvY(H_LAND+7),vw=volc&&volcLock[wallI],os=rk&&mapType==='orient',ov=os?(((wallI*2654435761)>>>0)%1000)/1000:0,lo=wallBC?wallBC[0]:vw?VWALL_LO:os?ORW_LO.clone().lerp(ORW_LO2,ov):rk?WALL_C.rl:WALL_C.e,hi=wallBC?wallBC[1]:vw?VWALL_HI:os?ORW_HI.clone().lerp(ORW_HI2,ov):rk?WALL_C.r:WALL_C.e;BC.push(lo.r,lo.g,lo.b, lo.r,lo.g,lo.b, hi.r,hi.g,hi.b, hi.r,hi.g,hi.b)};
   for(let i=0;i<N*N;i++){const x=i%N,z=(i/N)|0,x0=x-HALF,z0=z-HALF,k=i*4;
     if(!water[i]){const b=P.length/3;P.push(x0,cornH[k]+0.001,z0, x0,cornH[k+1]+0.001,z0+1, x0+1,cornH[k+2]+0.001,z0+1, x0+1,cornH[k+3]+0.001,z0);
       U.push(x/N,1-z/N, x/N,1-(z+1)/N, (x+1)/N,1-(z+1)/N, (x+1)/N,1-z/N);I.push(b,b+1,b+2,b,b+2,b+3);
       if(inB(x,z)&&Math.max(cornH[k],cornH[k+1],cornH[k+2],cornH[k+3])>0.03){const m=MP.length/3,o=0.025;mv(x0,cornH[k]+o,z0);mv(x0,cornH[k+1]+o,z0+1);mv(x0+1,cornH[k+2]+o,z0+1);mv(x0+1,cornH[k+3]+o,z0);MI.push(m,m+1,m+2,m,m+2,m+3)}}
     /* banks: every edge where this tile stands higher than its neighbour (or the map border) gets an earth wall down to it */
-    for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz,[ca,cb]=EDGE_C[dx+','+dz];let ax,az,bx,bz;
+    for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz,[ca,cb]=EDGE_C[dx+','+dz];wallW=!!water[i]||(nx>=0&&nz>=0&&nx<N&&nz<N&&!!water[idx(nx,nz)]);let ax,az,bx,bz;
       if(dx===1){ax=bx=x0+1;az=z0;bz=z0+1}else if(dx===-1){ax=bx=x0;az=z0;bz=z0+1}else if(dz===1){az=bz=z0+1;ax=x0;bx=x0+1}else{az=bz=z0;ax=x0;bx=x0+1}
       const ta=cornH[k+ca]+0.001,tb=cornH[k+cb]+0.001;let na,nb;
       if(nx<0||nz<0||nx>=N||nz>=N){na=nb=water[i]?0.001:Math.min(0,ta-0.002);if(water[i]){wall(ax,az,bx,bz,cornH[k+ca],0.001,cornH[k+cb],0.001);continue}}
@@ -3061,7 +3073,7 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
     fogRing.material.side=THREE.DoubleSide;edgeMist=new THREE.Mesh(mg,fogRing.material);edgeMist.renderOrder=5;edgeMist.frustumCulled=false;scene.add(edgeMist)}}catch(e){console.warn(e)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
   ground.geometry.dispose();ground.geometry=g;
-  const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));w.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));w.setAttribute('uv',new THREE.Float32BufferAttribute(BU,2));w.setIndex(BI);w.computeVertexNormals();
+  const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));w.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));w.setAttribute('uv',new THREE.Float32BufferAttribute(BU,2));w.setIndex(BI.concat(BI2));w.addGroup(0,BI.length,0);w.addGroup(BI.length,BI2.length,1);w.computeVertexNormals();
   banks.geometry.dispose();banks.geometry=w;try{orientDeco()}catch(e){console.warn('orientDeco',e)}}
 
 /* 8.5.5 Oriental coasts: the stone columns get rock outcrops and ledges of greenery on their walls (shrubs in bands, the odd single bush)
@@ -4865,7 +4877,8 @@ let rbCl=new Map(),rbVer=-1,rbVis=[];
 const RB_PO=(m,f)=>{m.polygonOffset=true;m.polygonOffsetFactor=f;m.polygonOffsetUnits=f*2;return m};
 const RB_WATER=M('#5bb7e6').clone(),RB_GRASS=mat.parkG,RB_PAVE=M('#cdc9bf').clone(),RB_KERB=M('#ecebe6'),RB_ROAD=RB_PO(mat.road.clone(),-1),RB_LINE=RB_PO(mat.dash.clone(),-3),RB_FLOW=[M('#e8607a'),M('#f2c14e'),M('#b98be0')];
 function rbLook(cl){const g=new THREE.Group();g.position.set(cl.C[0],cl.y,cl.C[1]);const flat=(geo,m,y)=>{const o=new THREE.Mesh(geo.rotateX(-Math.PI/2),m);o.position.y=y;o.receiveShadow=true;g.add(o);return o};
-  for(const t of cl.tiles){const o=flat(new THREE.PlaneGeometry(1,1),RB_PAVE,0.04);o.position.x=cx(t)-cl.C[0];o.position.z=cz(t)-cl.C[1]}
+  /* 8.6.3: no square pavement under the ring any more: only a pavement strip round it (walkers' path), the corners show the ground */
+  flat(new THREE.RingGeometry(cl.rO,cl.rO+0.17,72),RB_PAVE,0.04);
   flat(new THREE.RingGeometry(cl.rI,cl.rO,72),RB_ROAD,0.041);const gaps=[];
   for(const t of cl.tiles)for(const[dx,dz]of DIRS){const x=t%N+dx,z=((t/N)|0)+dz;if(x<0||z<0||x>=N||z>=N)continue;const j=idx(x,z);if(rbCl.get(j)===cl||cl.holeSet.has(j)||!isDrive(j)||!linkH(t,j))continue;
     /* 8.4.63: the entry lane reaches the ring along its whole width (the far edge decides how deep it goes), so no pavement wedge is left between the street and the ring */
@@ -6813,7 +6826,7 @@ function setXray(on){if(on===xray)return;xray=on;const set=new Set();for(let i=0
   xrayMats(bridgeDeco,on,set);for(const m of[dTr,dPi,dBl,dRT,dRC,gBl,gSt,gSm,gFh])set.add(m.material);
   for(const m of set){if(on){if(!m.userData.xo)m.userData.xo={t:m.transparent,o:m.opacity,d:m.depthWrite};m.transparent=true;m.opacity=Math.min(m.userData.xo.o,0.22);m.depthWrite=false}
     else if(m.userData.xo){m.transparent=m.userData.xo.t;m.opacity=m.userData.xo.o;m.depthWrite=m.userData.xo.d;delete m.userData.xo}m.needsUpdate=true}
-  for(const m of[ground.material,banks.material]){m.transparent=on;m.opacity=on?0.3:1;m.depthWrite=!on;m.needsUpdate=true}
+  for(const m of[ground.material,...banks.material]){m.transparent=on;m.opacity=on?0.3:1;m.depthWrite=!on;m.needsUpdate=true}
   pipeG.visible=on;if(on)computeWater()}
 function xrayNew(g){if(!xray)return;const set=new Set();xrayMats(g,true,set);for(const m of set){if(!m.userData.xo)m.userData.xo={t:m.transparent,o:m.opacity,d:m.depthWrite};m.transparent=true;m.opacity=Math.min(m.userData.xo.o,0.22);m.depthWrite=false;m.needsUpdate=true}}
 
