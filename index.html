@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.5.9';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.5.10';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3052,9 +3052,11 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
       else{const j=idx(nx,nz),kj=j*4,[ja,jb]=EDGE_C[(-dx)+','+(-dz)];na=cornH[kj+ja]+0.001;nb=cornH[kj+jb]+0.001;
         if(water[i]&&!water[j]){wall(ax,az,bx,bz,cornH[k+ca],na,cornH[k+cb],nb);continue}if(water[i]&&water[j]&&cornH[kj+ja]>cornH[k+ca]+1e-4){wall(ax,az,bx,bz,cornH[k+ca],na,cornH[k+cb],nb);continue}if(water[i]||water[j])continue}
       /* a tunnel mouth: the bank keeps an opening above the road for the portal */
-      if(grid[i]&&grid[i].t==='tunnel'&&nx>=0&&nz>=0&&nx<N&&nz<N){const j=idx(nx,nz);if(grid[j]&&DRIVE[grid[j].t]&&grid[j].t!=='tunnel'&&linkH(i,j)&&(!ovA(i)||(ovA(i)==='x')!==!!dx)){const o=lvY(rh(i))+0.22;na=Math.max(na,o);nb=Math.max(nb,o)}}
+      /* 8.5.9: also where an entry road leaves the map in a tunnel; below the road the gap is closed, and the mouth gets no edge mist (no pale strip over the portal) */
+      let mouth=false;if(grid[i]&&grid[i].t==='tunnel'){let open=false;if(nx>=0&&nz>=0&&nx<N&&nz<N){const j=idx(nx,nz);open=!!(grid[j]&&DRIVE[grid[j].t]&&grid[j].t!=='tunnel'&&linkH(i,j)&&(!ovA(i)||(ovA(i)==='x')!==!!dx))}else open=!!grid[i].edge;
+        if(open){const ry=lvY(rh(i)),o=ry+0.22;mouth=true;if(na<ry-1e-4||nb<ry-1e-4){wallI=i;wall(ax,az,bx,bz,Math.min(na,ry),ry,Math.min(nb,ry),ry);wallI=-1}na=Math.max(na,o);nb=Math.max(nb,o)}}
       if(ta>na+1e-4||tb>nb+1e-4){wallI=i;wall(ax,az,bx,bz,Math.min(na,ta),ta,Math.min(nb,tb),tb);wallI=-1;
-        if(inB(x,z)&&!water[i]){const o=0.015,m=MP.length/3;mv(ax+dx*o,Math.min(na,ta),az+dz*o);mv(bx+dx*o,Math.min(nb,tb),bz+dz*o);mv(bx+dx*o,tb+0.025,bz+dz*o);mv(ax+dx*o,ta+0.025,az+dz*o);MI.push(m,m+1,m+2,m,m+2,m+3)}}}}
+        if(inB(x,z)&&!water[i]&&!mouth){const o=0.015,m=MP.length/3;mv(ax+dx*o,Math.min(na,ta),az+dz*o);mv(bx+dx*o,Math.min(nb,tb),bz+dz*o);mv(bx+dx*o,tb+0.025,bz+dz*o);mv(ax+dx*o,ta+0.025,az+dz*o);MI.push(m,m+1,m+2,m,m+2,m+3)}}}}
   try{if(edgeMist){edgeMist.geometry.dispose();scene.remove(edgeMist);edgeMist=null}if(MI.length){const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(MP,3));mg.setAttribute('uv',new THREE.Float32BufferAttribute(MU,2));mg.setIndex(MI);
     fogRing.material.side=THREE.DoubleSide;edgeMist=new THREE.Mesh(mg,fogRing.material);edgeMist.renderOrder=5;edgeMist.frustumCulled=false;scene.add(edgeMist)}}catch(e){console.warn(e)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
@@ -3384,8 +3386,8 @@ function fxApply(g,t){const f=g.userData.fx,L=FX_LIB[f.k]||FX_LIB.smoke,sp=f.sp|
   ch.forEach((m,k)=>{if(!m.userData.fxp)return;const u=(t*L.sp*sp+k/n)%1;m.position.set(u*L.spread,u*L.rise,0);m.scale.setScalar(L.size*(0.6+u*1.6));m.material.opacity=L.op*(1-u)})}
 const inScene=o=>{while(o){if(o===scene)return true;o=o.parent}return false};
 let ovrClean=0;function ovrAnimTick(t,dt){ovrClean+=dt;const cl=ovrClean>2;if(cl)ovrClean=0;
-  for(const m of ANIMS){if(cl&&!inScene(m)){ANIMS.delete(m);continue}animApply(m,t)}
-  for(const g of FXS){if(cl&&!inScene(g)){FXS.delete(g);continue}fxApply(g,t)}
+  for(const m of ANIMS){if(cl&&!inScene(m)){ANIMS.delete(m);continue}if(inView(m))animApply(m,t)}
+  for(const g of FXS){if(cl&&!inScene(g)){FXS.delete(g);continue}if(inView(g,3))fxApply(g,t)}
   const nt=nightK()>=0.5;for(const m of RB_VT){const v=m.userData.rbVt===1?!nt:nt;if(m.visible!==v)m.visible=v}for(const m of DAYVIS){if(cl&&!inScene(m)){DAYVIS.delete(m);continue}const v=!m.userData.lodHid&&(m.userData.vt===1?!nt:nt);if(m.visible!==v)m.visible=v}}
 /* static parts of a building are merged into one mesh per material when it is placed: a big city draws (and shadows)
    a handful of meshes per building instead of dozens. Anything the game or a model override moves, hides, recolours or
@@ -5100,7 +5102,10 @@ function seasonTick(rdt){const si=seasonIdx()*2+(snowOn()?1:0);if(si!==seasonSee
     const a=flakeG.attributes.position.array,dy=Math.min(rdt,0.05)*0.12;for(let k=0;k<flakeN;k++){let y=a[k*3+1]-dy*(0.7+(k%5)*0.12);if(y<0)y+=1;a[k*3+1]=y;a[k*3]+=Math.sin(time*0.7+k)*0.0008}flakeG.attributes.position.needsUpdate=true}}
 /* 8.4.32: vehicles outside the camera view are not drawn at all; beyond a distance from the camera they are drawn as one instanced box each; zoomed far out all of them are boxes */
 const cvFr=new THREE.Frustum(),cvPM=new THREE.Matrix4(),cvSp=new THREE.Sphere(new THREE.Vector3(),0.8);
-function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.position;camera.updateMatrixWorld();cvPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);cvFr.setFromProjectionMatrix(cvPM);
+/* 8.5.9: decorative animations (model animations, smoke and other effects, factory puffs, wind turbines) run only for what the camera sees;
+   the test uses last frame's camera frustum and the object's world position from the last render */
+let cvOk=false;const _ivS=new THREE.Sphere();function inView(o,r=2){if(!cvOk||!o)return true;const e=o.matrixWorld.elements;_ivS.center.set(e[12],e[13],e[14]);_ivS.radius=r;return cvFr.intersectsSphere(_ivS)}
+function carLOD(){const all=cam.radius>LOD_R,farD=cam.radius+14,cp=camera.position;camera.updateMatrixWorld();cvPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);cvFr.setFromProjectionMatrix(cvPM);cvOk=true;
   let n=0;viBegin();for(const c of cars){const m=c.mesh;if(!m||c.dead)continue;cvSp.center.copy(m.position);
     if(!cvFr.intersectsSphere(cvSp)){m.visible=false;c.offV=true;continue}c.offV=false;
     if(!all&&m.position.distanceTo(cp)<farD){if(m.userData.noInst){m.visible=true;continue}_viList.length=0;if(viCollect(m,_viList)){m.visible=false;m.updateMatrixWorld();for(const o of _viList)viAdd(o)}else m.visible=true;continue}
@@ -5828,8 +5833,11 @@ function roadWay(s,t,block){if(s===t)return[s];const NN=N*N,dist=new Float64Arra
     const nd=d+(stepCost(i)+stepCost(j))/2;if(dist[m]<0||nd<dist[m]-1e-6){dist[m]=nd;prev[m]=n;hpush(H,nd,m)}})}
   if(end<0)return null;const r=[];for(let n=end;n!==-1;n=prev[n])r.push(n%NN);return r.reverse()}
 /* from stop a to stop b: leave a in the shelter lane, come into b in its shelter lane, turning around elsewhere when needed */
+/* 8.5.9: the bus keeps to the kerb side of a stop only while that costs at most BUS_DETOUR extra tiles; otherwise it takes the direct way
+   (turning at the stop) instead of circling one or more blocks to come back past the stop from the kerb side */
+const BUS_DETOUR=4;
 function busLeg(a,b){const da=stopDir(a),db=stopDir(b);if(!da||!db)return null;const B=stepT(a,da[0],da[1]),A=stepT(b,-db[0],-db[1]);if(B===b)return[a,b];
-  if(B>=0&&A>=0&&isDrive(B)&&isDrive(A)){const m=roadWay(B,A,new Set([a,b]))||roadWay(B,A,new Set([b]));if(m)return[a,...m,b]}return roadWay(a,b,null)}
+  const d=roadWay(a,b,null);if(B>=0&&A>=0&&isDrive(B)&&isDrive(A)){const m=roadWay(B,A,new Set([a,b]))||roadWay(B,A,new Set([b]));if(m&&(!d||m.length+1<=d.length+BUS_DETOUR))return[a,...m,b]}return d}
 function busRoute(L){const key=roadVer+':'+transVer;if(L._k===key)return L._r;L._k=key;L._r=null;const S=L.stops;if(S.length<2||S.some(s=>!grid[s]||!grid[s].bus))return null;
   const path=[S[0]],pos=[0];for(let k=0;k<S.length;k++){const leg=busLeg(S[k],S[(k+1)%S.length]);if(!leg)return null;path.push(...leg.slice(1));if(k<S.length-1)pos.push(path.length-1)}
   return L._r={path,pos,len:path.length-1}}
@@ -7130,7 +7138,7 @@ function brushTiles(i){const x=i%N,z=(i/N)|0,o=[];for(let dz=-brushR;dz<=brushR;
 const freeH=i=>!water[i]&&!grid[i];
 /* 8.0: raising and lowering take the level of the first tile of the stroke and bring every tile of the drag to one step above (below) it */
 let strokeH=null;
-function terraform(i,painting){if(!painting){brushDone.clear();strokeH=null}if((tool==='tUp'||tool==='tDown')&&strokeH==null&&!water[i])strokeH=tool==='tUp'?Math.min(H_MAX,hgt[i]+1):Math.max(0,hgt[i]-1);
+function terraform(i,painting){if(!painting){brushDone.clear();strokeH=null}if((tool==='tUp'||tool==='tDown')&&strokeH==null&&!water[i])strokeH=tool==='tUp'?Math.min(H_TOP,hgt[i]+1):Math.max(0,hgt[i]-1);
   if(tool==='tLevel'&&(levelH==null||levelPick)){if(water[i]){if(!painting)setHint('Wysokość wzorcową wskaż na lądzie.',true,true);return}levelH=hgt[i];levelPick=false;renderModes();setHint(`<b>Wyrównaj teren</b> · wysokość wzorcowa: poziom ${mw(levelH/2)}. Teraz stuknij lub przeciągnij po polach do wyrównania.`,false,true);hintEl.hidden=false;if(painting)lastPaint=i;return}
   const ts=brushTiles(i).filter(j=>!brushDone.has(j));
   if(!brushR){const c=grid[i];if(water[i]){if(tool==='tUp'){fillRiver(i,painting);return}if(!painting)setHint('Pole wody: zasyp je albo podnieś od brzegu.',true,true);return}
@@ -7138,7 +7146,7 @@ function terraform(i,painting){if(!painting){brushDone.clear();strokeH=null}if((
   /* targets come from the heights before this stroke, so smoothing does not chase its own changes */
   const H0=new Map(ts.map(j=>[j,hgt[j]]));const want=new Map();
   for(const j of ts){if(!freeH(j))continue;const h0=hgt[j];let h1;
-    if(tool==='tUp')h1=strokeH==null?Math.min(H_MAX,h0+1):Math.max(h0,strokeH);else if(tool==='tDown')h1=strokeH==null?Math.max(0,h0-1):Math.min(h0,strokeH);else if(tool==='tLevel')h1=levelH;
+    if(tool==='tUp')h1=strokeH==null?Math.min(H_TOP,h0+1):Math.max(h0,strokeH);else if(tool==='tDown')h1=strokeH==null?Math.max(0,h0-1):Math.min(h0,strokeH);else if(tool==='tLevel')h1=levelH;
     else{let sum=0,n=0;for(const k of[j,...nbrs8(j)]){if(water[k])continue;sum+=H0.has(k)?H0.get(k):hgt[k];n++}const avg=sum/Math.max(1,n);h1=Math.abs(avg-h0)<0.5?h0:h0+Math.sign(avg-h0)*Math.min(2,Math.round(Math.abs(avg-h0)))}
     if(h1!==h0)want.set(j,h1)}
   if(!want.size){for(const j of ts)brushDone.add(j);return}
@@ -7815,7 +7823,7 @@ function renderModes(){const box=document.getElementById('msub');{const lb=docum
     if(tool==='tLevel')h+=`<span class="mbr"></span><button type="button" data-l="pick" title="Pobierz wysokość z pola" aria-label="Pobierz wysokość z pola" aria-pressed="${levelPick||levelH==null}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3.5l3.5 3.5-2 2-3.5-3.5z"/><path d="M11.5 7L5 13.5 4 17l3.5-1L14 9.5"/></svg></button><button type="button" data-l="-" title="Niżej" aria-label="Niżej">−</button><span class="mlb" title="Wysokość wyrównania">${levelH==null?'—':'poz. '+mw(levelH/2)}</span><button type="button" data-l="+" title="Wyżej" aria-label="Wyżej">+</button>`;
     box.innerHTML=h;box.classList.add('terr');
     for(const b of box.querySelectorAll('[data-b]'))b.onclick=()=>{brushR=Math.max(0,Math.min(3,brushR+(b.dataset.b==='+'?1:-1)));try{localStorage.setItem('lt-brush',String(brushR))}catch(e){}renderModes();if(hoverI>=0)showBrush(hoverI)};
-    for(const b of box.querySelectorAll('[data-l]'))b.onclick=()=>{const k=b.dataset.l;if(k==='pick'){levelPick=true;setHint('<b>Wyrównaj teren</b> · stuknij pole, z którego pobrać wysokość.',false,true)}else{levelH=Math.max(0,Math.min(H_MAX,(levelH??H_LAND)+(k==='+'?1:-1)));levelPick=false;setHint(`<b>Wyrównaj teren</b> · wysokość wzorcowa: poziom ${mw(levelH/2)}. Przeciągnij po terenie.`,false,true)}hintEl.hidden=false;renderModes()};return}
+    for(const b of box.querySelectorAll('[data-l]'))b.onclick=()=>{const k=b.dataset.l;if(k==='pick'){levelPick=true;setHint('<b>Wyrównaj teren</b> · stuknij pole, z którego pobrać wysokość.',false,true)}else{levelH=Math.max(0,Math.min(H_TOP,(levelH??H_LAND)+(k==='+'?1:-1)));levelPick=false;setHint(`<b>Wyrównaj teren</b> · wysokość wzorcowa: poziom ${mw(levelH/2)}. Przeciągnij po terenie.`,false,true)}hintEl.hidden=false;renderModes()};return}
   box.classList.remove('terr');const del=tool==='bulldoze';const L=del?DMODES:BMODES;const njB=!del&&DRIVE[tool]&&tool!=='roundabout'?`<button type="button" data-nj="1" title="Bez skrzyżowań: nowa droga łączy się tylko z drogą, od której ją ciągniesz, i nie wyrównuje terenu" aria-label="Bez skrzyżowań" aria-pressed="${noJunc}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICO.nojunc}</svg></button>`:'';
   box.innerHTML=L.map(([k,tt,ic])=>`<button type="button" data-m="${k}" title="${tt}" aria-label="${tt}" aria-pressed="${del?delMode===k:ALONG[tool]?(alongOn?k==='road':k==='many'):buildMode===k}" ${!del&&tool!=='view'&&!(k==='road'?!!ALONG[tool]:ALONG[tool]?k==='many':MODE_OK(tool))?'disabled':''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ic||ICO[DELT[k]]}</svg></button>`).join('')+njB;
   {const nb=box.querySelector('[data-nj]');if(nb)nb.onclick=e=>{e.stopPropagation();noJunc=!noJunc;try{localStorage.setItem('lt-nojunc',noJunc?'1':'0')}catch(er){}setHint(noJunc?'<b>Bez skrzyżowań</b> · nowa droga łączy się tylko z drogą, od której ją ciągniesz. Nie tworzy skrzyżowań z drogami obok i nie wyrównuje terenu.':'<b>Skrzyżowania włączone</b> · nowa droga łączy się ze wszystkimi drogami obok.',false,true);renderModes()}}
@@ -8887,11 +8895,11 @@ let carFr=0,hxAcc=0,hxT=0;function frame(now){requestAnimationFrame(frame);const
   if(Math.floor(gameT/60)!==hBefore){{const six=Math.floor(gameT/60)%6===0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&HLV[c.t])lifeHour(i,c,six)}envDirty=true;powerDirty=true}deathTick();fireHour();try{volcHour()}catch(e){console.warn(e)}try{iceHour()}catch(e){console.warn(e)}needsHour();ordHour();depotHour();transitHour();{const tx=taxIncome();if(tx>0){const n=earn(tx);cur.inc+=n;cur.taxInc=(cur.taxInc||0)+n}const ut=utilIncome();if(ut>0){const n=earn(ut);cur.inc+=n;cur.utilTax=(cur.utilTax||0)+n}litterHour();dirtHour();}{const w=inmates().w;if(w>0){const n=addMoney(w);cur.inc+=n;cur.prisonInc=(cur.prisonInc||0)+n}}
 settleHour();cur.hour=hBefore;hist.push(cur);if(hist.length>48)hist.shift();cur=L0();if(Math.floor(gameT/60)%24===0)dayReport();save()}
   statsAcc+=vdt;if(!statsEl.hidden&&statsAcc>0.5){statsAcc=0;renderStats()}
-  for(const g of factories){const b=g.userData.sb||{x:0.3,y:0.85,z:-0.25,spread:0.25};const on=!g.userData.off&&!reduce;const ps=g.userData.puffs||[];
+  for(const g of factories){if(!inView(g,3))continue;const b=g.userData.sb||{x:0.3,y:0.85,z:-0.25,spread:0.25};const on=!g.userData.off&&!reduce;const ps=g.userData.puffs||[];
     ps.forEach((p,k)=>{p.visible=on;if(!on)return;const u=(time*0.45+k/ps.length)%1;p.position.set(b.x+u*b.spread,b.y+u*(b.rise||0.9),b.z);
     p.scale.setScalar(0.6+u*1.6);p.material.opacity=(b.op||0.65)*(1-u)})}
   if(!reduce)ovrAnimTick(time,rdt);
-  if(!reduce){for(const r of winds)r.rotation.z-=vdt*2.4;for(const b of bolts)if(b.visible)b.rotation.y+=vdt*2}
+  if(!reduce){for(const r of winds)if(inView(r,1.5))r.rotation.z-=vdt*2.4;for(const b of bolts)if(b.visible&&inView(b,1))b.rotation.y+=vdt*2}
   updateFloats(vdt);updateStatus(Math.max(dt,0.016));
   if(bridgeDirty)rebuildBridges();
   areaB.visible=area.visible;
