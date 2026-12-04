@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.6.0';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.6.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2890,7 +2890,7 @@ const facCap=c=>FAC[c.t].cap*(c.t==='landfill'?(c.lfN||1):c.t==='incinerator'&&!
 const facTrucks=c=>c.t==='landfill'?Math.min(4,1+Math.ceil((c.lfN||1)/2)):FAC[c.t].trucks;
 const parkR=c=>DEF[c.t].r+(c.up?1:0)+1;
 const PARKS=['park1','park2','park3'];
-const CATS=[{name:'Drogi',tools:['road','road2','road3','roundabout','highway','bridge','tunnel','crosswalk']},{name:'Teren',tools:['tUp','tDown','tLevel','tSmooth','fill']},{name:'Transport',tools:['busStop','busDepot','rail','railTunnel','trainSt','taxi','airport']},{name:'Spedycja',tools:['impDep','freightSt','shipC']},{name:'Domy',tools:['house','tenement','block','modern']},{name:'Przemysł',tools:['factory','smallfac','factoryB','mine','mineB','pitS','pitB','warehouse','smallwh','warehouseB','combine']},{name:'Farmy',tools:['farmveg','farmdairy','farmgrain','farmcotton','farmwood']},{name:'Usługi',tools:['shop','shop1','supermarket','gallery','bank','bankG','retire']},{name:'Rozrywka',tools:['restaurant','cinema','theater','casino','stadium']},{name:'Turystyka',tools:['hotelS','hotelB']},{name:'Policja',tools:['policeS','policeB','prisonS','prison','hqPolice']},{name:'Straż',tools:['fireS','fireB','heliB']},{name:'Zdrowie',tools:['clinic','hosp','hospC','cemS','cemB','crem']},{name:'Edukacja',tools:['schoolS','school','lyceum','techn','uni']},{name:'Energia',tools:['pole','poleline','transformer','hvpole','wind','coal','biomass','hydro','hydrogen']},{name:'Zieleń',tools:['park1','park2','park3']},{name:'Odpady',tools:['landfill','incS','incinerator','recycler','recycB','roadSvc']},{name:'Woda',tools:['pipe','tower','pump','pumpB','treatment','outlet','outletB']},{name:'Urzędowe',tools:['cityHall']}];
+const CATS=[{name:'Drogi',tools:['road','road2','road3','roundabout','highway','bridge','tunnel','crosswalk']},{name:'Teren',tools:['tUp','tDown','tLevel','tSmooth','fill']},{name:'Transport',tools:['busStop','busDepot','rail','railTunnel','trainSt','taxi','airport']},{name:'Spedycja',tools:['impDep','freightSt','shipC']},{name:'Domy',tools:['house','tenement','block','modern']},{name:'Przemysł',tools:['factory','smallfac','factoryB','mine','mineB','pitS','pitB','combine']},{name:'Magazyny',tools:['smallwh','warehouse','warehouseB']},{name:'Farmy',tools:['farmveg','farmdairy','farmgrain','farmcotton','farmwood']},{name:'Usługi',tools:['shop','shop1','supermarket','gallery','bank','bankG','retire']},{name:'Rozrywka',tools:['restaurant','cinema','theater','casino','stadium']},{name:'Turystyka',tools:['hotelS','hotelB']},{name:'Policja',tools:['policeS','policeB','prisonS','prison','hqPolice']},{name:'Straż',tools:['fireS','fireB','heliB']},{name:'Zdrowie',tools:['clinic','hosp','hospC','cemS','cemB','crem']},{name:'Edukacja',tools:['schoolS','school','lyceum','techn','uni']},{name:'Energia',tools:['pole','poleline','transformer','hvpole','wind','coal','biomass','hydro','hydrogen']},{name:'Zieleń',tools:['park1','park2','park3']},{name:'Odpady',tools:['landfill','incS','incinerator','recycler','recycB','roadSvc']},{name:'Woda',tools:['pipe','tower','pump','pumpB','treatment','outlet','outletB']},{name:'Urzędowe',tools:['cityHall']}];
 const WIND_MW=2,windMW=i=>window.__testUnlock&&!window.__testHills?6:Math.max(2,Math.min(10,hgt[i]/2)), COAL_MW=20, COAL_BURN=8, BIO_MW=30, BIO_UP=20, BIO_BURN=8;
 const TOOLS=['view','bulldoze','road','pole','poleline','poleDel','house','factory','warehouse','impDep','shop','bank','wind','transformer','coal','park1','park2','park3','smallwh'];
 const BASE_MONEY=4000, BANK_CAP=6000, WH_CAP=60, SALE=25, TRUCK_LOAD=4, MAX_CARS=Infinity, PEOPLE_CARS=Infinity;/* 8.4.32: no vehicle limit — far and off-screen vehicles are culled instead */
@@ -6080,7 +6080,7 @@ function stopInfo(i){const q=paxQ.get(i)||[],ls=tLines.filter(L=>L.stops.include
 const FIRE={fireS:{r:13,trucks:1,extra:1},fireB:{r:13,trucks:2,extra:2}};const isFireSt=t=>t==='fireS'||t==='fireB';const fireRad=c=>svR(c,FIRE[c.t].r+(c.up2?3:0));
 const FIRE_P={ind:0.0075,svc:0.005,res:0.0025,oth:0.00125},FIRE_SPREAD=0.2,FIRE_EXT=30,FIRE_RUIN=360;
 const NOFIRE=new Set(['road','road2','road3','roundabout','highway','bridge','rail','pole','poleline','lpole','transformer','hvpole','wind','hydro','pipe','outlet','park1','park2','park3']);
-function fireGroup(t){if(NOFIRE.has(t))return null;if(t==='coal'||t==='biomass'||t==='hydrogen')return'ind';const k=TCAT[t];if(k==='Spedycja')return t==='impDep'?'ind':'svc';return k==='Domy'?'res':k==='Przemysł'||k==='Odpady'?'ind':k==='Usługi'||k==='Rozrywka'||k==='Turystyka'||k==='Transport'?'svc':'oth'}
+function fireGroup(t){if(NOFIRE.has(t))return null;if(t==='coal'||t==='biomass'||t==='hydrogen')return'ind';const k=TCAT[t];if(k==='Spedycja')return t==='impDep'?'ind':'svc';return k==='Domy'?'res':k==='Przemysł'||k==='Magazyny'||k==='Odpady'?'ind':k==='Usługi'||k==='Rozrywka'||k==='Turystyka'||k==='Transport'?'svc':'oth'}
 let fires=[];const flameG=new THREE.ConeGeometry(0.09,0.3,6);flameG.userData.keep=true;const flameM=[new THREE.MeshBasicMaterial({color:'#ff7a1a'}),new THREE.MeshBasicMaterial({color:'#ffc42e'})];
 const hasWater=c=>c.water==='ok'||c.water==='dirty';
 const fireStations=()=>{const o=[];for(let i=0;i<N*N;i++){const c=grid[i];if(c&&isFireSt(c.t)&&!c.off&&!c.ruin&&c.powered&&hasWater(c)&&svM(c)&&entryOf(i)>=0)o.push(i)}return o};
@@ -7845,7 +7845,7 @@ policeB:'<path d="M2.5 17.5V7l7.5-4 7.5 4v10.5"/><path d="M10 7.5l.9 1.8 2 .3-1.
 suitcase:'<rect x="2.5" y="6.5" width="15" height="10.5" rx="1.6"/><path d="M7 6.5V4.6a1.1 1.1 0 0 1 1.1-1.1h3.8A1.1 1.1 0 0 1 13 4.6v1.9M2.5 11h15M8.5 11v1.6h3V11"/>',
 waste:'<path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l1 11h8l1-11"/><path d="M8.5 8.5v5M11.5 8.5v5"/>'};
 const svgI=(k,sz)=>`<svg viewBox="0 0 20 20" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
-const CAT_ICO=['road','tUp','taxi','shipC','house','factory','farmgrain','shop','theater','suitcase','shield','fireS','cross','book','energy','park1','waste','water','cityHall'];
+const CAT_ICO=['road','tUp','taxi','shipC','house','factory','warehouse','farmgrain','shop','theater','suitcase','shield','fireS','cross','book','energy','park1','waste','water','cityHall'];
 function icoInk(hex){if(!/^#[0-9a-f]{6}$/i.test(hex))return'#ffffff';const v=[1,3,5].map(k=>parseInt(hex.substr(k,2),16)/255).map(c=>c<=0.04?c/12.92:Math.pow((c+0.055)/1.055,2.4));
   return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]>0.42?'#26302f':'#ffffff'}
 function mkTool(t){const b=document.createElement('button');b.className='tool';b.type='button';b.id='tool-'+t;
@@ -7873,11 +7873,11 @@ function renderModes(){const box=document.getElementById('msub');{const lb=docum
   {const nb=box.querySelector('[data-nj]');if(nb)nb.onclick=e=>{e.stopPropagation();noJunc=!noJunc;try{localStorage.setItem('lt-nojunc',noJunc?'1':'0')}catch(er){}setHint(noJunc?'<b>Bez skrzyżowań</b> · nowa droga łączy się tylko z drogą, od której ją ciągniesz. Nie tworzy skrzyżowań z drogami obok i nie wyrównuje terenu.':'<b>Skrzyżowania włączone</b> · nowa droga łączy się ze wszystkimi drogami obok.',false,true);renderModes()}}
   for(const b of box.querySelectorAll('button:not([data-nj])'))b.onclick=()=>{if(tut&&tut.on)tut.bmSeen=true;if(del){delMode=b.dataset.m;setXray(delMode==='pipe'||undView());document.getElementById('hazard').hidden=false;setHint(toolHint())}else if(ALONG[tool]){alongOn=b.dataset.m==='road'?!alongOn:false;if(lineConf||lineA>=0)cancelLine(true);try{localStorage.setItem('lt-along',alongOn?'1':'0')}catch(e){}setHint(toolHint())}else if(b.dataset.m!=='road'){buildMode=b.dataset.m;try{localStorage.setItem('lt-bmode',buildMode)}catch(e){}setHint(toolHint())}renderModes()}}
 /* 7.7.4: every tab has its own colour */
-const CAT_COL=['#5b6470','#9a7b4f','#2f8fd8','#b5743a','#e07a3f','#7b6fd6','#7cad3a','#2fa79b','#d9468f','#e0a91c','#2f6fe0','#d8452f','#e05a6a','#8a5cc9','#e8b40c','#3fa34d','#6f8a3a','#2bb3d6','#8c6d5a'];
+const CAT_COL=['#5b6470','#9a7b4f','#2f8fd8','#b5743a','#e07a3f','#7b6fd6','#8a6a4a','#7cad3a','#2fa79b','#d9468f','#e0a91c','#2f6fe0','#d8452f','#e05a6a','#8a5cc9','#e8b40c','#3fa34d','#6f8a3a','#2bb3d6','#8c6d5a'];
 CATS.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.className='cat';try{b.style.setProperty('--cc',CAT_COL[k%CAT_COL.length])}catch(e){}b.innerHTML=svgI(CAT_ICO[k],14)+`<span>${c.name}</span>`;b.setAttribute('role','tab');
   b.addEventListener('click',()=>showCat(k));catsEl.append(b);catBtns.push(b);for(const t of c.tools)toolsEl.append(mkTool(t))});
 /* 8.1.18: the categories sit under five general sections */
-const CGRP=[{name:'Infrastruktura',ico:'road',col:'#64798f',cats:['Drogi','Transport','Spedycja']},{name:'Zabudowa',ico:'house',col:'#e07a3f',cats:['Domy','Usługi','Przemysł','Farmy']},{name:'Media',ico:'energy',col:'#d9a40c',cats:['Energia','Woda','Odpady']},{name:'Służby miejskie',ico:'shield',col:'#2f6fe0',cats:['Policja','Straż','Zdrowie','Edukacja','Urzędowe']},{name:'Wypoczynek',ico:'park1',col:'#3fa34d',cats:['Rozrywka','Turystyka','Zieleń']}];
+const CGRP=[{name:'Infrastruktura',ico:'road',col:'#64798f',cats:['Drogi','Transport','Spedycja']},{name:'Zabudowa',ico:'house',col:'#e07a3f',cats:['Domy','Usługi','Przemysł','Magazyny','Farmy']},{name:'Media',ico:'energy',col:'#d9a40c',cats:['Energia','Woda','Odpady']},{name:'Służby miejskie',ico:'shield',col:'#2f6fe0',cats:['Policja','Straż','Zdrowie','Edukacja','Urzędowe']},{name:'Wypoczynek',ico:'park1',col:'#3fa34d',cats:['Rozrywka','Turystyka','Zieleń']}];
 const grpOf=k=>CGRP.findIndex(g=>CATS[k]&&g.cats.includes(CATS[k].name)),grpBtns=[],grpLast={},grpsEl=document.getElementById('grps');
 CGRP.forEach((g,gi)=>{const b=document.createElement('button');b.type='button';b.className='grp';b.setAttribute('role','tab');try{b.style.setProperty('--cc',g.col)}catch(e){}b.innerHTML=svgI(g.ico,16)+`<span>${g.name}</span><i class="gn"></i>`;
   b.addEventListener('click',()=>{const ks=CATS.map((c,k)=>k).filter(k=>grpOf(k)===gi&&!catBtns[k].hidden);const k=ks.includes(grpLast[gi])?grpLast[gi]:ks[0];if(k!=null)showCat(k)});grpsEl.append(b);grpBtns.push(b)});
@@ -7905,7 +7905,7 @@ const pad2=n=>String(n).padStart(2,'0');
 function clockText(t){const m=Math.floor(t);return`Dz. ${Math.floor(m/1440)+1} · ${pad2(Math.floor(m/60)%24)}:${pad2(m%60)}`}
 const sgn=(n,u)=>{const r=(Math.abs(n)>=10?Math.round(n):Math.round(n*10)/10)||0;return`<span class="${r>0?'pos':r<0?'neg':''}">${r>0?'+':''}${mw(r)}${u?' '+u:''}</span>`};
 function avg(list,f){return list.length?list.reduce((a,o)=>a+f(o),0)/list.length:0}
-const TCAT={};for(const C of CATS)for(const t of C.tools)TCAT[t]=C.name;TCAT.lpole='Energia';const PCATS=['Domy','Przemysł','Usługi','Rozrywka','Turystyka','Policja','Straż','Transport','Spedycja','Woda','Odpady','Energia','Farmy','Zieleń'];
+const TCAT={};for(const C of CATS)for(const t of C.tools)TCAT[t]=C.name;TCAT.lpole='Energia';const PCATS=['Domy','Przemysł','Magazyny','Usługi','Rozrywka','Turystyka','Policja','Straż','Transport','Spedycja','Woda','Odpady','Energia','Farmy','Zieleń'];
 let stTab='fin';{const rn=document.getElementById('r-needs');if(rn)rn.addEventListener('click',()=>{stTab='prod';toggleStats(true)})}
 for(const b of document.querySelectorAll('[data-st]'))b.addEventListener('click',()=>{stTab=b.dataset.st;renderStats()});
 function renderNeeds(){const el=document.getElementById('stNeeds');if(!el)return;const ref=hist[hist.length-1]||cur;let homes=0,pop=0;const sum={};for(const n of NEEDS)sum[n.k]=0;
@@ -10513,7 +10513,7 @@ const LT_TR=[
 [", straty −{} T¢", ", losses −{} T¢", ", Verluste −{} T¢", ", pertes −{} T¢"],
 ["(bez budowy, ulepszeń i pożyczek)", "(without building, upgrades and loans)", "(ohne Bau, Upgrades und Kredite)", "(sans constructions, améliorations ni prêts)"],
 ["Bilans pojawi się po pierwszej pełnej godzinie gry", "The balance appears after the first full game hour", "Die Bilanz erscheint nach der ersten vollen Spielstunde", "Le solde apparaît après la première heure de jeu complète"],
-["Magazyny", "Warehouses", "Lager", "Entrepôts"],
+["Magazyny", "Storage", "Lager", "Stockage"],
 ["Magazyny są puste.", "The warehouses are empty.", "Die Lager sind leer.", "Les entrepôts sont vides."],
 ["Wolne miejsce: {} kg", "Free space: {} kg", "Freier Platz: {} kg", "Espace libre : {} kg"],
 ["Brak magazynów: postaw magazyn, żeby przechowywać towar.", "No warehouses: build a warehouse to store goods.", "Keine Lager: baue ein Lager, um Waren zu lagern.", "Pas d'entrepôts : construis un entrepôt pour stocker les marchandises."],
