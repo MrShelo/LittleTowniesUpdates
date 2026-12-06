@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.7.5';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.6';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -5389,6 +5389,7 @@ function arrive(c){
   if(c.mover){if(d&&HLV[d.t])moveIn(c.dest,d,c.mover);c.mover=null;return removeCar(c)}
   if(c.kind==='visitor'){if(d&&SERVICES.includes(d.t))serve(c,d,c.dest);return c.walk?removeCar(c):visitorLeave(c)}
   if(c.kind==='commuter'){
+    if(c.vis)return removeCar(c);
     if(c.wk!=null){if(d&&(isWork(d.t)||isFarm(d.t)||JOBX(d.t))&&!SH12(d.t)){d.staff=d.staff||[];if(d.staff.length<stCap(d,c.dest)){d.staff.push({h:c.home,tier:c.tier??3,until:gameT+420+Math.random()*120,e:c.wk});return removeCar(c)}}if(c.dest===c.home)return removeCar(c);return goBack(c,c.dest,c.home)}
     if(d&&SERVICES.includes(d.t))serve(c,d,c.dest);
     else if(d&&isWork(d.t)&&!d.powered)float(c.dest,'brak prądu','warn');
@@ -6554,7 +6555,8 @@ const SVC_CREW={policeS:{min:3,max:5},policeB:{min:5,max:8},hqPolice:{min:10,max
   schoolS:{min:2,max:3},school:{min:3,max:5},lyceum:{min:4,max:6},techn:{min:4,max:6},uni:{min:8,max:12},roadSvc:{min:2,max:4}};
 Object.assign(CREW,SVC_CREW);JOB_X.push(...Object.keys(SVC_CREW));const isSvcJob=t=>!!SVC_CREW[t];
 /* 8.4.49: places on two fixed 12-hour shifts: the city services and the shops, restaurant, supermarket and gallery */
-const SH12_T=new Set(['shop','shop1','restaurant','supermarket','gallery']),SH12=t=>!!SVC_CREW[t]||SH12_T.has(t);
+/* 8.7.6: every workplace runs the two 12-hour shifts now: day 8:00–20:00 and night 20:00–8:00, half of its staff on each, so it can work round the clock */
+const SH12=t=>!!(SVC_CREW[t]||JOBX(t)||isWork(t)||isFarm(t));
 /* a shop with fewer people on shift than its minimum crew is closed: nobody goes shopping there */
 const shopOpen=i=>{const d=grid[i];if(!d||d.off||d.ruin)return false;if(globalThis.__staffFree||!JOBX(d.t))return true;return(d.staff||[]).length>=crewOf(d.t).min};
 /* raw effectiveness: 0 below the minimum crew, else the crew's education (65–100%) and how full the crew is */
@@ -6593,15 +6595,20 @@ function jobTick(dt){jobAcc+=dt;if(jobAcc<10)return;jobAcc=0;try{svcTick()}catch
      with the car limit reached the worker gets there without a car on the map */
   for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;for(const q of c.pp)if(q.j>=0&&q.s===0&&!(q.sh>gameT)&&isJobB(q.j,grid[q.j])&&!SH12(grid[q.j].t)&&Math.random()<0.5)goShift(h,c,q)}svcStaff()}
 /* 8.4.48: the staff of a city service: its workers alternate between crew 1 (12:00–24:00) and crew 2 (0:00–12:00); the crew on duty is in the building, without driving there */
-let svcHalf=-1;const svcCrewNow=()=>((gameT%1440)+1440)%1440>=720?0:1;
-function svcStaff(){const half=svcCrewNow();svcHalf=half;const W=new Map();for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;c.pp.forEach((q,k)=>{if(q.j>=0&&grid[q.j]&&SH12(grid[q.j].t)){let l=W.get(q.j);if(!l)W.set(q.j,l=[]);l.push({h,q,c})}})}
-  const end=gameT-(((gameT%720)+720)%720)+720;for(let i=0;i<N*N;i++){const d=grid[i];if(!d||!SH12(d.t))continue;const l=W.get(i)||[];d.staff=[];d.crewN=[0,0];
-    l.forEach((w,k)=>{const cr=k%2;if(canWork(w.q)&&w.q.s===0){d.crewN[cr]++;if(cr===half)d.staff.push({h:w.h,tier:w.c.happy??3,until:end,e:EFF[w.q.ed||0],svc:1})}})}}
+let svcHalf=-1;const svcCrewNow=()=>{const t=((gameT%1440)+1440)%1440;return t>=480&&t<1200?0:1};
+const shiftEndT=()=>{const t=((gameT%1440)+1440)%1440,d0=gameT-t;return t<480?d0+480:t<1200?d0+1200:d0+1440+480};
+function svcStaff(){const half=svcCrewNow(),chg=svcHalf>=0&&svcHalf!==half;svcHalf=half;const W=new Map();for(let h=0;h<N*N;h++){const c=grid[h];if(!c||!c.pp||!HLV[c.t]||c.aband)continue;c.pp.forEach((q,k)=>{if(q.j>=0&&grid[q.j]&&SH12(grid[q.j].t)){let l=W.get(q.j);if(!l)W.set(q.j,l=[]);l.push({h,q,c})}})}
+  const end=shiftEndT();for(let i=0;i<N*N;i++){const d=grid[i];if(!d||!SH12(d.t))continue;const l=W.get(i)||[],old=d.staff||[];d.staff=[];d.crewN=[0,0];
+    /* at a shift change part of the outgoing crew drives home (or shopping) and part of the incoming crew drives in: only to show the commute, the crew is on duty either way */
+    if(chg&&!SVC_CREW[d.t])for(const w of old)if(Math.random()<0.35&&cars.length<PEOPLE_CARS*0.8)try{shiftEnd(i,d,w)}catch(e){}
+    l.forEach((w,k)=>{const cr=k%2;if(canWork(w.q)&&w.q.s===0){d.crewN[cr]++;if(cr===half){d.staff.push({h:w.h,tier:w.c.happy??3,until:end,e:EFF[w.q.ed||0],svc:1});
+      if(chg&&!SVC_CREW[d.t]&&Math.random()<0.35&&cars.length<PEOPLE_CARS*0.8){const e=entryOf(w.h),ej=entryOf(i);if(e>=0&&ej>=0){const b=bfs(e);if(b.dist[ej]>=0){cur.trips++;goTrip('commuter',b,{i,e:ej,d:b.dist[ej]},{home:w.h,dest:i,tier:w.c.happy??3,wk:EFF[w.q.ed||0],vis:1})}}}}}})}}
 function goShift(h,c,q){const d=grid[q.j],eff=EFF[q.ed||0];q.sh=gameT+720;const e=entryOf(h),ej=entryOf(q.j);
   if(cars.length<PEOPLE_CARS*0.85&&e>=0&&ej>=0){const b=bfs(e);if(b.dist[ej]>=0){cur.trips++;goTrip('commuter',b,{i:q.j,e:ej,d:b.dist[ej]},{home:h,dest:q.j,tier:c.happy??3,wk:eff});return}}
   d.staff=d.staff||[];if(d.staff.length<stCap(d,q.j))d.staff.push({h,tier:c.happy??3,until:gameT+480,e:eff})}
 const effAvg=d=>{const s=d&&d.staff||[];return s.length?s.reduce((a,w)=>a+(w.e??1),0)/s.length:1};
-const crewOf=t=>{const C=CREW[t]||{min:3,max:5};return LAW('cm_plan')?{min:Math.max(1,C.min-1),max:C.max}:C},SHIFT_RATE=0.18;
+/* 8.7.6: a place works with at least 20% of its full shift crew */
+const crewOf=t=>{const C=CREW[t]||{min:3,max:5},mn=Math.max(1,Math.ceil(C.max*0.2));return{min:LAW('cm_plan')?Math.max(1,mn-1):mn,max:C.max}},SHIFT_RATE=0.18;
 function crewBoost(d){const n=(d.staff||[]).length,S=crewOf(d.t);return n<S.min?0:1+(LAW('cm_hero')?0.03:0.02)*Math.max(0,n-S.max)}
 function shiftEnd(i,d,w){const h=w.h,hc=grid[h];if(!hc||!hc.pp)return;const e=entryOf(i);if(e<0)return;const b=bfs(e);
   /* a worker short of something goes shopping first, then home */
@@ -7627,10 +7634,10 @@ function renderInsp(){if(cutMark)cutMark.visible=false;const i=inspI,c=grid[i];i
       return`<button class="chipb gch" style="--gc:${col};--gi:${icoInk(col)}" data-slot="${j}" data-sk="${k}" aria-pressed="${on}"><i></i>${LMETA(k).name}</button>`}).join('')}</div></div>`).join('')}
   if(c.t==='smallfac')c.line='mix';
   if(isFarm(c.t)&&c.cl){const h=grid[c.cl.hub],n=h?(h.staff||[]).length:0,S=crewOf(c.t),need=Math.max(1,Math.ceil(S.min*Math.min(4,1+(c.cl.tiles.length-1)/4))),f=farmCrew(c.cl);R('Pracownicy na farmie',`${n} (potrzeba ${need}) · wydajność ${Math.round(f*100)}%`,n<need?'warnv':'')}
-  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t,i).max}`);
+  if(JOBX(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length;R('Zmiana',svcCrewNow()?'nocna 20:00–8:00':'dzienna 8:00–20:00');R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · zamknięte':''),n<S.min?'warnv':'');R('Zatrudnieni',`${c.jobs||0} / ${JC(c.t,i).max}`);
     if(isSvcJob(c.t)){const m=svM(c);R('Skuteczność służby',m?`zasięg ${Math.round(m*100)}% · wykształcenie załogi ${Math.round(effAvg(c)*100)}%`:'stoi: za mało pracowników',m?'':'warnv')}}
   if(isJobB(i,c)&&!JOBX(c.t)&&c.jobs!=null)R('Zatrudnieni',`${c.jobs} / ${JC(c.t,i).max} · wydajność ${Math.round(effAvg(isFarm(c.t)&&c.cl?grid[c.cl.hub]:c)*100)}%`);
-  if(isWork(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length,bo=crewBoost(c);R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · za mało, linia stoi':n>S.max?` · +${Math.round((bo-1)*100)}% wydajności`:''),n<S.min?'warnv':'')}
+  if(isWork(c.t)){const S=crewOf(c.t),n=(c.staff||[]).length,bo=crewBoost(c);R('Zmiana',svcCrewNow()?'nocna 20:00–8:00':'dzienna 8:00–20:00');R('Pracownicy na zmianie',`${n} (obsada ${S.min}–${S.max})`+(n<S.min?' · za mało, linia stoi':n>S.max?` · +${Math.round((bo-1)*100)}% wydajności`:''),n<S.min?'warnv':'')}
   if(isFactory(c.t)){R('Przetwarzanie',c.prod?`${GOODS[c.prod.k].name}: ${mw(Math.round(c.prod.u*10)/10)} kg · gotowe za ${Math.max(1,Math.ceil(c.prod.t))} min`:facLack(c)?'czeka na surowce':'zbiera zmianę (2 zmiany = partia)');
     const ok=Object.entries(c.out||{}).filter(([k,v])=>v>0.05);R('Gotowe do odbioru',ok.length?ok.map(([k,v])=>`${mw(Math.round(v*10)/10)} kg ${GOODS[k].name.toLowerCase()}`).join(', '):'nic')}
   if(isFactory(c.t)&&!isBigF(c.t)){const L=LINES[c.line]||LINES.mix;R('Produkuje',`<span class="sw2" style="background:${LMETA(c.line).col}"></span>${LMETA(c.line).name}`);R('Partia',`${mw(Math.round((TRUCK_LOAD*(c.up?1.5:1)*(c.up2?1.5:1)*(c.t==='smallfac'?0.5:1)*(fOn(c)?0.9:1)*(c.techB?1.05:1)+1)*10)/10)} kg`);
@@ -10058,6 +10065,9 @@ const LT_TR=[
 ["{} w kolejce · do {}/godz. · tłok!", "{} in the queue · up to {}/h · crowded!", "{} in der Schlange · bis {}/Std. · Gedränge!", "{} dans la file · jusqu'à {}/h · bondé !"],
 ["· tłok!", "· crowded!", "· Gedränge!", "· bondé !"],
 ["brak", "none", "keine", "aucune"],
+["Zmiana", "Shift", "Schicht", "Équipe"],
+["nocna 20:00–8:00", "night 20:00–8:00", "Nacht 20:00–8:00", "nuit 20:00–8:00"],
+["dzienna 8:00–20:00", "day 8:00–20:00", "Tag 8:00–20:00", "jour 8:00–20:00"],
 ["Pod tunelem ani mostem kolejowym nie poprowadzisz tunelu drogowego.", "A road tunnel cannot run under a rail tunnel or rail bridge.", "Unter einem Bahntunnel oder einer Bahnbrücke kann kein Straßentunnel verlaufen.", "Un tunnel routier ne peut pas passer sous un tunnel ou un pont ferroviaire."],
 ["Pod tym fragmentem ulicy tunelu kolejowego nie poprowadzisz (wjazd, przystanek, przejście, przejazd, słup albo rondo).", "A rail tunnel cannot run under this bit of street (entry road, stop, crossing, level crossing, pole or roundabout).", "Unter diesem Straßenstück kann kein Bahntunnel verlaufen (Zufahrt, Haltestelle, Übergang, Bahnübergang, Mast oder Kreisverkehr).", "Un tunnel ferroviaire ne peut pas passer sous ce bout de rue (entrée, arrêt, passage, passage à niveau, poteau ou rond-point)."],
 ["Tunel kolejowy pod ulicą przedłuża tunel albo tory, które dochodzą do ulicy.", "A rail tunnel under a street continues a tunnel or a track that reaches the street.", "Ein Bahntunnel unter einer Straße setzt einen Tunnel oder Gleise fort, die bis an die Straße reichen.", "Un tunnel ferroviaire sous une rue prolonge un tunnel ou une voie qui arrive à la rue."],
