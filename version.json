@@ -1,1 +1,1 @@
-{"v": "8.7.3", "notes": "Elektrownia geotermalna nie wyłącza się po wczytaniu zapisu ani przy chwilowym braku wody (pamięta stan wody przez 2 godziny gry i w zapisie)"}
+{"v": "8.7.4", "notes": "Samouczek liczy drogi od każdego wjazdu do miasta; droga wjazdowa nie stoi na wysokim nasypie (najwyżej 3 poziomy nad terenem, wyżej tunel lub inne miejsce)"}

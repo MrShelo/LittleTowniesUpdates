@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.7.3';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.4';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -6329,7 +6329,9 @@ function makeEntries(){if(grid.some(c=>c&&c.edge&&DRIVE[c.t]))return makeRailEnt
     if(tiles.some(t=>grid[t]||water[t]||hgt[t]<H_LAND))continue;
     /* 8.5.8: the road runs on the ground at the height of the land it leads into (the inner end), also on a raised plateau;
        flat ground is preferred; only a real mountain in the way (3+ levels above that) is crossed in a tunnel, with an ordinary road on the flat part behind it; small bumps are levelled */
-    const base=hgt[tiles[tiles.length-1]];
+    /* 8.7.4: the road is never more than 3 levels (6 height steps) above the ground under it: a spot that would need a taller embankment is skipped;
+       late tries take the lowest ground of the strip as the road height and tunnel through what stands 1.5+ levels above it */
+    let base=hgt[tiles[tiles.length-1]];const lo=Math.min(...tiles.map(t=>hgt[t]));if(base-lo>2){if(tries<60)continue;if(base-lo>6)base=lo}
     if(tries<25&&tiles.some(t=>hgt[t]!==H_LAND))continue;
     if(tries<45&&tiles.some(t=>hgt[t]!==base))continue;
     if(tries<60&&tiles.some(t=>hgt[t]!==base&&hgt[t]<base+3&&Math.abs(hgt[t]-base)>1))continue;
@@ -8580,7 +8582,8 @@ fr:{who:'Maire de la ville voisine',next:'Suivant',end:'Terminer',skip:'Passer l
  k:{1:'Déplacer et tourner la vue',2:'Survoler les outils en surbrillance',3:'Routes reliées à l\'entrée',4:'Maisons le long de la route',5:'Éolienne avec un transformateur à côté',7:'Une maison avec de l\'eau',9:'Petit entrepôt',10:'Fermes de légumes',11:'Dépôt de fret et commande d\'import',12:'Magasin',13:'Décharge',14:'Ouvrir « Production et besoins »'}}};
 const tutLang=()=>TUT_L[(window.LT_lang&&LT_lang())||'pl']||TUT_L.pl;
 /* how many street tiles the town entrance already reaches */
-function tutRoadsN(){let e=-1;for(let i=0;i<N*N;i++)if(grid[i]&&grid[i].edge&&isDrive(i)){e=i;break}if(e<0)return 0;const B=bfs(e);let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&STREET[c.t]&&!c.edge&&B.dist[i]>=0)n++}return n}
+/* 8.7.4: every town entrance counts, not just the first one found */
+function tutRoadsN(){const ok=new Uint8Array(N*N);let any=false;for(let e=0;e<N*N;e++){if(!(grid[e]&&grid[e].edge&&isDrive(e))||ok[e])continue;any=true;const B=bfs(e);for(let i=0;i<N*N;i++)if(B.dist[i]>=0)ok[i]=1}if(!any)return 0;let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&STREET[c.t]&&!c.edge&&ok[i])n++}return n}
 function tutHousesN(){let n=0;for(let i=0;i<N*N;i++){const c=grid[i];if(c&&HLV[c.t]&&entryOf(i)>=0)n++}return n}
 /* opens the inspector of the first building that matches and turns the camera to it */
 function tutLook(pred){let i=-1;for(let k=0;k<N*N;k++)if(grid[k]&&grid[k].t!=='part'&&pred(k)){i=k;break}if(i<0)return false;try{selectTool('view')}catch(e){}
