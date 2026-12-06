@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.7.4';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.7.5';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -2905,7 +2905,7 @@ const facCap=c=>FAC[c.t].cap*(c.t==='landfill'?(c.lfN||1):c.t==='incinerator'&&!
 const facTrucks=c=>c.t==='landfill'?Math.min(4,1+Math.ceil((c.lfN||1)/2)):FAC[c.t].trucks;
 const parkR=c=>DEF[c.t].r+(c.up?1:0)+1;
 const PARKS=['park1','park2','park3'];
-const CATS=[{name:'Drogi',tools:['road','road2','road3','roundabout','highway','bridge','tunnel','crosswalk']},{name:'Teren',tools:['tUp','tDown','tLevel','tSmooth','fill']},{name:'Transport',tools:['busStop','busDepot','rail','railTunnel','trainSt','taxi','airport']},{name:'Spedycja',tools:['impDep','freightSt','shipC']},{name:'Domy',tools:['house','tenement','block','modern']},{name:'Przemysł',tools:['factory','smallfac','factoryB','mine','mineB','pitS','pitB','combine']},{name:'Magazyny',tools:['smallwh','warehouse','warehouseB']},{name:'Farmy',tools:['farmveg','farmdairy','farmgrain','farmcotton','farmwood']},{name:'Usługi',tools:['shop','shop1','supermarket','gallery','bank','bankG','retire']},{name:'Rozrywka',tools:['restaurant','cinema','theater','casino','stadium']},{name:'Turystyka',tools:['hotelS','hotelB']},{name:'Policja',tools:['policeS','policeB','prisonS','prison','hqPolice']},{name:'Straż',tools:['fireS','fireB','heliB']},{name:'Zdrowie',tools:['clinic','hosp','hospC','cemS','cemB','crem']},{name:'Edukacja',tools:['schoolS','school','lyceum','techn','uni']},{name:'Energia',tools:['pole','poleline','transformer','hvpole','wind','coal','biomass','hydro','hydrogen']},{name:'Zieleń',tools:['park1','park2','park3']},{name:'Odpady',tools:['landfill','incS','incinerator','recycler','recycB','roadSvc']},{name:'Woda',tools:['pipe','tower','pump','pumpB','treatment','outlet','outletB']},{name:'Urzędowe',tools:['cityHall']}];
+const CATS=[{name:'Drogi',tools:['road','road2','road3','roundabout','highway','bridge','tunnel','crosswalk']},{name:'Teren',tools:['tUp','tDown','tLevel','tSmooth','fill']},{name:'Transport',tools:['busStop','busDepot','rail','railTunnel','trainSt','taxi','airport']},{name:'Spedycja',tools:['impDep','freightSt','shipC']},{name:'Domy',tools:['house','tenement','block','modern']},{name:'Przemysł',tools:['factory','smallfac','factoryB','mine','mineB','pitS','pitB','combine']},{name:'Magazyny',tools:['smallwh','warehouse','warehouseB']},{name:'Farmy',tools:['farmveg','farmdairy','farmgrain','farmcotton','farmwood']},{name:'Usługi',tools:['shop','shop1','supermarket','gallery','bank','bankG','retire']},{name:'Rozrywka',tools:['restaurant','cinema','theater','casino','stadium']},{name:'Turystyka',tools:['hotelS','hotelB']},{name:'Policja',tools:['policeS','policeB','prisonS','prison','hqPolice']},{name:'Straż',tools:['fireS','fireB','heliB']},{name:'Zdrowie',tools:['clinic','hosp','hospC','cemS','cemB','crem']},{name:'Edukacja',tools:['schoolS','school','lyceum','techn','uni']},{name:'Energia',tools:['pole','transformer','hvpole','wind','coal','biomass','hydro','hydrogen']},{name:'Zieleń',tools:['park1','park2','park3']},{name:'Odpady',tools:['landfill','incS','incinerator','recycler','recycB','roadSvc']},{name:'Woda',tools:['pipe','tower','pump','pumpB','treatment','outlet','outletB']},{name:'Urzędowe',tools:['cityHall']}];
 const WIND_MW=2,windMW=i=>window.__testUnlock&&!window.__testHills?6:Math.max(2,Math.min(10,hgt[i]/2)), COAL_MW=20, COAL_BURN=8, BIO_MW=30, BIO_UP=20, BIO_BURN=8;
 const TOOLS=['view','bulldoze','road','pole','poleline','poleDel','house','factory','warehouse','impDep','shop','bank','wind','transformer','coal','park1','park2','park3','smallwh'];
 const BASE_MONEY=4000, BANK_CAP=6000, WH_CAP=60, SALE=25, TRUCK_LOAD=4, MAX_CARS=Infinity, PEOPLE_CARS=Infinity;/* 8.4.32: no vehicle limit — far and off-screen vehicles are culled instead */
@@ -3002,7 +3002,18 @@ const wallTex=(()=>{const R=256,cv=document.createElement('canvas');cv.width=cv.
   g.strokeStyle='rgba(0,0,0,.14)';g.lineWidth=1.2;for(let k=0;k<18;k++){let x=r()*R,y=r()*R;g.beginPath();g.moveTo(x,y);for(let m=0;m<4;m++){x+=(r()-0.5)*16;y+=4+r()*8;g.lineTo(x,y)}g.stroke()}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})();
 /* 8.6.3: two materials: stone texture for real rock faces, plain for river banks and low steps (half a level or one level) */
-const banks=new THREE.Mesh(new THREE.BufferGeometry(),[new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,map:wallTex}),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide})]);
+/* 8.7.5: low steps get a sandy texture (stronger next to rocky ground, very gentle elsewhere); every textured wall fades its texture
+   gradually from the top edge down (vertex attribute ts = texture strength), so walls no longer switch hard between patterned and plain */
+const sandTex=(()=>{const R=256,cv=document.createElement('canvas');cv.width=cv.height=R;const g=cv.getContext('2d'),r=seeded(5531);g.fillStyle='#e6e6e6';g.fillRect(0,0,R,R);
+  const W=(f,x,y,w,h)=>{g.fillStyle=f;for(const ox of[-R,0,R])for(const oy of[-R,0,R])g.fillRect(x+ox,y+oy,w,h)};
+  for(let k=0;k<9;k++){let y=r()*R;const a=r()*6,ph=r()*6.28;g.strokeStyle=r()<0.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.06)';g.lineWidth=2+r()*3;for(const oy of[-R,0,R]){g.beginPath();for(let x=-8;x<=R+8;x+=8){const yy=y+oy+Math.sin(x/26+ph)*a;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}}
+  for(let k=0;k<40;k++){const w=10+r()*30,h=5+r()*10;W(r()<0.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.12)',r()*R,r()*R,w,h)}
+  for(let k=0;k<1400;k++){const s=r()<0.85?1:2;W(r()<0.5?'rgba(0,0,0,.18)':'rgba(255,255,255,.32)',r()*R,r()*R,s,s)}
+  for(let k=0;k<30;k++){const s=2+r()*3;W('rgba(0,0,0,.14)',r()*R,r()*R,s,s*0.8)}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})();
+const wallFade=m=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float ts;varying float vTs;').replace('#include <uv_vertex>','#include <uv_vertex>\nvTs=ts;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTs;').replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 sampledDiffuseColor=texture2D(map,vMapUv);diffuseColor*=mix(vec4(1.0),sampledDiffuseColor,clamp(vTs,0.0,1.0));\n#endif')};m.customProgramCacheKey=()=>'wallFade';return m};
+const banks=new THREE.Mesh(new THREE.BufferGeometry(),[wallFade(new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,map:wallTex})),wallFade(new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,map:sandTex})),new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide})]);
 /* the Oriental stone columns: bands of sandstone, cream and almost white rock */
 const ORW_BANDS=['#b8905f','#a88a6a','#e6d8b8','#efe6d2','#d9c49a','#f4f0e6','#c9a77a','#e9dcc0'].map(c=>new THREE.Color(c));/* 8.5.5: the stone columns of the Oriental coasts are warm sandstone, darker at the foot */const ORW_LO=new THREE.Color('#5e4a38'),ORW_LO2=new THREE.Color('#6b5040'),ORW_HI=new THREE.Color('#b8905f'),ORW_HI2=new THREE.Color('#a88a6a');
 const WALL_C={e:new THREE.Color('#8f7350'),r:new THREE.Color('#7d7870'),rl:new THREE.Color('#6a655e')};banks.receiveShadow=true;banks.frustumCulled=false;scene.add(banks);
@@ -3052,7 +3063,9 @@ const tYi=i=>water[i]?0:lvY(hgt[i]);
 const surfY=i=>{const c=grid[i];if(c&&c.t==='bridge')return lvY(rh(i))+0.05;if(water[i])return wSurfY(i);const k=i*4;return Math.max(cornH[k],cornH[k+1],cornH[k+2],cornH[k+3],fld[i]?lvY(fld[i]-1):-9)};
 /* the two ends of a tile edge, seen from tile i: [corner A, corner B] indices */
 const EDGE_C={'1,0':[3,2],'-1,0':[0,1],'0,1':[1,2],'0,-1':[0,3]};
-function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI=[],BI2=[],BC=[],BU=[];let wallW=false;const LOWW=lvY(2)-lvY(0)+0.005;
+function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI=[],BI2=[],BI3=[],BC=[],BU=[],BT=[];let wallW=false,wallLo=0,wallHi=0;
+  /* rocky surroundings: within 2 tiles the ground spans 2.5+ levels -> the sandy texture on low steps is strong there */
+  const rockN=new Uint8Array(N*N);for(let i=0;i<N*N;i++){const x=i%N,z=(i/N)|0;let lo=1e9,hi=-1e9;for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const h=hgt[idx(nx,nz)];if(h<lo)lo=h;if(h>hi)hi=h}rockN[i]=hi-lo>=5?1:0}const LOWW=lvY(2)-lvY(0)+0.005;
   /* 8.2.1: the edge mist follows the terrain: raised tiles and their walls near the border get the same mist as the ground */
   const MP=[],MU=[],MI=[],inB=(x,z)=>Math.min(x,z,N-1-x,N-1-z)<=6,mv=(x,y,z)=>{MP.push(x,y,z);MU.push((x+150)/300,(150-z)/300)};
   /* high cliffs are grey rock, low banks brown earth */
@@ -3061,12 +3074,14 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
     const tall=Math.max(a1-a0,b1-b0);if(mapType==='orient'&&Math.max(a1,b1)>lvY(H_LAND+7)&&tall>0.5&&!(volc&&volcLock[wallI])&&!wallB){
       /* orient columns: split into horizontal bands, each its own shade (sandstone, cream, white) */
       /* the bands sit at fixed heights, so the layers run on across neighbouring tiles like real rock strata; each tile only shifts the shade a little */
-      const BH=0.27,lo=Math.min(a0,b0),hi=Math.max(a1,b1),jt=0.96+0.08*((((wallI*2654435761)>>>0)%1000)/1000);wallB=true;
+      const BH=0.27,lo=Math.min(a0,b0),hi=Math.max(a1,b1);wallLo=lo;wallHi=hi;const jt=0.96+0.08*((((wallI*2654435761)>>>0)%1000)/1000);wallB=true;
       for(let m=Math.floor(lo/BH);m*BH<hi;m++){const y0=Math.max(lo,m*BH),y1=Math.min(hi,(m+1)*BH);if(y1-y0<1e-4)continue;const t0=(y0-lo)/(hi-lo),t1=(y1-lo)/(hi-lo);
         const r=((((m+97)*2246822519)^0x5bd1e995)>>>0)%1000/1000,C=ORW_BANDS[(r*ORW_BANDS.length)|0],dk=(0.84+0.16*Math.min(1,(y0-lo)/0.6))*jt;
         wallBC=[C.clone().multiplyScalar(Math.min(1,dk*0.95)),C.clone().multiplyScalar(Math.min(1,dk))];wall(ax,az,bx,bz,a0+(a1-a0)*t0,a0+(a1-a0)*t1,b0+(b1-b0)*t0,b0+(b1-b0)*t1)}
       wallB=false;wallBC=null;return}
-    const b=BP.length/3;BP.push(ax,a0,az, bx,b0,bz, bx,b1,bz, ax,a1,az);(wallW||(!wallB&&tall<=LOWW)?BI2:BI).push(b,b+1,b+2,b,b+2,b+3);{const ua=(ax+az)*0.55,ub=(bx+bz)*0.55,V=1.4;BU.push(ua,a0*V, ub,b0*V, ub,b1*V, ua,a1*V)}
+    const b=BP.length/3;BP.push(ax,a0,az, bx,b0,bz, bx,b1,bz, ax,a1,az);const sandy=!wallB&&tall<=LOWW;(wallW?BI3:sandy?BI2:BI).push(b,b+1,b+2,b,b+2,b+3);
+    {/* texture strength: full at the top edge, fading towards the foot of the wall */const L=wallB?wallLo:Math.min(a0,b0),H=wallB?wallHi:Math.max(a1,b1),f=y=>H-L<1e-4?1:0.35+0.65*Math.max(0,Math.min(1,(y-L)/(H-L))),k=sandy?(wallI>=0&&rockN[wallI]?0.9:0.28):1;
+      BT.push(f(a0)*k,f(b0)*k,f(b1)*k,f(a1)*k)}{const ua=(ax+az)*0.55,ub=(bx+bz)*0.55,V=1.4;BU.push(ua,a0*V, ub,b0*V, ub,b1*V, ua,a1*V)}
     const rk=Math.max(a1,b1)>lvY(H_LAND+7),vw=volc&&volcLock[wallI],os=rk&&mapType==='orient',ov=os?(((wallI*2654435761)>>>0)%1000)/1000:0,lo=wallBC?wallBC[0]:vw?VWALL_LO:os?ORW_LO.clone().lerp(ORW_LO2,ov):rk?WALL_C.rl:WALL_C.e,hi=wallBC?wallBC[1]:vw?VWALL_HI:os?ORW_HI.clone().lerp(ORW_HI2,ov):rk?WALL_C.r:WALL_C.e;BC.push(lo.r,lo.g,lo.b, lo.r,lo.g,lo.b, hi.r,hi.g,hi.b, hi.r,hi.g,hi.b)};
   for(let i=0;i<N*N;i++){const x=i%N,z=(i/N)|0,x0=x-HALF,z0=z-HALF,k=i*4;
     if(!water[i]){const b=P.length/3;P.push(x0,cornH[k]+0.001,z0, x0,cornH[k+1]+0.001,z0+1, x0+1,cornH[k+2]+0.001,z0+1, x0+1,cornH[k+3]+0.001,z0);
@@ -3089,7 +3104,7 @@ function buildLand(){calcCorners();landDirty=false;const P=[],U=[],I=[],BP=[],BI
     fogRing.material.side=THREE.DoubleSide;edgeMist=new THREE.Mesh(mg,fogRing.material);edgeMist.renderOrder=5;edgeMist.frustumCulled=false;scene.add(edgeMist)}}catch(e){console.warn(e)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
   ground.geometry.dispose();ground.geometry=g;
-  const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));w.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));w.setAttribute('uv',new THREE.Float32BufferAttribute(BU,2));w.setIndex(BI.concat(BI2));w.addGroup(0,BI.length,0);w.addGroup(BI.length,BI2.length,1);w.computeVertexNormals();
+  const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(BP,3));w.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));w.setAttribute('uv',new THREE.Float32BufferAttribute(BU,2));w.setAttribute('ts',new THREE.Float32BufferAttribute(BT,1));w.setIndex(BI.concat(BI2,BI3));w.addGroup(0,BI.length,0);w.addGroup(BI.length,BI2.length,1);w.addGroup(BI.length+BI2.length,BI3.length,2);w.computeVertexNormals();
   banks.geometry.dispose();banks.geometry=w;try{orientDeco()}catch(e){console.warn('orientDeco',e)}}
 
 /* 8.5.5 Oriental coasts: the stone columns get rock outcrops and ledges of greenery on their walls (shrubs in bands, the odd single bush)
