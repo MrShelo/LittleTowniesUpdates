@@ -1,1 +1,1 @@
-{"v": "8.8.0", "notes": "Wielopoziomowość: tunele to osobny poziom pod ziemią – nie łączą się z ulicami obok ani nad nimi i nie są skrzyżowaniem; nad tunelem drogowym i kolejowym postawisz ulice, skrzyżowania, przystanki i budynki; tunel ma najwyżej 3 pasy (autostrada zwęża się do trzypasmówki); tunel kolejowy przejdzie pod budynkami"}
+{"v": "8.8.1", "notes": "Tunel pod budynkiem, pod którym już biegnie tunel: drugi tunel z boku tworzy skrzyżowanie pod ziemią zamiast błędu; budynki można stawiać też nad skrzyżowaniami i zakrętami tuneli (drogowych i kolejowych)"}

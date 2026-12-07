@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.8.0';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.8.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -3048,7 +3048,7 @@ const linkH=(i,j)=>{if((hasTop(i)&&!(UGV&&UGV.has(i)))||(hasTop(j)&&!(UGV&&UGV.h
   if(nbBlock(i,j))return false;
   /* a street above a tunnel never joins a road at the tunnel's depth */
   for(const[a,b]of[[i,j],[j,i]])if(hasTop(a)&&!isUT(a)&&!isUT(b)&&Math.abs(UT.get(a).th-rh(b))<=1&&Math.abs(hgt[a]-rh(b))>1)return false;
-  {const ui=isUT(i),uj=isUT(j);if(ui||uj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isUT(a)&&(UT.get(a).ax==='x')!==X)return false;const o=ui?j:i,g=grid[o];if(!g||!(g.t==='tunnel'||isUT(o)||(DRIVE[g.t]&&g.t!=='bridge')))return false;return Math.abs(utH(i)-utH(j))<=(isUT(o)||g.t==='tunnel'?1:SLOPE_MAX)}}{const X=Math.abs(i-j)===1;for(const[a,b]of[[i,j],[j,i]])if(railOv(a)&&(grid[a].ov==='x')!==X&&grid[b]&&(DRIVE[grid[b].t]||railOv(b)))return false}{const ri=isRUT(i),rj=isRUT(j);if(ri||rj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isRUT(a)&&(RUT.get(a).ax==='x')!==X)return false;const o=ri?j:i,g=grid[o];if(!g||!(g.t==='rail'||isRUT(o)))return false;const dd=Math.abs(rh(i)-rh(j));return dd<=1||(g.t==='rail'&&!g.tun&&dd<=SLOPE_MAX&&rampable(o))}}const d=Math.abs(rhD(i,j)-rhD(j,i));if(d<=1)return true;if(d>SLOPE_MAX)return false;const ci=grid[i],cj=grid[j];
+  {const ui=isUT(i),uj=isUT(j);if(ui||uj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isUT(a)&&UT.get(a).ax!=='+'&&(UT.get(a).ax==='x')!==X)return false;const o=ui?j:i,g=grid[o];if(!g||!(g.t==='tunnel'||isUT(o)||(DRIVE[g.t]&&g.t!=='bridge')))return false;return Math.abs(utH(i)-utH(j))<=(isUT(o)||g.t==='tunnel'?1:SLOPE_MAX)}}{const X=Math.abs(i-j)===1;for(const[a,b]of[[i,j],[j,i]])if(railOv(a)&&(grid[a].ov==='x')!==X&&grid[b]&&(DRIVE[grid[b].t]||railOv(b)))return false}{const ri=isRUT(i),rj=isRUT(j);if(ri||rj){const X=Math.abs(i-j)===1;for(const a of[i,j])if(isRUT(a)&&RUT.get(a).ax!=='+'&&(RUT.get(a).ax==='x')!==X)return false;const o=ri?j:i,g=grid[o];if(!g||!(g.t==='rail'||isRUT(o)))return false;const dd=Math.abs(rh(i)-rh(j));return dd<=1||(g.t==='rail'&&!g.tun&&dd<=SLOPE_MAX&&rampable(o))}}const d=Math.abs(rhD(i,j)-rhD(j,i));if(d<=1)return true;if(d>SLOPE_MAX)return false;const ci=grid[i],cj=grid[j];
   /* 8.8.0: a tunnel joins a higher or lower road only straight on (its portal), never a street that passes beside or above it */
   if(ci&&cj&&(ci.t==='tunnel')!==(cj.t==='tunnel')){const T=ci.t==='tunnel'?i:j,o=T===i?j:i;if(!tunInLine(T,o))return false}if(!ci||!cj||ci.tiles||cj.tiles||ci.t==='roundabout'||cj.t==='roundabout')return false;return netK(i)===netK(j)&&((straight0(i)&&straight0(j))||rampable(i)||rampable(j))};
 const cornH=new Float32Array(N*N*4);let landDirty=true;
@@ -4785,7 +4785,7 @@ function placeRailTunnel(i,painting){const c=grid[i];if(c&&(STREET[c.t]||c.t==='
   spend(DEF.railTunnel.cost);railTunNext=th;addCell(i,'rail',false);clearDeco(i);railVer++;railRefreshNear(i);if(deep){landDirty=true;if(!painting){setHint('Tunel kolejowy schodzi pod ziemię: tory obok zjeżdżają półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłe tory – same wyjadą na powierzchnię.',false,true);hintEl.hidden=false}}save()}
 /* 8.8.0: a rail tunnel under a building: it continues a rail tunnel (or starts from the end of a track, going 1.5 levels down on flat ground); the building stays on top */
 function railUnderB(i,painting){const c=grid[i],no=m=>{if(!painting)setHint(m,true,true)};
-  if(RUT.has(i)||UT.has(i))return no('Pod tym budynkiem już biegnie tunel.');const mc=c.t==='part'?grid[c.main]:c;if(mc&&mc.burn)return no('Budynek się pali – poczekaj, aż ugaszą pożar.');
+  if(RUT.has(i)){utCross(i,painting,true);return}if(UT.has(i))return no('Pod tym budynkiem biegnie już tunel drogowy – kolejowego nie poprowadzisz tą samą drogą.');const mc=c.t==='part'?grid[c.main]:c;if(mc&&mc.burn)return no('Budynek się pali – poczekaj, aż ugaszą pożar.');
   let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];if(g&&((g.t==='rail'&&g.tun&&!g.ov)||isRUT(j))){const t2=g.t==='rail'?g.th:RUT.get(j).th;if(painting&&j===paintPrev||th==null){th=t2;from=j}}}
   if(th==null)for(const j of nbrs(i)){const g=grid[j];if(g&&g.t==='rail'&&!g.tun&&!g.ov&&g.th==null){th=rh(j);from=j;if(painting&&j===paintPrev)break}}
   if(th==null)return no('Tunel kolejowy pod budynkiem przedłuża tunel albo zaczyna się przy końcu torów obok budynku.');
@@ -5686,7 +5686,7 @@ function railArms(i){const o=[],out=[],x=i%N,z=(i/N)|0;for(const[dx,dz]of DIRS){
   if(railLink(i,j)||stEndAt(i,j))o.push([dx,dz])}return o.length<2&&out.length?[...o,out[0]]:o}
 /* two straight tracks lying side by side stay separate lines: no sideways link between tiles that both run straight across that link */
 function railStraight(k,ax){const x=k%N,z=(k/N)|0,a=ax===0?[x-1,z]:[x,z-1],b=ax===0?[x+1,z]:[x,z+1];const ok=([u,v])=>u>=0&&v>=0&&u<N&&v<N&&(isRailT(idx(u,v))||stEndAt(k,idx(u,v)));return ok(a)&&ok(b)}
-function railLink(i,j){{const X=Math.abs(i-j)===1;for(const a of[i,j])if(isRUT(a)&&(RUT.get(a).ax==='x')!==X)return false}if(!isRailT(i)||!isRailT(j))return isRailT(j);const p=1-axOf(i,j);return!(railStraight(i,p)&&railStraight(j,p))}
+function railLink(i,j){{const X=Math.abs(i-j)===1;for(const a of[i,j])if(isRUT(a)&&RUT.get(a).ax!=='+'&&(RUT.get(a).ax==='x')!==X)return false}if(!isRailT(i)||!isRailT(j))return isRailT(j);const p=1-axOf(i,j);return!(railStraight(i,p)&&railStraight(j,p))}
 /* rails join a station only at the two ends of its platform track (the way in and out), never through its side walls */
 function stEndAt(i,j){const g=grid[j];if(!g)return false;const m=mainOf(j),s=grid[m];if(!s||!isStationT(s.t))return false;const T=stTrack(m);return!!T&&T.ends.includes(i)&&(T.row[0]===j||T.row[T.row.length-1]===j)}
 /* level crossings: one straight road crossed at a right angle; never two crossings in a row and no rails laid along a road */
@@ -7313,7 +7313,16 @@ function placeTunnel(i,painting){const c=grid[i];if(c&&!(STREET[c.t]||c.t==='hig
   spend(DEF.tunnel.cost);deckNext=th;addCell(i,'tunnel',false);clearDeco(i);if(deep){landDirty=true;roadVer++;bfsCache.clear();for(const j of[i,...nbrs(i)])if(grid[j]&&DRIVE[grid[j].t])rebuildRoad(j);if(!painting){setHint('Tunel schodzi pod ziemię: droga obok zjeżdża półtora poziomu w dół. Ciągnij dalej, a na końcu połóż zwykłą drogę – sama wyjedzie na powierzchnię.',false,true);hintEl.hidden=false}}save()}
 /* 8.5.9: a road tunnel under a building: it continues a tunnel (or starts from a road, going 1.5 levels down on flat ground), straight on, under enough ground */
 const UT_NO={trainSt:1,freightSt:1,hydro:1,pump:1,outlet:1,pumpB:1,outletB:1,pitS:1,pitB:1,lpole:1,hvpole:1};
-function placeUnder(i,painting){if(UT.has(i)){if(!painting)setHint('Pod tym budynkiem już biegnie tunel.',true,true);return}const c=grid[i];if(c.t==='rail'&&(c.th!=null||c.tun)){if(!painting)setHint('Pod tunelem ani mostem kolejowym nie poprowadzisz tunelu drogowego.',true,true);return}if(c.burn){if(!painting)setHint('Budynek się pali – poczekaj, aż ugaszą pożar.',true,true);return}
+/* 8.8.1: a second tunnel crossing under a building where one already runs: the tile becomes an underground junction (ax '+') */
+function utCross(i,painting,isRail){const M=isRail?RUT:UT,u=M.get(i);const perp=j=>u.ax!=='+'&&(Math.abs(j-i)===1)!==(u.ax==='x');let ok=false;
+  for(const j of(painting&&nbrs(i).includes(paintPrev)?[paintPrev]:nbrs(i))){if(j<0||!nbrs(i).includes(j)||!perp(j))continue;const g=grid[j];if(!g)continue;let t2=null,surf=false;
+    if(isRail){if(g.t==='rail'&&g.tun)t2=g.th;else if(isRUT(j))t2=RUT.get(j).th;else if(g.t==='rail'&&!g.ov){t2=rh(j);surf=true}}
+    else{if(g.t==='tunnel')t2=g.th;else if(UT.has(j))t2=UT.get(j).th;else if(DRIVE[g.t]&&g.t!=='bridge'&&!g.tiles){t2=rh(j);surf=true}}
+    if(t2!=null&&(t2===u.th||surf&&Math.abs(t2-u.th)<=SLOPE_MAX)){ok=true;break}}
+  if(!ok){if(!painting){setHint(u.ax==='+'?'Pod tym budynkiem tunele już się krzyżują.':isRail?'Pod tym budynkiem już biegną tory w tunelu – przeciągnij dalej, żeby je przedłużyć, albo podprowadź drugi tunel z boku, żeby się skrzyżowały.':'Pod tym budynkiem już biegnie tunel – przeciągnij dalej, żeby go przedłużyć, albo podprowadź drugi tunel z boku, żeby się skrzyżowały.',false,true);hintEl.hidden=false}return}
+  const cost=Math.round((isRail?DEF.railTunnel:DEF.tunnel).cost*1.5);if(money<cost){setHint(`Brakuje ${fmt(cost-money)} T¢ na tunel.`,true,true);return}
+  spend(cost);M.set(i,{th:u.th,ax:'+'});if(isRail)rutChanged(i);else utChanged(i);save();if(!painting){setHint('Tunele krzyżują się pod budynkiem. Budynek zostaje na górze.',false,true);hintEl.hidden=false}}
+function placeUnder(i,painting){if(UT.has(i)){utCross(i,painting,false);return}if(RUT.has(i)){if(!painting)setHint('Pod tym budynkiem biegnie już tunel kolejowy – drogowego nie poprowadzisz tą samą drogą.',true,true);return}const c=grid[i];if(c.t==='rail'&&(c.th!=null||c.tun)){if(!painting)setHint('Pod tunelem ani mostem kolejowym nie poprowadzisz tunelu drogowego.',true,true);return}if(c.burn){if(!painting)setHint('Budynek się pali – poczekaj, aż ugaszą pożar.',true,true);return}
   let th=null,from=-1;for(const j of nbrs(i)){const g=grid[j];const t2=g&&(g.t==='tunnel'?g.th:UT.has(j)&&grid[j]?UT.get(j).th:null);if(t2!=null&&(th==null||t2<th)){th=t2;from=j}}
   /* from a road: the one the drag came from, else a road that runs straight towards this tile */
   if(th==null){let bs=-1;for(const j of nbrs(i)){const g=grid[j];if(!g||!DRIVE[g.t]||g.t==='bridge'||g.tiles)continue;const bk=2*j-i,al=bk>=0&&bk<N*N&&Math.abs((bk%N)-(j%N))<=1&&isDrive(bk);const sc=(painting&&j===paintPrev?4:0)+(al?2:0)+(straight0(j)?1:0);if(sc>bs){bs=sc;th=rh(j);from=j}}}
@@ -7327,13 +7336,13 @@ function utChanged(i){roadVer++;bfsCache.clear();landDirty=true;for(const j of[i
 /* the tunnel piece under a building: floor, walls, ceiling (and portals where it meets an open road), drawn on its own */
 function utDraw(i){const old=utG.get(i);if(old){scene.remove(old);old.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()});utG.delete(i)}if(!(UT.has(i)&&grid[i]))return;const u=UT.get(i),g=new THREE.Group();g.position.set(cx(i),lvY(u.th),cz(i));
   withUG([[i,true]],()=>{const x=i%N,z=(i/N)|0,conns=[];for(const[dx,dz]of DIRS){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;const j=idx(nx,nz);if(isDrive(j)&&withUG(hasTop(j)?[[j,true]]:[],()=>linkH(i,j)))conns.push([dx,dz])}
-  const alongX=u.ax==='x';g.add(alongX?box(1,0.012,0.86,mat.road):box(0.86,0.012,1,mat.road));try{tunnelLook(g,i,alongX,conns)}catch(e){}});scene.add(g);utG.set(i,g)}
+  const alongX=u.ax==='x';g.add(u.ax==='+'?box(1,0.012,1,mat.road):alongX?box(1,0.012,0.86,mat.road):box(0.86,0.012,1,mat.road));try{tunnelLook(g,i,alongX,conns)}catch(e){}});scene.add(g);utG.set(i,g)}
 /* a building over a tunnel is demolished or moved away: the tunnel stays as an ordinary tunnel tile */
 function utRestore(tiles){for(const k of tiles){const r=RUT.get(k);if(r){if(grid[k]){rutChanged(k);continue}RUT.delete(k);railTunNext=r.th;addCell(k,'rail',false);clearDeco(k);rutChanged(k);continue}const u=UT.get(k);if(!u)continue;if(grid[k]){utChanged(k);continue}UT.delete(k);deckNext=u.th;addCell(k,'tunnel',false);clearDeco(k);utChanged(k)}}
 /* 8.8.0: building on a tunnel tile: the tunnel moves to the underground layer, the tile above is free (restored if nothing gets built) */
 const NO_BURY=new Set(['view','bulldoze','tunnel','railTunnel','pipe','pipeDel','pole','poleDel','crosswalk','crossDel','busStop','hwScreen','fill','roundabout','bridge','hydro','pump','outlet','pumpB','outletB','trainSt','freightSt','lpole','hvpole','pitS','pitB']);
-function buryAxis(t){const u=[],x0=[],z0=[];for(const j of nbrs(t)){if(isDrive(j)&&linkH(t,j)){if(Math.abs(j-t)===1)x0.push(j);else z0.push(j)}}if(x0.length&&z0.length)return null;return z0.length?'z':'x'}
-function rBuryAxis(t){let x=0,z=0;for(const j of nbrs(t))if(isRailT(j)&&railLink(t,j)){if(Math.abs(j-t)===1)x++;else z++}if(x&&z)return null;return z?'z':'x'}
+function buryAxis(t){const u=[],x0=[],z0=[];for(const j of nbrs(t)){if(isDrive(j)&&linkH(t,j)){if(Math.abs(j-t)===1)x0.push(j);else z0.push(j)}}if(x0.length&&z0.length)return '+';return z0.length?'z':'x'}
+function rBuryAxis(t){let x=0,z=0;for(const j of nbrs(t))if(isRailT(j)&&railLink(t,j)){if(Math.abs(j-t)===1)x++;else z++}if(x&&z)return '+';return z?'z':'x'}
 function rutChanged(k){railVer++;landDirty=true;try{railRefreshNear(k)}catch(e){}}
 const buryC=c=>!!c&&(c.t==='tunnel'||(c.t==='rail'&&!!c.tun&&!c.ov&&!DRIVE[tool]&&tool!=='rail'));
 function bury(t){const c=grid[t];if(c&&c.t==='rail'&&c.tun&&!c.ov){const ax=rBuryAxis(t);if(!ax)return false;const th=c.th;utWipe=true;try{removeCell(t)}finally{utWipe=false}RUT.set(t,{th,ax});return true}if(!c||c.t!=='tunnel'||c.edge||c.ov)return false;const ax=buryAxis(t);if(!ax)return false;const th=c.th??rh(t);utWipe=true;try{removeCell(t)}finally{utWipe=false}UT.set(t,{th,ax});return true}
@@ -7473,7 +7482,7 @@ function apply(i,painting){
   if((tool==='pump'||tool==='outlet')&&!grid[i]&&!water[i]){let near=false;for(const k of nbrs(i))if(water[k])near=true;if(!near){setHint(`${DEF[tool].name} musi stać tuż przy rzece.`,true,true);return}}
   if(!burying&&!NO_BURY.has(tool)&&!TERR[tool]&&DEF[tool]&&!isLineT(tool)){const fp=FP(tool)||[1,1],x=i%N,z=(i/N)|0,bur=[];let jn=false;
     for(let dz=0;dz<fp[1];dz++)for(let dx=0;dx<fp[0];dx++){const t=idx(Math.min(N-1,x+dx),Math.min(N-1,z+dz));if(buryC(grid[t])){if(bury(t))bur.push(t);else jn=true}}
-    if(jn&&!bur.length){if(!painting)setHint('Nad skrzyżowaniem, zakrętem albo wjazdem tunelu nic nie postawisz – tylko nad prostym odcinkiem.',true,true);return}
+    if(jn&&!bur.length){if(!painting)setHint('Nad wjazdem tunelu do miasta nic nie postawisz.',true,true);return}
     if(bur.length){burying=true;try{apply(i,painting)}finally{burying=false;for(const t of bur){if(!grid[t])utRestore([t]);else if(RUT.has(t))rutChanged(t);else utChanged(t)}}return}}
   if(tool==='bulldoze'&&grid[i]&&grid[i].t==='part')i=grid[i].main;
   const c=grid[i];
@@ -10118,10 +10127,16 @@ const LT_TR=[
 ["{} w kolejce · do {}/godz. · tłok!", "{} in the queue · up to {}/h · crowded!", "{} in der Schlange · bis {}/Std. · Gedränge!", "{} dans la file · jusqu'à {}/h · bondé !"],
 ["· tłok!", "· crowded!", "· Gedränge!", "· bondé !"],
 ["brak", "none", "keine", "aucune"],
+["Pod tym budynkiem tunele już się krzyżują.", "Tunnels already cross under this building.", "Unter diesem Gebäude kreuzen sich schon Tunnel.", "Des tunnels se croisent déjà sous ce bâtiment."],
+["Pod tym budynkiem już biegną tory w tunelu – przeciągnij dalej, żeby je przedłużyć, albo podprowadź drugi tunel z boku, żeby się skrzyżowały.", "A rail tunnel already runs under this building – drag on to extend it, or bring a second tunnel in from the side to cross it.", "Unter diesem Gebäude verläuft schon ein Bahntunnel – zieh weiter, um ihn zu verlängern, oder führe einen zweiten Tunnel von der Seite heran, damit sie sich kreuzen.", "Un tunnel ferroviaire passe déjà sous ce bâtiment – continue à glisser pour le prolonger, ou amène un second tunnel par le côté pour qu'ils se croisent."],
+["Pod tym budynkiem już biegnie tunel – przeciągnij dalej, żeby go przedłużyć, albo podprowadź drugi tunel z boku, żeby się skrzyżowały.", "A tunnel already runs under this building – drag on to extend it, or bring a second tunnel in from the side to cross it.", "Unter diesem Gebäude verläuft schon ein Tunnel – zieh weiter, um ihn zu verlängern, oder führe einen zweiten Tunnel von der Seite heran, damit sie sich kreuzen.", "Un tunnel passe déjà sous ce bâtiment – continue à glisser pour le prolonger, ou amène un second tunnel par le côté pour qu'ils se croisent."],
+["Tunele krzyżują się pod budynkiem. Budynek zostaje na górze.", "The tunnels cross under the building. The building stays on top.", "Die Tunnel kreuzen sich unter dem Gebäude. Das Gebäude bleibt oben.", "Les tunnels se croisent sous le bâtiment. Le bâtiment reste au-dessus."],
+["Pod tym budynkiem biegnie już tunel kolejowy – drogowego nie poprowadzisz tą samą drogą.", "A rail tunnel already runs under this building – a road tunnel can't take the same way.", "Unter diesem Gebäude verläuft schon ein Bahntunnel – ein Straßentunnel kann nicht denselben Weg nehmen.", "Un tunnel ferroviaire passe déjà sous ce bâtiment – un tunnel routier ne peut pas emprunter le même chemin."],
+["Pod tym budynkiem biegnie już tunel drogowy – kolejowego nie poprowadzisz tą samą drogą.", "A road tunnel already runs under this building – a rail tunnel can't take the same way.", "Unter diesem Gebäude verläuft schon ein Straßentunnel – ein Bahntunnel kann nicht denselben Weg nehmen.", "Un tunnel routier passe déjà sous ce bâtiment – un tunnel ferroviaire ne peut pas emprunter le même chemin."],
 ["Tunel kolejowy pod budynkiem przedłuża tunel albo zaczyna się przy końcu torów obok budynku.", "A rail tunnel under a building continues a tunnel or starts at the end of a track next to the building.", "Ein Bahntunnel unter einem Gebäude verlängert einen Tunnel oder beginnt am Ende eines Gleises neben dem Gebäude.", "Un tunnel ferroviaire sous un bâtiment prolonge un tunnel ou commence au bout d'une voie à côté du bâtiment."],
 ["Pod mostem ani rondem tunelu nie poprowadzisz.", "You can't run a tunnel under a bridge or a roundabout.", "Unter einer Brücke oder einem Kreisverkehr kannst du keinen Tunnel bauen.", "Impossible de faire passer un tunnel sous un pont ou un rond-point."],
 ["Tu już biegnie tunel.", "A tunnel already runs here.", "Hier verläuft schon ein Tunnel.", "Un tunnel passe déjà ici."],
-["Nad skrzyżowaniem, zakrętem albo wjazdem tunelu nic nie postawisz – tylko nad prostym odcinkiem.", "You can't build over a tunnel junction, bend or entrance – only over a straight stretch.", "Über einer Tunnelkreuzung, -kurve oder -einfahrt kannst du nichts bauen – nur über einem geraden Abschnitt.", "Rien ne se construit au-dessus d'un carrefour, d'un virage ou d'une entrée de tunnel – seulement au-dessus d'un tronçon droit."],
+["Nad wjazdem tunelu do miasta nic nie postawisz.", "You can't build over a tunnel's entrance into town.", "Über der Tunneleinfahrt in die Stadt kannst du nichts bauen.", "Rien ne se construit au-dessus de l'entrée d'un tunnel dans la ville."],
 ["Zmiana", "Shift", "Schicht", "Équipe"],
 ["nocna 20:00–8:00", "night 20:00–8:00", "Nacht 20:00–8:00", "nuit 20:00–8:00"],
 ["dzienna 8:00–20:00", "day 8:00–20:00", "Tag 8:00–20:00", "jour 8:00–20:00"],
