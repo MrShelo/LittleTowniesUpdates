@@ -1,1 +1,1 @@
-{"v": "8.8.3", "notes": "Tunele pod budynkami w trybie linii: budują się niezależnie od kierunku przeciągania (wcześniej ciągnięcie od budynków w stronę torów kończyło się komunikatem, że nic nie zbudowano). Gdy tunelu naprawdę nie da się poprowadzić, gra podaje konkretny powód."}
+{"v": "8.8.4", "notes": "Bezpieczeństwo: kod gry jest teraz zaciemniony (trudniejszy do podejrzenia), a próba podglądania go w narzędziach deweloperskich zatrzymuje grę. Samoaktualizacja, edytor modeli i podpowiedzi działają bez zmian."}
