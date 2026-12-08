@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.8.2';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.8.3';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -7184,7 +7184,11 @@ function placeLine(){const ts=lineTiles();if(!ts.length)return;
   if(areaDel()){lineRun=true;let n=0;const m0=money;try{for(const t of ts){if((grid[t]&&!grid[t].burn)||deco.has(t)){apply(t,true);n++}}}finally{lineRun=false}
     setHint(n?`Wyburzono pole: ${n} ${n===1?'pole':'pól'} · zwrot ${fmt(Math.max(0,money-m0))} T¢.`:'Na zaznaczonym polu nic nie stało.',!n,true);hintEl.hidden=false;return}
   lineRun=true;let n=0;const m0=money;
-  try{for(const t of ts){if(FP(tool)&&!roadMode()){pendA=t;const T=curT(),tt=fpTiles(t);if(fpOK(tt,T)&&money>=fpCost()){placeFP();n++}else pendA=-1}else{const m1=money;apply(t,true);if(money<m1)n++}}}finally{lineRun=false}
+  let why=-1;
+  try{if(tool==='tunnel'||tool==='railTunnel'){/* 8.8.3: tunnels in a line are laid in passes, so the drag direction does not matter: each pass adds the pieces that already touch the tunnel or the track */
+      let left=ts.filter(t=>lineTileOK(t)),prog=true;while(prog&&left.length){prog=false;const nx=[];for(const t of left){const m1=money;apply(t,true);if(money<m1){n++;prog=true}else nx.push(t)}left=nx}why=left.length?left[0]:-1}
+    else for(const t of ts){if(FP(tool)&&!roadMode()){pendA=t;const T=curT(),tt=fpTiles(t);if(fpOK(tt,T)&&money>=fpCost()){placeFP();n++}else pendA=-1}else{const m1=money;apply(t,true);if(money<m1)n++}}}finally{lineRun=false}
+  if(!n&&why>=0){const m1=money;apply(why,false);if(money<m1)n=1;else{updateGhost();hintEl.hidden=false;return}}
   updateGhost();setHint(n?`Postawiono w linii: ${n} × ${DEF[tool]?DEF[tool].name:''} za ${fmt(m0-money)} T¢.`:'Nic nie postawiono: pola zajęte albo brak gotówki.',!n,true);hintEl.hidden=false}
 let paintPrev=-1;function paintAt(x,y){const i=tileAt(x,y);if(i<0||i===lastPaint)return;paintPrev=lastPaint;lastPaint=i;apply(i,true)}
 function demTip(i){let c=grid[i];if(!c){return deco.has(i)?'<b>Drzewo</b> · usunięcie jest darmowe':''}if(c.t==='part')c=grid[c.main]||c;const d=DEF[c.t];if(!d)return'';

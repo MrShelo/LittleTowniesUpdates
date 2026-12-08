@@ -1,1 +1,1 @@
-{"v": "8.8.2", "notes": "Tunele pod budynkami: podgląd (pojedynczy i tryb linii/z zakrętem) pokazywał czerwień nad budynkami, choć tunel dało się poprowadzić. Teraz pola pod budynkami i pod ulicami świecą na zielono dla tunelu drogowego i kolejowego, a koszt w pasku uwzględnia ×1,5 pod budynkiem."}
+{"v": "8.8.3", "notes": "Tunele pod budynkami w trybie linii: budują się niezależnie od kierunku przeciągania (wcześniej ciągnięcie od budynków w stronę torów kończyło się komunikatem, że nic nie zbudowano). Gdy tunelu naprawdę nie da się poprowadzić, gra podaje konkretny powód."}
