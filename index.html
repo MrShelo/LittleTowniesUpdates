@@ -74,7 +74,7 @@
 </style>
 <title>Little Townies</title>
 <script>/* updates from GitHub: a newer downloaded build replaces this one before anything else runs */
-window.LT_VERSION='8.8.1';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
+window.LT_VERSION='8.8.2';window.ltCmpV=function(a,b){a=String(a).split('.');b=String(b).split('.');for(var k=0;k<3;k++){var d=(+a[k]||0)-(+b[k]||0);if(d)return d>0?1:-1}return 0};
 (function(){try{if(window.__LT_EDITOR)return;var u=JSON.parse(localStorage.getItem('lt-update')||'null');if(!u||!u.html||ltCmpV(u.v,LT_VERSION)<=0)return;
   window.__ltNew=u.html;document.write('<plaintext style="display:none">');
   addEventListener('DOMContentLoaded',function(){var h=window.__ltNew;document.open();document.write(h);document.close();
@@ -7135,9 +7135,14 @@ const LGB=new THREE.BoxGeometry(0.9,0.06,0.9);LGB.userData.keep=true;
 const lgMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.5,depthWrite:false});const LGM={ok:lgMat('#3fbf5a'),bad:lgMat('#e0402b'),pipe:lgMat('#3a8fd8'),pole:lgMat('#a07a52')};
 function lineTplFor(T){let t=lineTpl.get(T);if(t)return t;t=applyOvr(T,BUILD[T]());const mk=x=>{const n=x.clone();n.transparent=true;n.opacity=0.38;n.depthWrite=false;return n};
   t.traverse(o=>{if(o.material){o.castShadow=false;o.receiveShadow=false;o.material=Array.isArray(o.material)?o.material.map(mk):mk(o.material)}});lineTpl.set(T,t);return t}
+function tunPlaceOK(i){const c=grid[i];if(water[i])return false;if(!c)return true;if(c.burn)return false;const isR=tool==='railTunnel';
+  if(STREET[c.t]||c.t==='highway'){if(isR)return!(c.edge||c.bus||c.cross||c.rail||c.ov||c.tiles||c.pole||c.t==='roundabout'||c.t==='bridge'||c.t==='tunnel');return!(c.t==='bridge'||c.t==='roundabout'||c.tiles||UT.has(i))}
+  if(DRIVE[c.t])return false;const mt=c.t==='part'?((grid[c.main]||c).t):c.t;if(UT_NO[c.t]||UT_NO[mt])return false;
+  if(isR){if(c.t==='rail')return false;return!UT.has(i)}return!(c.t==='rail'&&(c.th!=null||c.tun))&&!RUT.has(i)}
 function lineTileOK(t){if(areaDel()){const c=grid[t];return(!!c&&!c.burn)||deco.has(t)}if(roadMode()&&STREET[tool])return!!grid[t]&&!!STREET[grid[t].t]&&grid[t].t!==tool;if(roadMode())return tool==='pipe'?!pipe[t]:poleOK(grid[t])&&!grid[t].pole;
   if(FP(tool)){const sv=pendA;pendA=t;const ok=fpOK(fpTiles(t),tool);pendA=sv;return ok}
   if(tool==='fill')return fillOK(t);if(tool==='pitS')return!grid[t]&&!water[t]&&!!dep[t];if(tool==='pump'||tool==='outlet')return!grid[t]&&!water[t]&&nbrs(t).some(k=>water[k]);
+  if(tool==='tunnel'||tool==='railTunnel')return tunPlaceOK(t);
   return!grid[t]&&!water[t]}
 function clearLineG(){for(const o of[...lineG.children])lineG.remove(o)}
 /* 8.1: the preview sits on the ground (or the road) of each tile, so it also shows on hills and slopes */
@@ -7172,7 +7177,8 @@ function showLine(){const ts=lineTiles();if(!ts.length){clearLineG();hl.visible=
     const tx=`Wyburzanie pola: <b>${n} ${n===1?'pole':'pól'}</b> do wyczyszczenia · zwrot około <b>+${fmt(ref)} T¢</b>`;
     if(lineConf){placeEl.hidden=false;hintEl.hidden=true;document.getElementById('placeT').innerHTML=tx;pRotEl.hidden=true;pOkEl.textContent='✓ Wyburz';pOkEl.disabled=!n}else setHint(tx,false,true);return}
   const lbl=roadMode()?'Wzdłuż drogi':buildMode==='area'?'Prostokąt':buildMode==='curve'?'Linia z zakrętem':'Linia';
-  const txt=`${lbl}: <b>${n} × ${DEF[tool].name}</b> · ${fmt(n*unit)} T¢`+(n<ts.length?` · ${ts.length-n} ${ts.length-n===1?'pole zajęte':'pól zajętych'}`:'')+(n*unit>money?' · <b>za mało gotówki na całość</b>':'');
+  let cost=n*unit;if(tool==='tunnel'||tool==='railTunnel'){cost=0;for(const t of ts){if(!lineTileOK(t))continue;const c=grid[t];cost+=DEF[tool].cost*(c&&!(STREET[c.t]||c.t==='highway')?1.5:1)}cost=Math.round(cost)}
+  const txt=`${lbl}: <b>${n} × ${DEF[tool].name}</b> · ${fmt(cost)} T¢`+(n<ts.length?` · ${ts.length-n} ${ts.length-n===1?'pole zajęte':'pól zajętych'}`:'')+(cost>money?' · <b>za mało gotówki na całość</b>':'');
   if(lineConf){placeEl.hidden=false;hintEl.hidden=true;document.getElementById('placeT').innerHTML=txt;pRotEl.hidden=true;pOkEl.textContent='✓ Zbuduj';pOkEl.disabled=!n}else setHint(txt,false,true)}
 function placeLine(){const ts=lineTiles();if(!ts.length)return;
   if(areaDel()){lineRun=true;let n=0;const m0=money;try{for(const t of ts){if((grid[t]&&!grid[t].burn)||deco.has(t)){apply(t,true);n++}}}finally{lineRun=false}
@@ -7207,7 +7213,7 @@ function hover(x,y){if(lineConf)return;if(tool==='bulldoze'&&delMode!=='all'&&de
   else if((STREET[tool]||tool==='highway')&&grid[i]&&grid[i].t==='lpole')ok=!water[i]&&money>=DEF[tool].cost;
   else if(STREET[tool]||tool==='roundabout'){const c=grid[i];ok=c&&c.t==='rail'&&STREET[tool]?!water[i]&&!c.edge&&money>=DEF[tool].cost:c?(STREET[c.t]||c.t==='roundabout')&&c.t!==tool&&money>=DEF[tool].cost-DEF[c.t].cost:!water[i]&&money>=DEF[tool].cost&&tool!=='roundabout'}
   else if(tool==='bulldoze')ok=!!grid[i];else if(tool==='poleline')ok=!!grid[i]&&!!STREET[grid[i].t]&&money>=DEF.pole.cost;else if(tool==='pole')ok=money>=DEF.pole.cost&&((!grid[i]&&!water[i])||(poleOK(grid[i])&&!grid[i].pole));else if(tool==='poleDel')ok=isLV(i);else if(FP(tool)){const x=i%N,z=(i/N)|0,[fw,fh]=FP(tool);ok=x<=N-fw&&z<=N-fh&&money>=DEF[tool].cost;if(ok)for(let dz=0;dz<fh;dz++)for(let dx=0;dx<fw;dx++){const j=idx(x+dx,z+dz);if((grid[j]&&!(buryC(grid[j])&&!NO_BURY.has(tool)))||water[j])ok=false}}
-  else if(tool==='fill')ok=fillOK(i)&&money>=DEF.fill.cost;else ok=(!grid[i]||(buryC(grid[i])&&!NO_BURY.has(tool)))&&money>=DEF[tool].cost&&(tool==='pitS'?!water[i]&&!!dep[i]:tool==='bridge'?!!water[i]&&straightOK(i):tool==='hydro'?!!water[i]:!water[i]);
+  else if(tool==='fill')ok=fillOK(i)&&money>=DEF.fill.cost;else if(tool==='tunnel'||tool==='railTunnel'){const c=grid[i];ok=tunPlaceOK(i)&&money>=DEF[tool].cost*(c&&!(STREET[c.t]||c.t==='highway')?1.5:1)}else ok=(!grid[i]||(buryC(grid[i])&&!NO_BURY.has(tool)))&&money>=DEF[tool].cost&&(tool==='pitS'?!water[i]&&!!dep[i]:tool==='bridge'?!!water[i]&&straightOK(i):tool==='hydro'?!!water[i]:!water[i]);
   const onPole=(STREET[tool]||tool==='highway')&&grid[i]&&grid[i].t==='lpole';poleGhost(onPole&&ok?i:-1);
   hl.material.color.set(tool==='bulldoze'?(ok?'#e0402b':'#ffffff'):onPole&&ok?'#ffd23a':(ok?'#ffffff':'#e0402b'))}
 

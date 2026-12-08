@@ -1,1 +1,1 @@
-{"v": "8.8.1", "notes": "Tunel pod budynkiem, pod którym już biegnie tunel: drugi tunel z boku tworzy skrzyżowanie pod ziemią zamiast błędu; budynki można stawiać też nad skrzyżowaniami i zakrętami tuneli (drogowych i kolejowych)"}
+{"v": "8.8.2", "notes": "Tunele pod budynkami: podgląd (pojedynczy i tryb linii/z zakrętem) pokazywał czerwień nad budynkami, choć tunel dało się poprowadzić. Teraz pola pod budynkami i pod ulicami świecą na zielono dla tunelu drogowego i kolejowego, a koszt w pasku uwzględnia ×1,5 pod budynkiem."}
