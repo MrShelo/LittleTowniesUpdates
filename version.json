@@ -1,1 +1,1 @@
-{"v": "8.9.3", "notes": "Tunel kolejowy pod ulicami bez ograniczeń: wzdłuż ulicy, pod skrzyżowaniem, pod słupami i przystankami oraz z zakrętami pod ulicami i budynkami. Blokują go tylko wjazd do miasta, przejazd kolejowy, most i tunel drogowy."}
+{"v": "8.9.4", "notes": "Tunele kolejowe pod ulicami i budynkami są teraz rysowane pod ziemią – widać je w widoku podziemia razem z torami i zakrętami. Tunele drogowe pod budynkami też prześwitują w widoku podziemia."}
