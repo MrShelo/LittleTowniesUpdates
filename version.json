@@ -1,1 +1,1 @@
-{"v": "8.9.4", "notes": "Tunele kolejowe pod ulicami i budynkami są teraz rysowane pod ziemią – widać je w widoku podziemia razem z torami i zakrętami. Tunele drogowe pod budynkami też prześwitują w widoku podziemia."}
+{"v": "8.9.5", "notes": "Szybsze rysowanie miasta: okna, szyldy i światła budynków, uprawy i płoty farm oraz przewody elektryczne nad ulicami są teraz łączone w duże wspólne siatki. W dużych miastach gra wydaje kilka–kilkanaście razy mniej poleceń rysowania, a wygląd się nie zmienia."}
