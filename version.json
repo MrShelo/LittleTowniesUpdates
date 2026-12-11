@@ -1,1 +1,1 @@
-{"v": "8.9.8", "notes": "Mniej przycięć w dużych miastach: bloki, do których tylko coś przybyło (nowy budynek, koniec awansu), są przebudowywane po jednym na klatkę zamiast wszystkich naraz. Po wczytaniu dużego miasta nie ma już jednej długiej zawieszki."}
+{"v": "8.9.9", "notes": "Dym ze wszystkich kominów w mieście rysowany jest razem, jednym poleceniem. Szyldy i kolory sklepów oraz fabryk łączą się z resztą budynku. Przebudowa bloków po wczytaniu miasta jest rozłożona w czasie, bez długiej zawieszki."}
