@@ -1,1 +1,1 @@
-{"v": "8.9.6", "notes": "Ulica postawiona nad zakrętem tunelu kolejowego nie prostuje już zakrętu – tory pod spodem dalej skręcają. Zakręty, które zniknęły w wersjach 8.9.2–8.9.5, wracają same po wczytaniu zapisu."}
+{"v": "8.9.7", "notes": "Duże miasta płynniej: budynki łączą się w duże siatki zaraz po wczytaniu i budowie (wcześniej trwało to nawet minutę), połączone części nie są już przeliczane w każdej klatce, a sprawdzanie zmian rozłożone jest na kilkanaście klatek zamiast jednego długiego przycięcia co sekundę."}
