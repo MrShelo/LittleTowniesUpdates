@@ -1,1 +1,1 @@
-{"v": "8.9.7", "notes": "Duże miasta płynniej: budynki łączą się w duże siatki zaraz po wczytaniu i budowie (wcześniej trwało to nawet minutę), połączone części nie są już przeliczane w każdej klatce, a sprawdzanie zmian rozłożone jest na kilkanaście klatek zamiast jednego długiego przycięcia co sekundę."}
+{"v": "8.9.8", "notes": "Mniej przycięć w dużych miastach: bloki, do których tylko coś przybyło (nowy budynek, koniec awansu), są przebudowywane po jednym na klatkę zamiast wszystkich naraz. Po wczytaniu dużego miasta nie ma już jednej długiej zawieszki."}
