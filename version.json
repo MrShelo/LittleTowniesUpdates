@@ -1,1 +1,1 @@
-{"v": "8.9.9", "notes": "Dym ze wszystkich kominów w mieście rysowany jest razem, jednym poleceniem. Szyldy i kolory sklepów oraz fabryk łączą się z resztą budynku. Przebudowa bloków po wczytaniu miasta jest rozłożona w czasie, bez długiej zawieszki."}
+{"v": "8.9.10", "notes": "Koniec przycięć przy zmianach w mieście: blok, w którym coś zburzono albo budynek awansował, rozpada się od razu na zwykłe części i łączy ponownie w tle, zamiast przebudowywać się w jednej długiej klatce. Rzadsze sprawdzanie zmian odciąża procesor."}
