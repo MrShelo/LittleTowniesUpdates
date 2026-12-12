@@ -1,1 +1,1 @@
-{"v": "8.9.22", "notes": "Wydajność: tryb Ultra wydajność daje wyraźny zysk (ruch pojazdów co drugą klatkę, bez cieni, rzadsze ikony) i włącza się przy 20 tys. mieszkańców; trasy liczone także w osobnym wątku (Web Worker), mniej zacięć po zmianie dróg."}
+{"v": "8.9.23", "notes": "Poprawki: suwak głośności interfejsu w kolorze pozostałych, usunięty dźwięk monety przy każdym przychodzie."}
