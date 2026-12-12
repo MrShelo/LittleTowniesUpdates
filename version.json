@@ -1,1 +1,1 @@
-{"v": "8.9.10", "notes": "Koniec przycięć przy zmianach w mieście: blok, w którym coś zburzono albo budynek awansował, rozpada się od razu na zwykłe części i łączy ponownie w tle, zamiast przebudowywać się w jednej długiej klatce. Rzadsze sprawdzanie zmian odciąża procesor."}
+{"v": "8.9.11", "notes": "Poprawka 8.9.10: w rozwijającym się dużym mieście bloki prawie przestawały się łączyć i gra mocno zwalniała. Teraz zmieniony albo zburzony budynek jest tylko wycinany z połączonego bloku (reszta bloku zostaje połączona), a blok łączy się na nowo w tle."}
