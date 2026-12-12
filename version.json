@@ -1,1 +1,1 @@
-{"v": "8.9.16", "notes": "Wydajność: dostawy do sklepów liczone raz na rundę (wcześniej od nowa po każdej furgonetce), zapamiętane wjazdy budynków, limit pamięci tras (krótsze przycięcia przy 30 tys.), pomiar czasu systemów tylko przy włączonym liczniku FPS."}
+{"v": "8.9.17", "notes": "Wydajność: naprawiony spadek przy 30 tys. mieszkańców z 8.9.16 (zapamiętane trasy były wyrzucane i liczone od nowa); trasy zajmują o 40% mniej pamięci."}
