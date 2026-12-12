@@ -1,1 +1,1 @@
-{"v": "8.9.19", "notes": "Wydajność: kierunek jazdy na prostych odcinkach liczony raz na pole, obrót pojazdów zapisywany tylko przy zmianie, przydział pracy i lista składów importu bez powtarzanych obliczeń."}
+{"v": "8.9.20", "notes": "Wydajność: sieć energetyczna przeliczana tylko po zmianach, zasięgi usług nakładane tylko na objęte pola, zadowolenie liczone co 2 minuty gry, listy celów podróży zapamiętywane."}
