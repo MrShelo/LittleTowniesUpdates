@@ -1,1 +1,1 @@
-{"v": "8.9.11", "notes": "Poprawka 8.9.10: w rozwijającym się dużym mieście bloki prawie przestawały się łączyć i gra mocno zwalniała. Teraz zmieniony albo zburzony budynek jest tylko wycinany z połączonego bloku (reszta bloku zostaje połączona), a blok łączy się na nowo w tle."}
+{"v": "8.9.12", "notes": "Widok podziemia znów prześwituje przez drogi i budynki – po łączeniu modeli część ulic i budynków zasłaniała tunele i rury."}
