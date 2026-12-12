@@ -1,1 +1,1 @@
-{"v": "8.9.13", "notes": "Mniej pracy przy zmianach w dużym mieście: wycięcie budynku z bloku wysyła do karty tylko zmieniony fragment, a blok łączy się na nowo dopiero, gdy zbierze się kilka zmian albo minie parę sekund."}
+{"v": "8.9.14", "notes": "Duże miasta o zmierzchu i świcie nie zwalniają już: zapalające się okna i szyldy nie powodują ciągłego przebudowywania bloków."}
