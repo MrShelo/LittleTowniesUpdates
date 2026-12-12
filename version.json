@@ -1,1 +1,1 @@
-{"v": "8.9.12", "notes": "Widok podziemia znów prześwituje przez drogi i budynki – po łączeniu modeli część ulic i budynków zasłaniała tunele i rury."}
+{"v": "8.9.13", "notes": "Mniej pracy przy zmianach w dużym mieście: wycięcie budynku z bloku wysyła do karty tylko zmieniony fragment, a blok łączy się na nowo dopiero, gdy zbierze się kilka zmian albo minie parę sekund."}
