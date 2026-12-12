@@ -1,1 +1,1 @@
-{"v": "8.9.15", "notes": "Szybsze wyznaczanie tras: połączenia między drogami liczone są raz (do następnej zmiany dróg), a nie przy każdym wyjeździe mieszkańca, ciężarówki czy radiowozu – w dużym mieście około 4× szybciej."}
+{"v": "8.9.16", "notes": "Wydajność: dostawy do sklepów liczone raz na rundę (wcześniej od nowa po każdej furgonetce), zapamiętane wjazdy budynków, limit pamięci tras (krótsze przycięcia przy 30 tys.), pomiar czasu systemów tylko przy włączonym liczniku FPS."}
