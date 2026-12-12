@@ -1,1 +1,1 @@
-{"v": "8.9.18", "notes": "Wydajność: ukryte pojazdy i ikony nad budynkami nie są przeliczane co klatkę (przeliczanie sceny ok. 7× szybsze), patrole policji liczone raz na klatkę zamiast osobno dla każdego komisariatu."}
+{"v": "8.9.19", "notes": "Wydajność: kierunek jazdy na prostych odcinkach liczony raz na pole, obrót pojazdów zapisywany tylko przy zmianie, przydział pracy i lista składów importu bez powtarzanych obliczeń."}
