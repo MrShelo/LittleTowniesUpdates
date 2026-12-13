@@ -1,1 +1,1 @@
-{"v":"8.9.26","notes":"Nowe modele: Wiata przystanku"}
+{"v": "8.9.27", "notes": "Poprawki: nowe modele laboratoriów i galerii bez starych poprawek z edytora (nakładały się na nowe modele); edytor rozpoznaje zaciemnioną grę i znów wysyła modele z wariantami, efektami i animacjami."}

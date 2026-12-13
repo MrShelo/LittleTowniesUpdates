@@ -676,7 +676,9 @@ $('pubBtn').onclick=async()=>{const keys=[...checked].filter(k=>drafts[k]);if(!k
   try{log('Pobieram aktualną wersję gry…');const meta=await ghGet('index.html');let html=await fetchGameText();
     const ovr=parseOvr(html);if(!ovr){throw new Error('W grze na GitHubie brak miejsca na modele (potrzebna wersja 5.3.0+).')}
     const needs=keys.some(k=>{const o=drafts[k].ovr;return(o.alt&&o.alt.length)||(o.fx&&o.fx.length)||k.startsWith('veh:')||JSON.stringify(o).match(/"(gl|gc|rc|pt|an)":/)});
-    if(needs&&!/ANIM_LIB/.test(html))throw new Error('Gra na GitHubie jest starsza niż 5.4.0 i nie obsłuży wariantów, efektów, animacji ani pojazdów. Najpierw zaktualizuj grę.');
+    /* since 8.8.4 the game on GitHub is obfuscated, so its internal names (ANIM_LIB) are gone: the version number decides */
+    const gvm=html.match(/LT_VERSION='(\d+)\.(\d+)\.(\d+)'/),gvOK=!!gvm&&(+gvm[1]>5||(+gvm[1]===5&&+gvm[2]>=4));
+    if(needs&&!gvOK&&!/ANIM_LIB/.test(html))throw new Error('Gra na GitHubie jest starsza niż 5.4.0 i nie obsłuży wariantów, efektów, animacji ani pojazdów. Najpierw zaktualizuj grę.');
     for(const k of keys){if(emptyOvr(drafts[k].ovr))delete ovr[k];else ovr[k]=compact(drafts[k].ovr)}
     const vm=html.match(/window\.LT_VERSION='(\d+)\.(\d+)\.(\d+)'/);if(!vm)throw new Error('Nie znaleziono wersji gry.');const nv=`${vm[1]}.${vm[2]}.${+vm[3]+1}`;
     html=html.replace(/\/\*LT-MODELS\*\/[\s\S]*?\/\*LT-MODELS-END\*\//,()=>'/*LT-MODELS*/'+JSON.stringify(ovr)+'/*LT-MODELS-END*/').replace(/window\.LT_VERSION='[\d.]+'/,`window.LT_VERSION='${nv}'`);
