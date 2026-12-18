@@ -1,1 +1,1 @@
-{"v": "8.9.45", "notes": "8.9.45: liczba śmieciarek rośnie z wielkością budynku z zakładki Odpady: wysypisko 1 + 1 na każde 2 pola multibloku (bez limitu 4), spalarnie i recykling według pól i kominów, zamiatarki +1 po rozbudowie"}
+{"v": "8.9.46", "notes": "8.9.46: poprawki z regresji: karta budynku nie zasłania Gospodarki (przesuwa się w lewo), Ustawy zamykają kartę, na telefonie Gospodarka zamyka kartę"}
