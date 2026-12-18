@@ -1,1 +1,1 @@
-{"v": "9.0.3", "notes": "Dźwięk budowania gra od razu, a nie z opóźnieniem. Dźwięki budowania, burzenia i alarmów kończą się płynnym wyciszeniem zamiast urwania."}
+{"v": "9.0.4", "notes": "Auta wybierają trasę, którą najszybciej dojadą: poza prędkością dróg liczą się teraz zakręty, ronda, skrzyżowania i przejazdy kolejowe, na których się zwalnia."}
